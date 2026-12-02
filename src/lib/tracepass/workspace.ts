@@ -112,7 +112,7 @@ export type EvidenceStatus = "Chưa có bằng chứng" | "Cần xem lại" | "�
 
 export function evidenceStatus(e: Evidence | undefined): EvidenceStatus {
   if (!e || !e.reportId.trim() || !e.result.trim() || !e.attachmentName.trim()) return "Chưa có bằng chứng";
-  if (!e.attachmentVerified || !e.buyerCriteria.trim() || !e.confirmedBy.trim()) return "Cần xem lại";
+  if (!e.attachmentVerified || !e.buyerCriteria.trim() || !e.confirmedBy.trim() || !e.confirmedAt || !e.reportVersion.trim() || !e.sampleCode.trim() || !e.method.trim() || !e.lab.trim() || !e.conditions.trim() || !e.testDate.trim()) return "Cần xem lại";
   return "Đã đối chiếu với tiêu chí của buyer";
 }
 
@@ -198,8 +198,10 @@ export type PublicDpp = {
   evidence: { standard: string; kind: StandardKind; lot: string; lab: string; reportId: string; testDate: string; result: string; status: EvidenceStatus }[];
 };
 
-export function buildPublicDpp(p: WsProduct, evidence: Evidence[]): PublicDpp {
-  const shared = evidence.filter((e) => p.dpp.share.evidenceIds.includes(e.id) && e.productId === p.id);
+export function buildPublicDpp(p: WsProduct, evidence: Evidence[], viewerOrg = ""): PublicDpp {
+  const allowed = (e: Evidence) => evidenceStatus(e) === "Đã đối chiếu với tiêu chí của buyer"
+    && (e.ownerOrg === viewerOrg || (e.ownerGrant && e.shareScope === "lien-doanh-nghiep" && e.allowedLots.some(l=>l.toUpperCase()===e.lot.toUpperCase())));
+  const shared = evidence.filter((e) => p.dpp.share.evidenceIds.includes(e.id) && e.productId === p.id && allowed(e));
   const out: PublicDpp = {
     id: p.id,
     name: p.name,
@@ -223,7 +225,7 @@ export function buildPublicDpp(p: WsProduct, evidence: Evidence[]): PublicDpp {
   if (p.dpp.share.sources) out.sources = p.dpp.sources;
   if (p.dpp.share.environment)
     out.environment = p.dpp.environment
-      .filter((c) => c.evidenceId && evidence.some((e) => e.id === c.evidenceId))
+      .filter((c) => c.evidenceId && shared.some((e) => e.id === c.evidenceId))
       .map(({ label, value }) => ({ label, value }));
   return out;
 }
@@ -293,21 +295,21 @@ export function seedWorkspace(): Workspace {
         standard: "ISO 105-C06:2010",
         standardKind: "Phương pháp thử",
         sampleCode: "SMP-C06-0412",
-        method: "A1S (40 °C, 1 viên thép)",
+        method: "Chưa đối chiếu điều kiện thử với báo cáo gốc",
         lab: "Phòng thử nghiệm dệt may (nhập tên phòng thử)",
-        reportId: "RPT-2611-0412",
+        reportId: "",
         reportVersion: "v1",
         testDate: inDays(-6).slice(0, 10),
-        result: "Thay đổi màu: 4 · Dây màu cotton: 4-5",
-        conditions: "40 °C, 30 phút, 10 viên thép: 0",
+        result: "",
+        conditions: "",
         buyerCriteria: "",
-        attachmentName: "RPT-2611-0412.pdf",
+        attachmentName: "",
         attachmentVerified: false,
         confirmedBy: "",
         confirmedAt: "",
         ownerOrg: "GreenWeave Mill",
         shareScope: "lien-doanh-nghiep",
-        ownerGrant: true,
+        ownerGrant: false,
         allowedLots: ["LOT-2611-A"],
         demo: true,
       },
