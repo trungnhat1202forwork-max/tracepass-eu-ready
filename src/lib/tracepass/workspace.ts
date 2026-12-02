@@ -1,0 +1,407 @@
+/**
+ * Kho làm việc cục bộ của TRACEPASS: lưu trên thiết bị này (localStorage).
+ * Không phải lưu trữ doanh nghiệp đa tài khoản. Khi backend có quyền ghi,
+ * thay các hàm mutate* bằng server function / bảng tương ứng.
+ */
+import { useEffect, useSyncExternalStore } from "react";
+
+export type ShareScope = "noi-bo" | "yeu-cau" | "lien-doanh-nghiep";
+export type StandardKind = "Phương pháp thử" | "Hệ thống quản lý" | "Chứng nhận tư nhân" | "Yêu cầu pháp lý";
+
+export type Evidence = {
+  id: string;
+  productId: string;
+  sku: string;
+  lot: string;
+  standard: string;
+  standardKind: StandardKind;
+  sampleCode: string;
+  method: string;
+  lab: string;
+  reportId: string;
+  reportVersion: string;
+  testDate: string;
+  result: string;
+  conditions: string;
+  buyerCriteria: string;
+  attachmentName: string;
+  attachmentVerified: boolean;
+  confirmedBy: string;
+  confirmedAt: string;
+  ownerOrg: string;
+  shareScope: ShareScope;
+  ownerGrant: boolean;
+  allowedLots: string[];
+  demo?: boolean;
+};
+
+export type ChecklistItem = {
+  id: string;
+  label: string;
+  kind: "Chứng từ" | "Dữ liệu nguồn";
+  owner: string;
+  supplierTask: string;
+  status: "Chưa có" | "Đã nhận" | "Đã kiểm tra";
+  evidenceId?: string;
+};
+
+export type HistoryEntry = { at: string; actor: string; action: string };
+
+export type TraceRequest = {
+  id: string;
+  buyer: string;
+  buyerOrg: string;
+  po: string;
+  lots: string[];
+  productId: string;
+  deadline: string;
+  deadlineSource: string;
+  template: string;
+  assignee: string;
+  checklist: ChecklistItem[];
+  confirmedBy: string;
+  confirmedAt: string;
+  exportedAt: string;
+  history: HistoryEntry[];
+  createdAt: string;
+  demo?: boolean;
+};
+
+export type Composition = { material: string; percent: number; origin: string };
+export type SourceStep = { stage: string; supplier: string; country: string };
+export type EnvClaim = { label: string; value: string; evidenceId: string };
+
+export type Dpp = {
+  version: number;
+  status: "Bản nháp" | "Đã công bố";
+  publishedAt: string;
+  composition: Composition[];
+  sources: SourceStep[];
+  environment: EnvClaim[];
+  share: { composition: boolean; sources: boolean; environment: boolean; evidenceIds: string[] };
+  history: { version: number; at: string; note: string }[];
+};
+
+export type WsProduct = {
+  id: string;
+  name: string;
+  sku: string;
+  category: string;
+  market: string;
+  country: string;
+  gtin: string;
+  commodityCode: string;
+  description: string;
+  createdAt: string;
+  dpp: Dpp;
+  demo?: boolean;
+};
+
+export type Workspace = {
+  org: string;
+  products: WsProduct[];
+  evidence: Evidence[];
+  requests: TraceRequest[];
+};
+
+const KEY = "tracepass.workspace.v1";
+
+/* ---------------- Pure rules (được kiểm thử) ---------------- */
+
+export type EvidenceStatus = "Chưa có bằng chứng" | "Cần xem lại" | "Đã đối chiếu với tiêu chí của buyer";
+
+export function evidenceStatus(e: Evidence | undefined): EvidenceStatus {
+  if (!e || !e.reportId.trim() || !e.result.trim() || !e.attachmentName.trim()) return "Chưa có bằng chứng";
+  if (!e.attachmentVerified || !e.buyerCriteria.trim() || !e.confirmedBy.trim()) return "Cần xem lại";
+  return "Đã đối chiếu với tiêu chí của buyer";
+}
+
+export type RequestStatus = "Đang thu thập" | "Chờ xác nhận" | "Đã xác nhận" | "Đã xuất phản hồi";
+
+export function requestStatus(r: TraceRequest): RequestStatus {
+  if (r.exportedAt) return "Đã xuất phản hồi";
+  if (r.confirmedBy) return "Đã xác nhận";
+  if (r.checklist.length > 0 && r.checklist.every((c) => c.status === "Đã kiểm tra")) return "Chờ xác nhận";
+  return "Đang thu thập";
+}
+
+export function isOverdue(r: TraceRequest, now: Date = new Date()) {
+  if (!r.deadline || r.exportedAt) return false;
+  return new Date(r.deadline).getTime() < now.getTime();
+}
+
+export type CodeIssue = { level: "lỗi" | "cảnh báo"; message: string };
+
+export function checkPoLot(r: Pick<TraceRequest, "id" | "po" | "lots">, all: TraceRequest[]): CodeIssue[] {
+  const issues: CodeIssue[] = [];
+  if (!r.po.trim()) issues.push({ level: "lỗi", message: "Thiếu mã PO." });
+  const lots = r.lots.map((l) => l.trim()).filter(Boolean);
+  if (lots.length === 0) issues.push({ level: "lỗi", message: "Thiếu mã LOT." });
+  const seen = new Set<string>();
+  for (const l of lots) {
+    if (seen.has(l.toUpperCase())) issues.push({ level: "lỗi", message: `LOT ${l} bị nhập trùng.` });
+    seen.add(l.toUpperCase());
+  }
+  for (const other of all) {
+    if (other.id === r.id) continue;
+    if (other.po.trim().toUpperCase() !== r.po.trim().toUpperCase()) continue;
+    const overlap = other.lots.filter((l) => seen.has(l.trim().toUpperCase()));
+    if (overlap.length)
+      issues.push({
+        level: "cảnh báo",
+        message: `PO ${r.po} / LOT ${overlap.join(", ")} đã có trong yêu cầu ${other.id} (${other.buyer}).`,
+      });
+  }
+  return issues;
+}
+
+export type ReuseResult = { allowed: boolean; level: 1 | 2 | 3; reasons: string[] };
+
+/** Ba cấp tái sử dụng có điều kiện. */
+export function reuseCheck(e: Evidence, r: TraceRequest, requesterOrg: string): ReuseResult {
+  const reasons: string[] = [];
+  const lotOk = r.lots.some((l) => l.trim().toUpperCase() === e.lot.trim().toUpperCase());
+  if (!lotOk) reasons.push(`Bằng chứng thuộc LOT ${e.lot}, không nằm trong yêu cầu.`);
+  if (e.productId !== r.productId) reasons.push("Bằng chứng gắn với sản phẩm khác.");
+  if (evidenceStatus(e) === "Chưa có bằng chứng") reasons.push("Bằng chứng chưa đủ thông tin báo cáo.");
+  const crossOrg = e.ownerOrg !== requesterOrg;
+  if (!crossOrg) {
+    return { allowed: reasons.length === 0, level: 1, reasons };
+  }
+  if (e.shareScope !== "lien-doanh-nghiep") reasons.push("Chủ dữ liệu chưa mở phạm vi liên doanh nghiệp.");
+  if (!e.ownerGrant) reasons.push("Chủ dữ liệu chưa cấp phép chia sẻ.");
+  if (!e.allowedLots.map((l) => l.toUpperCase()).includes(e.lot.toUpperCase()))
+    reasons.push("LOT không nằm trong phạm vi được cấp phép.");
+  if (!e.reportVersion.trim()) reasons.push("Thiếu phiên bản báo cáo.");
+  return { allowed: reasons.length === 0, level: 3, reasons };
+}
+
+export function reuseLevelForRequest(e: Evidence, r: TraceRequest, org: string): ReuseResult {
+  const base = reuseCheck(e, r, org);
+  if (base.level === 1 && e.shareScope !== "noi-bo") return { ...base, level: 2 };
+  return base;
+}
+
+/* ---------------- Public DPP payload ---------------- */
+
+export type PublicDpp = {
+  id: string;
+  name: string;
+  sku: string;
+  category: string;
+  version: number;
+  status: Dpp["status"];
+  publishedAt: string;
+  composition?: Composition[];
+  sources?: SourceStep[];
+  environment?: { label: string; value: string }[];
+  evidence: { standard: string; kind: StandardKind; lot: string; lab: string; reportId: string; testDate: string; result: string; status: EvidenceStatus }[];
+};
+
+export function buildPublicDpp(p: WsProduct, evidence: Evidence[]): PublicDpp {
+  const shared = evidence.filter((e) => p.dpp.share.evidenceIds.includes(e.id) && e.productId === p.id);
+  const out: PublicDpp = {
+    id: p.id,
+    name: p.name,
+    sku: p.sku,
+    category: p.category,
+    version: p.dpp.version,
+    status: p.dpp.status,
+    publishedAt: p.dpp.publishedAt,
+    evidence: shared.map((e) => ({
+      standard: e.standard,
+      kind: e.standardKind,
+      lot: e.lot,
+      lab: e.lab,
+      reportId: e.reportId,
+      testDate: e.testDate,
+      result: e.result,
+      status: evidenceStatus(e),
+    })),
+  };
+  if (p.dpp.share.composition) out.composition = p.dpp.composition;
+  if (p.dpp.share.sources) out.sources = p.dpp.sources;
+  if (p.dpp.share.environment)
+    out.environment = p.dpp.environment
+      .filter((c) => c.evidenceId && evidence.some((e) => e.id === c.evidenceId))
+      .map(({ label, value }) => ({ label, value }));
+  return out;
+}
+
+export function encodePayload(d: PublicDpp): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(d));
+  let bin = "";
+  bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+export function decodePayload(s: string): PublicDpp | null {
+  try {
+    const b64 = s.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    const v = JSON.parse(new TextDecoder().decode(bytes)) as PublicDpp;
+    return v && typeof v.name === "string" && Array.isArray(v.evidence) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/* ---------------- Seed (dữ liệu minh họa) ---------------- */
+
+export function seedWorkspace(): Workspace {
+  const now = new Date();
+  const inDays = (d: number) => new Date(now.getTime() + d * 86400000).toISOString().slice(0, 16);
+  const productId = "ts-cot-001";
+  return {
+    org: "Vision Textile JSC",
+    products: [
+      {
+        id: productId,
+        name: "Cotton Basic T-shirt",
+        sku: "TS-COT-001",
+        category: "Áo thun",
+        market: "EU",
+        country: "Đức",
+        gtin: "",
+        commodityCode: "6109 10 00",
+        description: "Áo thun cotton dệt kim.",
+        createdAt: now.toISOString(),
+        demo: true,
+        dpp: {
+          version: 1,
+          status: "Bản nháp",
+          publishedAt: "",
+          composition: [{ material: "Cotton", percent: 100, origin: "Ấn Độ (khai báo nhà cung cấp)" }],
+          sources: [
+            { stage: "Kéo sợi", supplier: "Sunrise Yarn", country: "Ấn Độ" },
+            { stage: "Dệt & nhuộm", supplier: "GreenWeave Mill", country: "Việt Nam" },
+            { stage: "May", supplier: "Vision Textile JSC", country: "Việt Nam" },
+          ],
+          environment: [],
+          share: { composition: true, sources: true, environment: false, evidenceIds: ["ev-c06-001"] },
+          history: [{ version: 1, at: now.toISOString(), note: "Khởi tạo bản nháp" }],
+        },
+      },
+    ],
+    evidence: [
+      {
+        id: "ev-c06-001",
+        productId,
+        sku: "TS-COT-001",
+        lot: "LOT-2611-A",
+        standard: "ISO 105-C06:2010",
+        standardKind: "Phương pháp thử",
+        sampleCode: "SMP-C06-0412",
+        method: "A1S (40 °C, 1 viên thép)",
+        lab: "Phòng thử nghiệm dệt may (nhập tên phòng thử)",
+        reportId: "RPT-2611-0412",
+        reportVersion: "v1",
+        testDate: inDays(-6).slice(0, 10),
+        result: "Thay đổi màu: 4 · Dây màu cotton: 4-5",
+        conditions: "40 °C, 30 phút, 10 viên thép: 0",
+        buyerCriteria: "",
+        attachmentName: "RPT-2611-0412.pdf",
+        attachmentVerified: false,
+        confirmedBy: "",
+        confirmedAt: "",
+        ownerOrg: "GreenWeave Mill",
+        shareScope: "lien-doanh-nghiep",
+        ownerGrant: true,
+        allowedLots: ["LOT-2611-A"],
+        demo: true,
+      },
+    ],
+    requests: [
+      {
+        id: "TR-0001",
+        buyer: "Nordic Apparel AB",
+        buyerOrg: "Nordic Apparel AB",
+        po: "PO-45812",
+        lots: ["LOT-2611-A"],
+        productId,
+        deadline: inDays(3),
+        deadlineSource: "Theo hợp đồng / cấu hình của buyer",
+        template: "Mẫu phản hồi truy xuất của buyer",
+        assignee: "Nguyễn Minh Anh (QA)",
+        checklist: [
+          { id: "c1", label: "Báo cáo thử độ bền màu khi giặt (ISO 105-C06)", kind: "Chứng từ", owner: "QA", supplierTask: "GreenWeave Mill gửi báo cáo thử của LOT", status: "Đã nhận", evidenceId: "ev-c06-001" },
+          { id: "c2", label: "Phiếu xuất kho vải theo LOT", kind: "Dữ liệu nguồn", owner: "Kho", supplierTask: "", status: "Chưa có" },
+          { id: "c3", label: "Khai báo nguồn sợi", kind: "Chứng từ", owner: "Mua hàng", supplierTask: "Sunrise Yarn gửi khai báo nguồn sợi", status: "Chưa có" },
+        ],
+        confirmedBy: "",
+        confirmedAt: "",
+        exportedAt: "",
+        history: [{ at: now.toISOString(), actor: "Hệ thống", action: "Tạo yêu cầu minh họa" }],
+        createdAt: now.toISOString(),
+        demo: true,
+      },
+    ],
+  };
+}
+
+/* ---------------- Store ---------------- */
+
+type StoreState = { status: "loading" } | { status: "ready"; ws: Workspace } | { status: "error"; message: string };
+
+let store: StoreState = { status: "loading" };
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+
+function load() {
+  if (store.status !== "loading") return;
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    const ws = raw ? (JSON.parse(raw) as Workspace) : seedWorkspace();
+    if (!raw) window.localStorage.setItem(KEY, JSON.stringify(ws));
+    store = { status: "ready", ws };
+  } catch (e) {
+    store = { status: "error", message: e instanceof Error ? e.message : "Không đọc được dữ liệu trên thiết bị" };
+  }
+  emit();
+}
+
+export function mutate(fn: (ws: Workspace) => Workspace) {
+  if (store.status !== "ready") throw new Error("Kho dữ liệu chưa sẵn sàng");
+  const next = fn(store.ws);
+  window.localStorage.setItem(KEY, JSON.stringify(next));
+  store = { status: "ready", ws: next };
+  emit();
+}
+
+export function resetWorkspace() {
+  window.localStorage.removeItem(KEY);
+  store = { status: "loading" };
+  load();
+}
+
+const SERVER: StoreState = { status: "loading" };
+
+export function useWorkspace(): StoreState {
+  useEffect(() => load(), []);
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => store,
+    () => SERVER,
+  );
+}
+
+export function newId(prefix: string) {
+  return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+export function slugify(s: string) {
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+export function downloadFile(name: string, content: BlobPart, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

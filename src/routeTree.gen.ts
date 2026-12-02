@@ -12,19 +12,23 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CaiDatRouteImport } from './routes/cai-dat'
+import { Route as CongNhaCungCapRouteImport } from './routes/cong-nha-cung-cap'
+import { Route as DangNhapRouteImport } from './routes/dang-nhap'
 import { Route as HoSoRouteImport } from './routes/ho-so'
+import { Route as KhoDuLieuRouteImport } from './routes/kho-du-lieu'
 import { Route as MucDoSanSangRouteImport } from './routes/muc-do-san-sang'
+import { Route as NhaCungCapRouteImport } from './routes/nha-cung-cap'
 import { Route as TheoDoiRouteImport } from './routes/theo-doi'
 import { Route as TongQuanRouteImport } from './routes/tong-quan'
-import { Route as NhaCungCapRouteImport } from './routes/nha-cung-cap'
-import { Route as CongNhaCungCapRouteImport } from './routes/cong-nha-cung-cap'
-import { Route as KhoDuLieuRouteImport } from './routes/kho-du-lieu'
-import { Route as DangNhapRouteImport } from './routes/dang-nhap'
+import { Route as DoiChieuIdRouteImport } from './routes/doi-chieu.$id'
 import { Route as DppIndexRouteImport } from './routes/dpp.index'
 import { Route as DppQrRouteImport } from './routes/dpp.qr'
 import { Route as SanPhamIndexRouteImport } from './routes/san-pham.index'
 import { Route as SanPhamIdRouteImport } from './routes/san-pham.$id'
 import { Route as SanPhamMoiRouteImport } from './routes/san-pham.moi'
+import { Route as YeuCauIndexRouteImport } from './routes/yeu-cau.index'
+import { Route as YeuCauIdRouteImport } from './routes/yeu-cau.$id'
+import { Route as YeuCauMoiRouteImport } from './routes/yeu-cau.moi'
 import { Route as DppCongKhaiIdRouteImport } from './routes/dpp.cong-khai.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -42,14 +46,34 @@ const CaiDatRoute = CaiDatRouteImport.update({
   path: '/cai-dat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CongNhaCungCapRoute = CongNhaCungCapRouteImport.update({
+  id: '/cong-nha-cung-cap',
+  path: '/cong-nha-cung-cap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DangNhapRoute = DangNhapRouteImport.update({
+  id: '/dang-nhap',
+  path: '/dang-nhap',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HoSoRoute = HoSoRouteImport.update({
   id: '/ho-so',
   path: '/ho-so',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KhoDuLieuRoute = KhoDuLieuRouteImport.update({
+  id: '/kho-du-lieu',
+  path: '/kho-du-lieu',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MucDoSanSangRoute = MucDoSanSangRouteImport.update({
   id: '/muc-do-san-sang',
   path: '/muc-do-san-sang',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NhaCungCapRoute = NhaCungCapRouteImport.update({
+  id: '/nha-cung-cap',
+  path: '/nha-cung-cap',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TheoDoiRoute = TheoDoiRouteImport.update({
@@ -62,24 +86,9 @@ const TongQuanRoute = TongQuanRouteImport.update({
   path: '/tong-quan',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NhaCungCapRoute = NhaCungCapRouteImport.update({
-  id: '/nha-cung-cap',
-  path: '/nha-cung-cap',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CongNhaCungCapRoute = CongNhaCungCapRouteImport.update({
-  id: '/cong-nha-cung-cap',
-  path: '/cong-nha-cung-cap',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const KhoDuLieuRoute = KhoDuLieuRouteImport.update({
-  id: '/kho-du-lieu',
-  path: '/kho-du-lieu',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DangNhapRoute = DangNhapRouteImport.update({
-  id: '/dang-nhap',
-  path: '/dang-nhap',
+const DoiChieuIdRoute = DoiChieuIdRouteImport.update({
+  id: '/doi-chieu/$id',
+  path: '/doi-chieu/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DppIndexRoute = DppIndexRouteImport.update({
@@ -107,6 +116,21 @@ const SanPhamMoiRoute = SanPhamMoiRouteImport.update({
   path: '/san-pham/moi',
   getParentRoute: () => rootRouteImport,
 } as any)
+const YeuCauIndexRoute = YeuCauIndexRouteImport.update({
+  id: '/yeu-cau/',
+  path: '/yeu-cau/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const YeuCauIdRoute = YeuCauIdRouteImport.update({
+  id: '/yeu-cau/$id',
+  path: '/yeu-cau/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const YeuCauMoiRoute = YeuCauMoiRouteImport.update({
+  id: '/yeu-cau/moi',
+  path: '/yeu-cau/moi',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DppCongKhaiIdRoute = DppCongKhaiIdRouteImport.update({
   id: '/dpp/cong-khai/$id',
   path: '/dpp/cong-khai/$id',
@@ -117,38 +141,46 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/cai-dat': typeof CaiDatRoute
+  '/cong-nha-cung-cap': typeof CongNhaCungCapRoute
+  '/dang-nhap': typeof DangNhapRoute
   '/ho-so': typeof HoSoRoute
+  '/kho-du-lieu': typeof KhoDuLieuRoute
   '/muc-do-san-sang': typeof MucDoSanSangRoute
+  '/nha-cung-cap': typeof NhaCungCapRoute
   '/theo-doi': typeof TheoDoiRoute
   '/tong-quan': typeof TongQuanRoute
-  '/nha-cung-cap': typeof NhaCungCapRoute
-  '/cong-nha-cung-cap': typeof CongNhaCungCapRoute
-  '/kho-du-lieu': typeof KhoDuLieuRoute
-  '/dang-nhap': typeof DangNhapRoute
+  '/doi-chieu/$id': typeof DoiChieuIdRoute
   '/dpp/qr': typeof DppQrRoute
   '/san-pham/$id': typeof SanPhamIdRoute
   '/san-pham/moi': typeof SanPhamMoiRoute
+  '/yeu-cau/$id': typeof YeuCauIdRoute
+  '/yeu-cau/moi': typeof YeuCauMoiRoute
   '/dpp/': typeof DppIndexRoute
   '/san-pham/': typeof SanPhamIndexRoute
+  '/yeu-cau/': typeof YeuCauIndexRoute
   '/dpp/cong-khai/$id': typeof DppCongKhaiIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/cai-dat': typeof CaiDatRoute
+  '/cong-nha-cung-cap': typeof CongNhaCungCapRoute
+  '/dang-nhap': typeof DangNhapRoute
   '/ho-so': typeof HoSoRoute
+  '/kho-du-lieu': typeof KhoDuLieuRoute
   '/muc-do-san-sang': typeof MucDoSanSangRoute
+  '/nha-cung-cap': typeof NhaCungCapRoute
   '/theo-doi': typeof TheoDoiRoute
   '/tong-quan': typeof TongQuanRoute
-  '/nha-cung-cap': typeof NhaCungCapRoute
-  '/cong-nha-cung-cap': typeof CongNhaCungCapRoute
-  '/kho-du-lieu': typeof KhoDuLieuRoute
-  '/dang-nhap': typeof DangNhapRoute
+  '/doi-chieu/$id': typeof DoiChieuIdRoute
   '/dpp/qr': typeof DppQrRoute
   '/san-pham/$id': typeof SanPhamIdRoute
   '/san-pham/moi': typeof SanPhamMoiRoute
+  '/yeu-cau/$id': typeof YeuCauIdRoute
+  '/yeu-cau/moi': typeof YeuCauMoiRoute
   '/dpp': typeof DppIndexRoute
   '/san-pham': typeof SanPhamIndexRoute
+  '/yeu-cau': typeof YeuCauIndexRoute
   '/dpp/cong-khai/$id': typeof DppCongKhaiIdRoute
 }
 export interface FileRoutesById {
@@ -156,19 +188,23 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/cai-dat': typeof CaiDatRoute
+  '/cong-nha-cung-cap': typeof CongNhaCungCapRoute
+  '/dang-nhap': typeof DangNhapRoute
   '/ho-so': typeof HoSoRoute
+  '/kho-du-lieu': typeof KhoDuLieuRoute
   '/muc-do-san-sang': typeof MucDoSanSangRoute
+  '/nha-cung-cap': typeof NhaCungCapRoute
   '/theo-doi': typeof TheoDoiRoute
   '/tong-quan': typeof TongQuanRoute
-  '/nha-cung-cap': typeof NhaCungCapRoute
-  '/cong-nha-cung-cap': typeof CongNhaCungCapRoute
-  '/kho-du-lieu': typeof KhoDuLieuRoute
-  '/dang-nhap': typeof DangNhapRoute
+  '/doi-chieu/$id': typeof DoiChieuIdRoute
   '/dpp/qr': typeof DppQrRoute
   '/san-pham/$id': typeof SanPhamIdRoute
   '/san-pham/moi': typeof SanPhamMoiRoute
+  '/yeu-cau/$id': typeof YeuCauIdRoute
+  '/yeu-cau/moi': typeof YeuCauMoiRoute
   '/dpp/': typeof DppIndexRoute
   '/san-pham/': typeof SanPhamIndexRoute
+  '/yeu-cau/': typeof YeuCauIndexRoute
   '/dpp/cong-khai/$id': typeof DppCongKhaiIdRoute
 }
 export interface FileRouteTypes {
@@ -177,57 +213,69 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/cai-dat'
+    | '/cong-nha-cung-cap'
+    | '/dang-nhap'
     | '/ho-so'
+    | '/kho-du-lieu'
     | '/muc-do-san-sang'
+    | '/nha-cung-cap'
     | '/theo-doi'
     | '/tong-quan'
-    | '/nha-cung-cap'
-    | '/cong-nha-cung-cap'
-    | '/kho-du-lieu'
-    | '/dang-nhap'
+    | '/doi-chieu/$id'
     | '/dpp/qr'
     | '/san-pham/$id'
     | '/san-pham/moi'
+    | '/yeu-cau/$id'
+    | '/yeu-cau/moi'
     | '/dpp/'
     | '/san-pham/'
+    | '/yeu-cau/'
     | '/dpp/cong-khai/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admin'
     | '/cai-dat'
+    | '/cong-nha-cung-cap'
+    | '/dang-nhap'
     | '/ho-so'
+    | '/kho-du-lieu'
     | '/muc-do-san-sang'
+    | '/nha-cung-cap'
     | '/theo-doi'
     | '/tong-quan'
-    | '/nha-cung-cap'
-    | '/cong-nha-cung-cap'
-    | '/kho-du-lieu'
-    | '/dang-nhap'
+    | '/doi-chieu/$id'
     | '/dpp/qr'
     | '/san-pham/$id'
     | '/san-pham/moi'
+    | '/yeu-cau/$id'
+    | '/yeu-cau/moi'
     | '/dpp'
     | '/san-pham'
+    | '/yeu-cau'
     | '/dpp/cong-khai/$id'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/cai-dat'
+    | '/cong-nha-cung-cap'
+    | '/dang-nhap'
     | '/ho-so'
+    | '/kho-du-lieu'
     | '/muc-do-san-sang'
+    | '/nha-cung-cap'
     | '/theo-doi'
     | '/tong-quan'
-    | '/nha-cung-cap'
-    | '/cong-nha-cung-cap'
-    | '/kho-du-lieu'
-    | '/dang-nhap'
+    | '/doi-chieu/$id'
     | '/dpp/qr'
     | '/san-pham/$id'
     | '/san-pham/moi'
+    | '/yeu-cau/$id'
+    | '/yeu-cau/moi'
     | '/dpp/'
     | '/san-pham/'
+    | '/yeu-cau/'
     | '/dpp/cong-khai/$id'
   fileRoutesById: FileRoutesById
 }
@@ -235,19 +283,23 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   CaiDatRoute: typeof CaiDatRoute
+  CongNhaCungCapRoute: typeof CongNhaCungCapRoute
+  DangNhapRoute: typeof DangNhapRoute
   HoSoRoute: typeof HoSoRoute
+  KhoDuLieuRoute: typeof KhoDuLieuRoute
   MucDoSanSangRoute: typeof MucDoSanSangRoute
+  NhaCungCapRoute: typeof NhaCungCapRoute
   TheoDoiRoute: typeof TheoDoiRoute
   TongQuanRoute: typeof TongQuanRoute
-  NhaCungCapRoute: typeof NhaCungCapRoute
-  CongNhaCungCapRoute: typeof CongNhaCungCapRoute
-  KhoDuLieuRoute: typeof KhoDuLieuRoute
-  DangNhapRoute: typeof DangNhapRoute
+  DoiChieuIdRoute: typeof DoiChieuIdRoute
   DppQrRoute: typeof DppQrRoute
   SanPhamIdRoute: typeof SanPhamIdRoute
   SanPhamMoiRoute: typeof SanPhamMoiRoute
+  YeuCauIdRoute: typeof YeuCauIdRoute
+  YeuCauMoiRoute: typeof YeuCauMoiRoute
   DppIndexRoute: typeof DppIndexRoute
   SanPhamIndexRoute: typeof SanPhamIndexRoute
+  YeuCauIndexRoute: typeof YeuCauIndexRoute
   DppCongKhaiIdRoute: typeof DppCongKhaiIdRoute
 }
 
@@ -274,6 +326,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CaiDatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cong-nha-cung-cap': {
+      id: '/cong-nha-cung-cap'
+      path: '/cong-nha-cung-cap'
+      fullPath: '/cong-nha-cung-cap'
+      preLoaderRoute: typeof CongNhaCungCapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dang-nhap': {
+      id: '/dang-nhap'
+      path: '/dang-nhap'
+      fullPath: '/dang-nhap'
+      preLoaderRoute: typeof DangNhapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ho-so': {
       id: '/ho-so'
       path: '/ho-so'
@@ -281,11 +347,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HoSoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kho-du-lieu': {
+      id: '/kho-du-lieu'
+      path: '/kho-du-lieu'
+      fullPath: '/kho-du-lieu'
+      preLoaderRoute: typeof KhoDuLieuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/muc-do-san-sang': {
       id: '/muc-do-san-sang'
       path: '/muc-do-san-sang'
       fullPath: '/muc-do-san-sang'
       preLoaderRoute: typeof MucDoSanSangRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nha-cung-cap': {
+      id: '/nha-cung-cap'
+      path: '/nha-cung-cap'
+      fullPath: '/nha-cung-cap'
+      preLoaderRoute: typeof NhaCungCapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/theo-doi': {
@@ -302,32 +382,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TongQuanRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/nha-cung-cap': {
-      id: '/nha-cung-cap'
-      path: '/nha-cung-cap'
-      fullPath: '/nha-cung-cap'
-      preLoaderRoute: typeof NhaCungCapRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/cong-nha-cung-cap': {
-      id: '/cong-nha-cung-cap'
-      path: '/cong-nha-cung-cap'
-      fullPath: '/cong-nha-cung-cap'
-      preLoaderRoute: typeof CongNhaCungCapRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/kho-du-lieu': {
-      id: '/kho-du-lieu'
-      path: '/kho-du-lieu'
-      fullPath: '/kho-du-lieu'
-      preLoaderRoute: typeof KhoDuLieuRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dang-nhap': {
-      id: '/dang-nhap'
-      path: '/dang-nhap'
-      fullPath: '/dang-nhap'
-      preLoaderRoute: typeof DangNhapRouteImport
+    '/doi-chieu/$id': {
+      id: '/doi-chieu/$id'
+      path: '/doi-chieu/$id'
+      fullPath: '/doi-chieu/$id'
+      preLoaderRoute: typeof DoiChieuIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dpp/': {
@@ -365,6 +424,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SanPhamMoiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/yeu-cau/': {
+      id: '/yeu-cau/'
+      path: '/yeu-cau'
+      fullPath: '/yeu-cau/'
+      preLoaderRoute: typeof YeuCauIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/yeu-cau/$id': {
+      id: '/yeu-cau/$id'
+      path: '/yeu-cau/$id'
+      fullPath: '/yeu-cau/$id'
+      preLoaderRoute: typeof YeuCauIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/yeu-cau/moi': {
+      id: '/yeu-cau/moi'
+      path: '/yeu-cau/moi'
+      fullPath: '/yeu-cau/moi'
+      preLoaderRoute: typeof YeuCauMoiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dpp/cong-khai/$id': {
       id: '/dpp/cong-khai/$id'
       path: '/dpp/cong-khai/$id'
@@ -379,19 +459,23 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   CaiDatRoute: CaiDatRoute,
+  CongNhaCungCapRoute: CongNhaCungCapRoute,
+  DangNhapRoute: DangNhapRoute,
   HoSoRoute: HoSoRoute,
+  KhoDuLieuRoute: KhoDuLieuRoute,
   MucDoSanSangRoute: MucDoSanSangRoute,
+  NhaCungCapRoute: NhaCungCapRoute,
   TheoDoiRoute: TheoDoiRoute,
   TongQuanRoute: TongQuanRoute,
-  NhaCungCapRoute: NhaCungCapRoute,
-  CongNhaCungCapRoute: CongNhaCungCapRoute,
-  KhoDuLieuRoute: KhoDuLieuRoute,
-  DangNhapRoute: DangNhapRoute,
+  DoiChieuIdRoute: DoiChieuIdRoute,
   DppQrRoute: DppQrRoute,
   SanPhamIdRoute: SanPhamIdRoute,
   SanPhamMoiRoute: SanPhamMoiRoute,
+  YeuCauIdRoute: YeuCauIdRoute,
+  YeuCauMoiRoute: YeuCauMoiRoute,
   DppIndexRoute: DppIndexRoute,
   SanPhamIndexRoute: SanPhamIndexRoute,
+  YeuCauIndexRoute: YeuCauIndexRoute,
   DppCongKhaiIdRoute: DppCongKhaiIdRoute,
 }
 export const routeTree = rootRouteImport
