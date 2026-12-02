@@ -163,7 +163,7 @@ export function reuseCheck(e: Evidence, r: TraceRequest, requesterOrg: string): 
   const lotOk = r.lots.some((l) => l.trim().toUpperCase() === e.lot.trim().toUpperCase());
   if (!lotOk) reasons.push(`Bằng chứng thuộc LOT ${e.lot}, không nằm trong yêu cầu.`);
   if (e.productId !== r.productId) reasons.push("Bằng chứng gắn với sản phẩm khác.");
-  if (evidenceStatus(e) === "Chưa có bằng chứng") reasons.push("Bằng chứng chưa đủ thông tin báo cáo.");
+  if (evidenceStatus(e) !== "Đã đối chiếu với tiêu chí của buyer") reasons.push("Bằng chứng chưa được người có thẩm quyền đối chiếu đầy đủ.");
   const crossOrg = e.ownerOrg !== requesterOrg;
   if (!crossOrg) {
     return { allowed: reasons.length === 0, level: 1, reasons };
