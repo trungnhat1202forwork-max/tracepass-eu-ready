@@ -1,153 +1,87 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { toast } from "sonner";
 import { AppShell, PageHeader } from "@/components/tracepass/AppShell";
+import { LocalStorageNote, WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { categories, countries } from "@/lib/tracepass/data";
+import { mutate, newId, type Workspace, type WsProduct } from "@/lib/tracepass/workspace";
 
 export const Route = createFileRoute("/san-pham/moi")({
-  head: () => ({
-    meta: [
-      { title: "Tạo sản phẩm mới | TRACEPASS" },
-      {
-        name: "description",
-        content: "Thiết lập sản phẩm dệt may và tạo checklist hồ sơ cho thị trường EU.",
-      },
-      { property: "og:title", content: "Tạo sản phẩm mới | TRACEPASS" },
-      {
-        property: "og:description",
-        content: "Thiết lập sản phẩm và tạo checklist hồ sơ cho thị trường EU.",
-      },
-    ],
-  }),
-  component: NewProduct,
+  head: () => ({ meta: [{ title: "Tạo sản phẩm | TRACEPASS" }] }),
+  component: CreateProduct,
 });
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-2">
-      <Label className="text-[14px] font-medium">{label}</Label>
-      {children}
-    </div>
-  );
+function CreateProduct() {
+  return <AppShell><PageHeader title="Tạo sản phẩm" description="Tạo hồ sơ sản phẩm thật trên thiết bị này, sau đó biên tập DPP từ dữ liệu vừa khai báo." />
+    <LocalStorageNote /><WorkspaceGate>{(ws) => <Form ws={ws} />}</WorkspaceGate></AppShell>;
 }
 
-function NewProduct() {
+function Form({ ws }: { ws: Workspace }) {
   const navigate = useNavigate();
-  const [name, setName] = useState("Cotton Basic T-shirt");
-  const [sku, setSku] = useState("TS-COT-001");
-  const [batch, setBatch] = useState("BATCH-0826");
-  const [category, setCategory] = useState(categories[0]!);
-  const [country, setCountry] = useState(countries[0]!);
+  const [name,setName] = useState("");
+  const [sku,setSku] = useState("");
+  const [batch,setBatch] = useState("");
+  const [category,setCategory] = useState(categories[0] ?? "Dệt may");
+  const [country,setCountry] = useState(countries[0] ?? "Đức");
+  const [gtin,setGtin] = useState("");
+  const [commodityCode,setCommodityCode] = useState("");
+  const [description,setDescription] = useState("");
+  const [error,setError] = useState("");
 
-  return (
-    <AppShell>
-      <PageHeader
-        title="Tạo sản phẩm"
-        description="Thiết lập thông tin cơ bản để TRACEPASS sinh checklist hồ sơ tương ứng."
-      />
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim() || !sku.trim() || !batch.trim()) { setError("Cần nhập tên sản phẩm, SKU và mã lô."); return; }
+    if (ws.products.some((p) => p.sku.trim().toLowerCase() === sku.trim().toLowerCase())) { setError("SKU đã tồn tại trong danh sách sản phẩm trên thiết bị."); return; }
+    const id=newId("product"), now=new Date().toISOString();
+    const product: WsProduct = {
+      id, name: name.trim(), sku: sku.trim(), category, market: "EU", country,
+      gtin: gtin.trim(), commodityCode: commodityCode.trim(),
+      description: [description.trim(), `Lô sản xuất: ${batch.trim()}`].filter(Boolean).join("\n"),
+      createdAt: now,
+      dpp: {
+        version: 1, status: "Bản nháp", publishedAt: "",
+        composition: [{ material: "", percent: 100, origin: "" }],
+        sources: [],
+        environment: [],
+        share: { composition: false, sources: false, environment: false, evidenceIds: [] },
+        history: [{ version:1, at: now, note: "Khởi tạo DPP bản nháp" }],
+      },
+    };
+    try {
+      mutate((w) => ({ ...w, products: [...w.products, product] }));
+      void navigate({ to:"/dpp/san-pham/$id", params:{ id } });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể lưu sản phẩm trên thiết bị.");
+    }
+  }
 
-      <form
-        className="surface-card max-w-4xl p-7"
-        onSubmit={(e) => {
-          e.preventDefault();
-          navigate({
-            to: "/san-pham/$id",
-            params: { id: "ts-cot-001" },
-            search: { buoc: "ho-so" },
-          });
-        }}
-      >
-        <div className="grid gap-6 sm:grid-cols-2">
-          <Field label="Tên sản phẩm">
-            <Input value={name} onChange={(e) => setName(e.target.value)} className="h-11" />
-          </Field>
-          <Field label="SKU / Mã kiểu">
-            <Input value={sku} onChange={(e) => setSku(e.target.value)} className="h-11" />
-          </Field>
-          <Field label="Danh mục">
-            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger className="h-11 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {categories.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Lô sản xuất">
-            <Input value={batch} onChange={(e) => setBatch(e.target.value)} className="h-11" />
-          </Field>
-          <Field label="Thị trường">
-            <Select defaultValue="EU">
-              <SelectTrigger className="h-11 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="EU">EU</SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Quốc gia mục tiêu">
-            <Select value={country} onValueChange={setCountry}>
-              <SelectTrigger className="h-11 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {countries.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="GTIN (tùy chọn)">
-            <Input placeholder="Nhập mã GTIN" className="h-11" />
-          </Field>
-          <Field label="Commodity Code (tùy chọn)">
-            <Input placeholder="Ví dụ: 6109 10 00" className="h-11" />
-          </Field>
-          <Field label="Ngày sản xuất (tùy chọn)">
-            <Input type="date" className="h-11" />
-          </Field>
-          <div className="sm:col-span-2">
-            <Field label="Mô tả (tùy chọn)">
-              <Textarea rows={3} placeholder="Mô tả ngắn về sản phẩm" />
-            </Field>
-          </div>
-        </div>
-
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Button type="submit" size="lg" className="h-11">
-            Tạo Checklist
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => toast.success("Đã lưu nháp sản phẩm")}
-          >
-            Lưu nháp
-          </Button>
-          <Button type="button" variant="ghost" asChild>
-            <Link to="/san-pham">Hủy</Link>
-          </Button>
-        </div>
-      </form>
-    </AppShell>
-  );
+  return <form onSubmit={submit} className="surface-card max-w-4xl space-y-6 p-6 md:p-8">
+    <div className="grid gap-5 md:grid-cols-2">
+      <div className="space-y-2"><Label htmlFor="new-name">Tên sản phẩm *</Label><Input required id="new-name" value={name} onChange={(e)=>setName(e.target.value)} placeholder="Ví dụ: Áo thun cotton" /></div>
+      <div className="space-y-2"><Label htmlFor="new-sku">SKU / mã kiểu *</Label><Input required id="new-sku" value={sku} onChange={(e)=>setSku(e.target.value)} placeholder="TS-001" /></div>
+      <div className="space-y-2"><Label htmlFor="new-lot">Mã lô sản xuất *</Label><Input required id="new-lot" value={batch} onChange={(e)=>setBatch(e.target.value)} placeholder="LOT-001" /></div>
+      <div className="space-y-2"><Label htmlFor="new-category">Danh mục</Label>
+        <select id="new-category" value={category} onChange={(e)=>setCategory(e.target.value)} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm">
+          {categories.map((c)=><option key={c} value={c}>{c}</option>)}
+        </select>
+      </div>
+      <div className="space-y-2"><Label htmlFor="new-country">Quốc gia EU mục tiêu</Label>
+        <select id="new-country" value={country} onChange={(e)=>setCountry(e.target.value)} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm">
+          {countries.map((c)=><option key={c} value={c}>{c}</option>)}
+        </select>
+      </div>
+      <div className="space-y-2"><Label htmlFor="new-gtin">GTIN (nếu có)</Label><Input id="new-gtin" value={gtin} onChange={(e)=>setGtin(e.target.value)} /></div>
+      <div className="space-y-2"><Label htmlFor="new-hs">Mã HS / Commodity code</Label><Input id="new-hs" value={commodityCode} onChange={(e)=>setCommodityCode(e.target.value)} /></div>
+      <div className="space-y-2 md:col-span-2"><Label htmlFor="new-description">Ghi chú</Label><Textarea id="new-description" value={description} onChange={(e)=>setDescription(e.target.value)} rows={3} /></div>
+    </div>
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    <div className="flex flex-wrap gap-3">
+      <Button type="submit">Tạo sản phẩm và biên tập DPP</Button>
+      <Button variant="outline" type="button" asChild><Link to="/san-pham">Hủy</Link></Button>
+    </div>
+    <p className="text-xs text-muted-foreground">Hồ sơ mới được lưu trong localStorage trên trình duyệt này. Chưa đồng bộ với cơ sở dữ liệu doanh nghiệp.</p>
+  </form>;
 }
