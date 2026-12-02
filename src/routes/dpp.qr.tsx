@@ -47,7 +47,7 @@ function QrWorkspace({ ws, id, origin, notice, setId, setNotice }: {
   async function download() {
     try {
       if (!publicUrl) throw new Error("Trang vẫn đang tải.");
-      await downloadQrPng(publicUrl,`tracepass-dpp-${product.sku.replace(/[^a-zA-Z0-9_-]/g,"_")}.png`);
+      await downloadQrPng(publicUrl,`tracepass-dpp-${(product?.sku ?? 'product').replace(/[^a-zA-Z0-9_-]/g,"_")}.png`);
       setNotice("Đã tạo tệp QR PNG. Kiểm tra thư mục tải xuống.");
     } catch (err) { setNotice(err instanceof Error ? err.message : "Tạo QR thất bại."); }
   }
