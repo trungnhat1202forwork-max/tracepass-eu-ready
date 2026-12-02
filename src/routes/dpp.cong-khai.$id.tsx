@@ -31,8 +31,9 @@ function PublicDppPage() {
   const [pageUrl, setPageUrl] = useState("");
 
   useEffect(() => {
-    setPageUrl(window.location.href);
-  }, []);
+    const path = `/dpp/cong-khai/${encodeURIComponent(id)}`;
+    setPageUrl(new URL(path, window.location.origin).href);
+  }, [id]);
 
   if (!product) {
     return (
