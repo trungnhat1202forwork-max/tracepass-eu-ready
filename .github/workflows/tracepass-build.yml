@@ -18,7 +18,7 @@ jobs:
           bun-version: latest
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
-      - name: Typecheck
-        run: bunx tsc --noEmit
-      - name: Production build
+      - name: Production build and generate typed routes
         run: bun run build
+      - name: Typecheck generated route tree
+        run: bunx tsc --noEmit
