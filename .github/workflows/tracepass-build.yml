@@ -22,3 +22,5 @@ jobs:
         run: bun run build
       - name: Typecheck generated route tree
         run: bunx tsc --noEmit
+      - name: Unit tests for evidence and reuse rules
+        run: bun test test/workspace.test.ts
