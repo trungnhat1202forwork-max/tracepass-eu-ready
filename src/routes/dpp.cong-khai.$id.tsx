@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { Brandmark } from "@/components/tracepass/Brandmark";
 import { DppSection, dppSections, evidenceItems } from "@/components/tracepass/DppContent";
-import { QrVisual } from "@/components/tracepass/QrVisual";
+import { RealQr } from "@/components/tracepass/RealQr";
 import { RequirementBadge } from "@/components/tracepass/StatusBadge";
-import { mainProduct, products } from "@/lib/tracepass/data";
+import { products } from "@/lib/tracepass/data";
 
 export const Route = createFileRoute("/dpp/cong-khai/$id")({
   head: ({ params }) => ({
@@ -26,7 +27,26 @@ export const Route = createFileRoute("/dpp/cong-khai/$id")({
 
 function PublicDppPage() {
   const { id } = Route.useParams();
-  const product = products.find((p) => p.productId === id) ?? mainProduct;
+  const product = products.find((p) => p.productId === id);
+  const [pageUrl, setPageUrl] = useState("");
+
+  useEffect(() => {
+    setPageUrl(window.location.href);
+  }, []);
+
+  if (!product) {
+    return (
+      <main className="mx-auto max-w-2xl px-6 py-16">
+        <h1 className="text-2xl font-bold">Không tìm thấy DPP</h1>
+        <p className="mt-3 text-muted-foreground">
+          Mã sản phẩm không tồn tại trong dữ liệu minh họa. Vui lòng kiểm tra đường dẫn.
+        </p>
+        <Link to="/" className="mt-4 inline-block font-medium text-primary hover:underline">
+          Trở về TRACEPASS
+        </Link>
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -45,7 +65,7 @@ function PublicDppPage() {
           <RequirementBadge kind="dpp" />
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald/25 bg-emerald-soft px-2.5 py-1 text-[13px] font-medium text-emerald">
             <ShieldCheck className="size-3.5" aria-hidden />
-            Đã xác thực bởi TRACEPASS
+            Hồ sơ DPP minh họa
           </span>
         </div>
 
@@ -67,7 +87,7 @@ function PublicDppPage() {
                 Bản thử nghiệm TRACEPASS — Chưa đăng ký với EU Registry
               </p>
               <div className="mt-2 flex items-center gap-3">
-                <QrVisual className="size-16 shrink-0" />
+                {pageUrl ? <RealQr value={pageUrl} className="size-16 shrink-0" /> : <div className="size-16 shrink-0 rounded-md bg-muted" aria-label="Đang tạo QR" />}
                 <p className="text-[12.5px] text-muted-foreground">
                   Quét mã để mở lại trang này trên thiết bị khác.
                 </p>
