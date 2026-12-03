@@ -59,6 +59,7 @@ jobs:
             sleep 1
           done
           BASE_URL=http://127.0.0.1:3789 bun tests/browser-smoke.mjs
+          BASE_URL=http://127.0.0.1:3789 bun tests/home-layout.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/tracepass-full-flow.mjs
 
       - name: Test preview-like Vite development runtime
@@ -72,7 +73,17 @@ jobs:
             sleep 1
           done
           BASE_URL=http://127.0.0.1:3790 bun tests/browser-smoke.mjs || { cat /tmp/tracepass-dev.log; exit 1; }
+          BASE_URL=http://127.0.0.1:3790 bun tests/home-layout.mjs || { cat /tmp/tracepass-dev.log; exit 1; }
           BASE_URL=http://127.0.0.1:3790 bun tests/tracepass-full-flow.mjs || { cat /tmp/tracepass-dev.log; exit 1; }
+
+      - name: Save screenshots of revised homepage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tracepass-unslop-home
+          path: artifacts/home-*.png
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Validate native Lovable sandbox SSR bundle
         run: |
