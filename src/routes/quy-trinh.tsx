@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowRight, ArrowUpRight, Building2, CalendarClock, CheckCircle2, CircleAlert,
@@ -57,7 +57,22 @@ function StatusCell({title,value,muted=false}:{title:string;value:string;muted?:
 }
 
 function WorkflowBody({ws}:{ws:Workspace}) {
-  const [active,setActive]=useState(0);
+  const firstSnapshot = workflowSnapshot(ws);
+  // When coming back from SME/Supplier/Buyer, resume the first unfinished
+  // action rather than restarting the entire on-screen explanation.
+  const [active,setActive]=useState(()=>{
+    const pending = firstSnapshot?.steps.findIndex(step=>!step.done) ?? 0;
+    return pending < 0 ? 5 : pending <= 1 ? 0 : pending;
+  });
+  const stepPanelRef = useRef<HTMLElement>(null);
+  const hasMounted = useRef(false);
+  useEffect(()=>{
+    if (!hasMounted.current) { hasMounted.current=true; return; }
+    stepPanelRef.current?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "start",
+    });
+  },[active]);
   const [hours,setHours]=useState<"24"|"48">("48");
   const [lot,setLot]=useState("LOT-2611-A");
   const [buyerCriteria,setBuyerCriteria]=useState(DEMO_BUYER_CRITERIA);
@@ -68,6 +83,10 @@ function WorkflowBody({ws}:{ws:Workspace}) {
   if(!snapshot)return <div className="rounded-xl border border-destructive/30 p-8">Không tìm thấy tình huống mẫu. Hãy khôi phục dữ liệu demo.</div>;
   const {request:r,iso,product,supplierDone,warehouseDone,isoAssessment,blockers,reuse,steps}=snapshot;
   const doneCount=steps.filter(x=>x.done).length;
+  // Only completed stages and the first pending action can be selected.
+  // This protects the user from jumping randomly into QA/DPP.
+  const firstPending=steps.findIndex(step=>!step.done);
+  const maxAccessible=firstPending<0 ? 5 : firstPending;
   const lateMinutes=(new Date(r.deadline).getTime()-Date.now())/60000;
   const left=lateMinutes>=0? Math.ceil(lateMinutes/60)+" giờ": "Đã quá hạn";
   const workflowReady=supplierDone&&warehouseDone&&isoAssessment.status==="đạt tiêu chí buyer";
@@ -102,21 +121,24 @@ function WorkflowBody({ws}:{ws:Workspace}) {
     <section className="mt-7" aria-label="Các bước quy trình">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3"><div>
         <p className="text-xs font-bold uppercase tracking-[.15em] text-emerald-700">Quy trình phối hợp ba phía</p>
-        <h2 className="mt-1 text-xl font-bold">Chọn từng bước để thực hiện</h2>
-      </div><p className="text-xs text-muted-foreground">Bước chưa hoàn tất vẫn có thể xem nhưng không thể bỏ qua điều kiện QA.</p></div>
+        <h2 className="mt-1 text-xl font-bold">Làm theo thứ tự từ bước 1 đến bước 6</h2>
+      </div><p className="max-w-sm text-xs leading-5 text-muted-foreground">Hoàn thành thao tác ở bước hiện tại để mở bước tiếp theo. Bạn luôn có thể xem lại những bước đã làm.</p></div>
       <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
-        {flowSteps.map(({label,short,Icon},i)=><button key={short} type="button" onClick={()=>setActive(i)} aria-current={active===i?"step":undefined}
-          className={"min-w-0 rounded-2xl border p-4 text-left transition duration-200 hover:-translate-y-0.5 "+
+        {flowSteps.map(({label,short,Icon},i)=><button key={short} type="button"
+          onClick={()=>setActive(i)} disabled={i>maxAccessible}
+          title={i>maxAccessible?"Hoàn tất bước trước để mở bước này":undefined}
+          aria-current={active===i?"step":undefined}
+          className={"min-w-0 rounded-2xl border p-4 text-left transition duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0 "+
             (active===i?"border-primary bg-primary text-primary-foreground shadow-md":steps[i]?.done?"border-emerald-200 bg-emerald-50 text-emerald-950":"border-border bg-card text-foreground hover:border-primary/30")}>
           <div className="flex items-center justify-between"><Icon size={20}/>{steps[i]?.done?<CheckCircle2 size={16}/>:<span className="text-xs font-bold opacity-70">{String(i+1).padStart(2,"0")}</span>}</div>
           <strong className="mt-5 block text-[13px] leading-5">{label}</strong>
-          <span className="mt-2 block text-[11px] opacity-75">{steps[i]?.owner ?? ""}</span>
+          <span className="mt-2 block text-[11px] opacity-75">{i>maxAccessible?"Chưa mở":steps[i]?.done?"Đã hoàn tất":steps[i]?.owner??""}</span>
         </button>)}
       </div>
     </section>
 
     <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(290px,.75fr)]">
-      <section className="min-w-0 rounded-[24px] border border-border bg-card p-5 shadow-sm sm:p-8">
+      <section ref={stepPanelRef} className="min-w-0 scroll-mt-28 rounded-[24px] border border-border bg-card p-5 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs font-extrabold uppercase tracking-[.15em] text-primary">Bước {String(active+1).padStart(2,"0")} / 06 · {current.short}</span>
           <StepFlag done={currentStep.done}/>
@@ -144,7 +166,8 @@ function WorkflowBody({ws}:{ws:Workspace}) {
             <div><p className="text-sm font-medium">Phiếu xuất kho vải theo LOT</p><p className="text-xs text-muted-foreground">{warehouseDone?"Đã tạo tệp hình có dấu DEMO trong trình duyệt":"Chưa có tệp"}</p></div>
             <button disabled={busy||warehouseDone} onClick={()=>perform(attachDemoWarehouse)} className="rounded-lg border border-primary/30 bg-primary/5 px-4 py-2 text-xs font-bold text-primary disabled:opacity-50">{warehouseDone?"Đã có phiếu mẫu":"Tạo & đính kèm phiếu MẪU"}</button>
           </div>
-          <ActionButton busy={busy} onClick={()=>setActive(2)}>Chuyển nhiệm vụ sang Supplier <ArrowRight size={17}/></ActionButton>
+          <ActionButton busy={busy} disabled={!warehouseDone} onClick={()=>setActive(2)}>Tiếp theo: Supplier nộp hồ sơ <ArrowRight size={17}/></ActionButton>
+          {!warehouseDone&&<p className="mt-2 text-xs font-semibold text-amber-800">Hãy tạo và đính kèm phiếu xuất kho mẫu phía trên trước khi chuyển bước.</p>}
         </>}
         {active===2&&<>
           <p className="mt-3 text-sm leading-7 text-muted-foreground">Supplier GreenWeave nộp báo cáo ISO và khai báo nguồn sợi theo LOT. TRACEPASS kiểm tra <strong>khớp mã lô</strong>, sau đó chờ QA rà soát; không tự chấp nhận chứng nhận.</p>
@@ -244,7 +267,10 @@ function WorkflowBody({ws}:{ws:Workspace}) {
         </>}
         <div className="mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
           <button onClick={()=>setActive(Math.max(0,active-1))} disabled={active===0} className="text-sm font-semibold text-muted-foreground hover:text-foreground disabled:opacity-40">← Bước trước</button>
-          <button onClick={()=>setActive(Math.min(5,active+1))} disabled={active===5} className="inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline disabled:opacity-40">Xem bước tiếp <ArrowRight size={16}/></button>
+          <div className="text-right">
+            <button onClick={()=>setActive(Math.min(5,active+1))} disabled={active===5||active>=maxAccessible} className="inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-40">Bước tiếp theo <ArrowRight size={16}/></button>
+            {active>=maxAccessible&&active<5&&<p className="mt-1 max-w-xs text-xs text-muted-foreground">Hoàn thành hành động trong bước này để tiếp tục.</p>}
+          </div>
         </div>
       </section>
       <aside className="space-y-5">
@@ -276,6 +302,6 @@ function WorkflowBody({ws}:{ws:Workspace}) {
     </div>
   </div>;
 }
-function ActionButton({onClick,busy,children}:{onClick:()=>void;busy:boolean;children:React.ReactNode}) {
-  return <button type="button" disabled={busy} onClick={onClick} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50">{busy?"Đang xử lý...":children}</button>;
+function ActionButton({onClick,busy,disabled=false,children}:{onClick:()=>void;busy:boolean;disabled?:boolean;children:React.ReactNode}) {
+  return <button type="button" disabled={busy||disabled} onClick={onClick} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50">{busy?"Đang xử lý...":children}</button>;
 }
