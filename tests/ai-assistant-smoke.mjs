@@ -34,6 +34,26 @@ try {
     if(!(await button.isDisabled()))throw new Error("Chat should be disabled without model key");
   }
   console.log("PASS SME has AI chat UI, meaningful PO/LOT context, no fake answers");
+  await page.getByText("Dữ liệu & căn cứ AI tham chiếu").waitFor();
+  await page.getByText("CT-TR-0001-c2").first().waitFor();
+  await page.getByText("ISO-ev-c06-001").first().waitFor();
+  console.log("PASS selected request has auditable local metadata source links");
+
+  await page.goto(base+"/doi-chieu/ev-c06-001?demo=1",{waitUntil:"domcontentloaded"});
+  await page.getByRole("link",{name:/Hỏi AI về ISO, ngưỡng Buyer/}).waitFor({timeout:15000});
+  await page.getByRole("link",{name:/Hỏi AI về ISO, ngưỡng Buyer/}).click();
+  await page.waitForURL(/\/tro-ly-ai\?focus=iso/,{timeout:15000});
+  await page.getByText("Đang hỗ trợ: Đối chiếu ISO").waitFor({timeout:15000});
+  await page.getByText("ISO-ev-c06-001").first().waitFor();
+  console.log("PASS ISO deep link opens the matching AI context and source");
+
+  await page.goto(base+"/dpp?demo=1",{waitUntil:"domcontentloaded"});
+  await page.getByRole("link",{name:/Hỏi AI về dữ liệu DPP đang soạn/}).waitFor({timeout:15000});
+  await page.getByRole("link",{name:/Hỏi AI về dữ liệu DPP đang soạn/}).click();
+  await page.waitForURL(/\/tro-ly-ai\?focus=dpp/,{timeout:15000});
+  await page.getByText("DPP-ts-cot-001").first().waitFor();
+  console.log("PASS DPP deep link provides product-specific AI source and return path");
+
 
   await page.goto(base+"/tong-quan?demo=1",{waitUntil:"domcontentloaded"});
   await page.getByRole("link",{name:/Mở trợ lý AI để đặt câu hỏi/}).waitFor();
