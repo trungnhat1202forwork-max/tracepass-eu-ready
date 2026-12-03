@@ -48,7 +48,7 @@ const nodes = [
     name: "DPP · QR",
     description: "Phiên bản và phạm vi công bố",
     foot: "Chia sẻ có quyền",
-    href: "/hop-tac",
+    href: "#giai-phap",
   },
 ] as const;
 
