@@ -8,6 +8,7 @@ const expected=[
   "Doanh nghiệp SME",
   "Nhà cung cấp Supplier",
   "Khách hàng Buyer",
+  "Trợ lý AI doanh nghiệp",
   "01 · Yêu cầu truy xuất",
   "02 · Hộ chiếu DPP",
   "Hồ sơ và đối chiếu ISO",
