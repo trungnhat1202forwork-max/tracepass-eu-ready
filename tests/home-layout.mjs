@@ -93,8 +93,12 @@ try {
   });
   try {
     await flowPage.goto(base + "/", { waitUntil: "domcontentloaded" });
-    const cards = flowPage.locator(".tp-home-network-card");
+    const cards = flowPage.locator("a.tp-home-network-card");
     if (await cards.count() !== 4) throw new Error("Expected four connected buyer-supplier-QA-DPP cards");
+    for (const link of ["#quy-trinh", "#giai-phap", "#iso", "/hop-tac"]) {
+      if (!(await flowPage.locator('a.tp-home-network-card[href="' + link + '"]').count()))
+        throw new Error("Missing working TRACEPASS network link " + link);
+    }
     for (const term of ["Buyer · PO / LOT", "Supplier · chứng từ", "QA · ISO 105-C06", "DPP · QR"])
       await flowPage.getByText(term, { exact: true }).waitFor();
     const animated = await flowPage.evaluate(() => {
@@ -105,14 +109,23 @@ try {
         path: svg ? getComputedStyle(svg).animationName : "none",
         signal: pulse ? getComputedStyle(pulse).animationName : "none",
         card: card ? getComputedStyle(card).animationName : "none",
+        icon: card?.querySelector("svg") ? getComputedStyle(card.querySelector("svg")).animationName : "none",
         hub: document.querySelectorAll(".tp-home-network-center").length,
       };
     });
     if (!animated.path.includes("tp-home-network-dash")
       || !animated.signal.includes("tp-home-network-signal")
-      || !animated.card.includes("tp-home-network-float")
+      || !animated.card.includes("tp-home-network-card-breathe")
+      || !animated.icon.includes("tp-home-network-float")
       || animated.hub !== 1)
       throw new Error("Connected reference-style motion missing: " + JSON.stringify(animated));
+
+    const qaLink = flowPage.getByRole("link", { name: /QA · ISO 105-C06/ });
+    await qaLink.hover();
+    await qaLink.click();
+    if (!new URL(flowPage.url()).hash.includes("iso"))
+      throw new Error("Clicking ISO network card failed to navigate to ISO explanation");
+    console.log("PASS: four stable ecosystem cards navigate to real TRACEPASS sections/workspace");
 
     await flowPage.emulateMedia({ reducedMotion: "reduce" });
     await flowPage.waitForFunction(() => {
@@ -120,7 +133,7 @@ try {
       return card && getComputedStyle(card).animationName === "none";
     });
     const stopped = await flowPage.evaluate(() =>
-      [...document.querySelectorAll(".tp-home-network-path-motion, .tp-home-network-signal, .tp-home-network-card")]
+      [...document.querySelectorAll(".tp-home-network-path-motion, .tp-home-network-signal, .tp-home-network-card, .tp-home-network-icon svg")]
       .every((el) => getComputedStyle(el).animationName === "none"));
     if (!stopped) throw new Error("Connected lines or nodes still animate in reduced-motion mode");
     console.log("PASS: animated network cards, dashed connectors, pulsing points and reduced-motion");
