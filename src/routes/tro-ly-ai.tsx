@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/tracepass/AppShell";
 import { LiveAiWorkspace } from "@/components/tracepass/LiveAiWorkspace";
 import { WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
-import { DemoEntryLink, useDemoMode } from "@/lib/tracepass/demo-mode";
+import { DemoEntryLink, exitDemo, useDemoMode } from "@/lib/tracepass/demo-mode";
 import type { Workspace } from "@/lib/tracepass/workspace";
 import { buildAiContextPack, parseAiFocus, parseAiRef, type AiFocus, type AiReference } from "@/lib/tracepass/ai-context";
 
@@ -43,6 +43,13 @@ type Availability = "checking" | "ready" | "not-configured";
 function AssistantPage() {
   const demo = useDemoMode();
   const { focus, ref, mode, org, request } = Route.useSearch();
+  useEffect(()=>{
+    if(mode!=="live"||!demo||typeof window==="undefined")return;
+    // An explicit Cloud route must never inherit the prior browser-demo mode.
+    const url=new URL(window.location.href);
+    url.searchParams.delete("demo");
+    exitDemo(url.pathname+url.search);
+  },[mode,demo]);
   if (mode==="live" && org && request)
     return <AppShell><LiveAiWorkspace orgId={org} requestId={request}/></AppShell>;
   if (mode==="live")
