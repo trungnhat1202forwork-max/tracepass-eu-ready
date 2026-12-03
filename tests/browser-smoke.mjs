@@ -65,7 +65,7 @@ try {
   // Accept either verified login state or an explicit fail-closed error, never a
   // silent fallback to the unrelated legacy Supabase endpoint.
   const cloudError = page.getByRole("heading", { name: "Chưa kết nối frontend đúng TRACEPASS Cloud" });
-  const loginPrompt = page.getByRole("heading", { name: "Đăng nhập để bắt đầu cộng tác" });
+  const loginPrompt = page.getByRole("heading", { name: "Cổng cộng tác trực tuyến", level: 2 });
   await cloudError.or(loginPrompt).first().waitFor({ timeout: 20000 });
   console.log((await loginPrompt.isVisible())
     ? "PASS: Cloud portal verified, requires real Supabase Auth sign-in"
