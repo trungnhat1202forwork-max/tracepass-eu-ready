@@ -96,7 +96,7 @@ function SmeContent({ ws }: { ws: Workspace }) {
         <div className="mt-4 flex flex-wrap gap-2">
           {["Hồ sơ thiếu gì?","ISO theo ngưỡng Buyer","DPP được chia sẻ thế nào?"].map(item=><span key={item} className="rounded-full border border-violet-100 bg-white px-3 py-1.5 text-xs font-semibold text-violet-800">{item}</span>)}
         </div>
-        <Link to="/tro-ly-ai" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-800 px-5 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:bg-violet-900"><Sparkles size={17}/> Mở trợ lý AI để đặt câu hỏi <ArrowRight size={17}/></Link>
+        <Link to="/tro-ly-ai" search={{focus:"request",ref:ws.requests[0]?.id ?? ""}} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-800 px-5 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:bg-violet-900"><Sparkles size={17}/> Mở trợ lý AI để đặt câu hỏi <ArrowRight size={17}/></Link>
         <p className="mt-3 text-xs text-muted-foreground">AI có thể trả lời khi Lovable AI Gateway có khóa máy chủ và credits. Không gửi tệp chứng từ thật từ bản demo.</p>
       </section>
       <section className="rounded-[24px] border border-border bg-card p-6 sm:p-7"><h2 className="text-xl font-bold">Yêu cầu cần xử lý</h2>
