@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS public.tp_ai_drafts (
   request_id uuid NOT NULL REFERENCES public.tp_requests(id) ON DELETE CASCADE,
   created_by uuid NOT NULL REFERENCES auth.users(id),
   content text NOT NULL CHECK (length(btrim(content)) BETWEEN 10 AND 10000),
-  source_ids text[] NOT NULL DEFAULT ARRAY[]::text[],
+  source_ids text[] NOT NULL DEFAULT ARRAY[]::text[] CHECK (cardinality(source_ids) <= 25),
   draft_kind text NOT NULL DEFAULT 'buyer_response'
     CHECK (draft_kind IN ('buyer_response','supplier_followup','qa_checklist','dpp_gap_checklist')),
   status text NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed','approved','rejected')),
@@ -137,6 +137,9 @@ BEGIN
     RAISE EXCEPTION 'QA or administrator approval required'; END IF;
   IF _decision='approved' AND d.created_by=auth.uid() THEN
     RAISE EXCEPTION 'Independent QA reviewer required: author cannot approve own AI draft';
+  END IF;
+  IF _decision='approved' AND cardinality(d.source_ids)=0 THEN
+    RAISE EXCEPTION 'AI draft has no evidence references: QA cannot approve without source review';
   END IF;
   -- A revoked Supplier document invalidates any AI draft citing that evidence.
   -- PDF-page references are handled by finding the UUID inside the source ID.
