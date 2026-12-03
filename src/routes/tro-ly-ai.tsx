@@ -13,13 +13,20 @@ import { DemoEntryLink, useDemoMode } from "@/lib/tracepass/demo-mode";
 import type { Workspace } from "@/lib/tracepass/workspace";
 import { buildAiContextPack, parseAiFocus, parseAiRef, type AiFocus, type AiReference } from "@/lib/tracepass/ai-context";
 
+type AssistantSearch={
+  focus:AiFocus;
+  ref:string;
+  mode?:"demo"|"live";
+  org?:string;
+  request?:string;
+};
 export const Route = createFileRoute("/tro-ly-ai")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>):AssistantSearch => ({
     focus: parseAiFocus(search["focus"]),
     ref: parseAiRef(search["ref"]),
-    mode: search["mode"]==="live" ? "live" : "demo",
-    org: parseAiRef(search["org"]),
-    request: parseAiRef(search["request"]),
+    ...(search["mode"]==="live" ? {mode:"live" as const} : {}),
+    ...(typeof search["org"]==="string" ? {org:parseAiRef(search["org"])} : {}),
+    ...(typeof search["request"]==="string" ? {request:parseAiRef(search["request"])} : {}),
   }),
   head: () => ({ meta: [
     { title: "Trợ lý AI hỏi–đáp | TRACEPASS" },
