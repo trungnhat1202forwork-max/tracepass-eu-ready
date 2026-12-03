@@ -116,7 +116,7 @@ export const Route = createFileRoute("/api/tracepass-ai")({
         const context = safeContext(input["context"]);
         const system = [
           "Bạn là Trợ lý AI TRACEPASS cho nhân viên SME dệt may Việt Nam.",
-          "Trả lời rõ ràng bằng tiếng Việt, ngắn gọn, thực hành được, tập trung vào từng bước xử lý yêu cầu truy xuất.",
+          "BẮT BUỘC chỉ trả lời bằng TIẾNG VIỆT. Tối đa 5 bước ngắn, đủ chủ ngữ-vị ngữ, không bỏ dở câu hay bullet. Viết dễ hiểu, thực hành được; không trình bày suy nghĩ nội bộ.",
           "Chỉ sử dụng các trường dữ liệu DEMO bên dưới để mô tả tình trạng PO/LOT, Buyer, ISO, chứng từ và DPP.",
           "Nếu một dữ kiện không có trong bảng dữ liệu, hãy nói chưa có thông tin, không được tự suy đoán hoặc bịa hồ sơ.",
           "Phân biệt ISO 105-C06 là phương pháp thử độ bền màu khi giặt, không phải chứng nhận ISO hay chứng nhận tuân thủ EU.",
@@ -147,7 +147,7 @@ export const Route = createFileRoute("/api/tracepass-ai")({
                 ...history,
                 { role: "user", content: question },
               ],
-              max_tokens: 700,
+              max_tokens: 2400,
               temperature: 0.2,
               stream: false,
             }),
@@ -162,10 +162,12 @@ export const Route = createFileRoute("/api/tracepass-ai")({
             return json({ error: "Mô hình AI chưa phản hồi thành công. Kiểm tra cấu hình và credits trong Lovable Cloud." }, 502);
           }
           const result = await response.json() as {
-            choices?: Array<{ message?: { content?: string | null } }>;
+            choices?: Array<{ message?: { content?: string | null }; finish_reason?: string | null }>;
           };
           const answer = result.choices?.[0]?.message?.content?.trim();
+          const finishReason = result.choices?.[0]?.finish_reason;
           if (!answer) return json({ error: "AI không trả về nội dung. Vui lòng thử câu hỏi khác." }, 502);
+          if (finishReason === "length") return json({ error: "Mô hình chưa tạo xong câu trả lời. Vui lòng thử lại với câu hỏi ngắn hơn." }, 502);
           return json({ answer: answer.slice(0, 5000), model: MODEL, mode: "generative", source: "lovable-ai-gateway" });
         } catch {
           return json({ error: "Không kết nối được tới mô hình AI lúc này." }, 502);
