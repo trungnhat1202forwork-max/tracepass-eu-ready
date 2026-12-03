@@ -27,8 +27,8 @@ try {
   const step4=page.getByRole("button",{name:/ISO & QA kiểm tra/}).first();
   if(!(await step4.isDisabled()))throw Error("Stage four should be locked until Supplier submits");
   await page.getByRole("button",{name:/SME phân công/}).first().click();
-  await page.getByRole("button",{name:/Chuyển nhiệm vụ sang Supplier/}).waitFor();
-  if(!(await page.getByRole("button",{name:/Chuyển nhiệm vụ sang Supplier/}).isDisabled()))throw Error("Supplier handoff is enabled before SME warehouse document");
+  await page.getByRole("button",{name:/Tiếp theo: Supplier nộp hồ sơ/}).waitFor();
+  if(!(await page.getByRole("button",{name:/Tiếp theo: Supplier nộp hồ sơ/}).isDisabled()))throw Error("Supplier handoff is enabled before SME warehouse document");
   console.log("PASS: workflow has single next action; future stages cannot be clicked early");
   
   for (const [path,label] of [
