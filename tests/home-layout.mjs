@@ -139,16 +139,19 @@ try {
     const visualMotion = await motion.evaluate(() => {
       const float = document.querySelector(".tp-home-desktop");
       const phone = document.querySelector(".tp-home-phone");
+      const hero = document.querySelector(".tp-home-hero");
       const headline = document.querySelector(".tp-home-hero h1 span");
       return {
         desktop: float ? getComputedStyle(float).animationName : "none",
         phone: phone ? getComputedStyle(phone).animationName : "none",
-        headlineGradient: headline ? getComputedStyle(headline).backgroundImage : "none",
+        heroGradient: hero ? getComputedStyle(hero).backgroundImage : "none",
+        headlineColor: headline ? getComputedStyle(headline).color : "",
       };
     });
     if (!visualMotion.desktop.includes("tp-home-levitate") ||
         !visualMotion.phone.includes("tp-home-phone-float") ||
-        visualMotion.headlineGradient === "none") {
+        !visualMotion.heroGradient.includes("gradient") ||
+        !visualMotion.headlineColor.startsWith("oklch")) {
       throw new Error("Soft motion or gradient missing: " + JSON.stringify(visualMotion));
     }
     const module = motion.locator(".tp-home-module").first();
