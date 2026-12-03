@@ -51,7 +51,7 @@ function Page() {
   );
 }
 
-function EvidenceEditor({ e, requestId }: { e: Evidence; requestId?: string }) {
+function EvidenceEditor({ e, requestId }: { e: Evidence; requestId: string | undefined }) {
   const [busy, setBusy] = useState(false);
   const assessment = assessIso105C06(e.result, e.buyerCriteria);
   const status = evidenceStatus(e);
