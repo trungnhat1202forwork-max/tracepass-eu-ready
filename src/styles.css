@@ -1791,3 +1791,41 @@
 @media (prefers-reduced-motion: reduce) {
   .tp-home-footer-group a, .tp-online-workspace-switch-link { transition: none !important; }
 }
+
+
+.tp-cloud-entry {
+  --entry-accent: #145f78;
+  --entry-soft: #e7f4f6;
+  width: min(100%, 850px);
+  position: relative;
+  overflow: hidden;
+  padding: clamp(25px, 4vw, 44px);
+  border: 1px solid #dfece6;
+  border-radius: 25px;
+  background: linear-gradient(116deg, #fff 53%, var(--entry-soft));
+  box-shadow: 0 24px 60px -46px rgb(25 77 55 / 30%);
+}
+.tp-cloud-entry--supplier { --entry-accent: #24754a; --entry-soft: #e5f7eb; }
+.tp-cloud-entry--buyer { --entry-accent: #6367a4; --entry-soft: #eeeef9; }
+.tp-cloud-entry::after {
+  content:"";
+  position: absolute; pointer-events: none;
+  width: 280px; height: 280px;
+  right: -148px; top: -155px; border-radius: 50%;
+  border: 1px solid var(--entry-accent);
+  opacity: .12;
+  box-shadow: 0 0 0 48px var(--entry-soft);
+}
+.tp-cloud-entry-eyebrow { color: var(--entry-accent); font-size: 12px; font-weight: 850; letter-spacing: .08em; }
+.tp-cloud-entry h2 { margin: 13px 0 12px; color: #163b38; letter-spacing: -.035em; font-size: clamp(23px, 3vw, 32px); font-weight: 850; }
+.tp-cloud-entry > p:not(.tp-cloud-entry-eyebrow) { max-width: 640px; color: #63796f; font-size: 14px; line-height: 1.8; }
+.tp-cloud-entry-steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-top: 25px; }
+.tp-cloud-entry-steps > div { display: flex; flex-direction: column; gap: 11px; padding: 17px 15px; min-width: 0; border: 1px solid #e2ece7; border-radius: 14px; background: rgb(255 255 255 / 81%); }
+.tp-cloud-entry-steps span { font-size: 12px; color: var(--entry-accent); font-weight: 900; }
+.tp-cloud-entry-steps strong { font-size: 13px; line-height: 1.5; font-weight: 750; color: #284d40; }
+.tp-cloud-entry > a { border-radius: 11px; }
+@media (max-width: 640px) {
+  .tp-cloud-entry { padding: 24px 19px; border-radius: 18px; }
+  .tp-cloud-entry-steps { grid-template-columns: 1fr; gap: 8px; }
+  .tp-cloud-entry-steps > div { flex-direction: row; align-items: center; gap: 13px; padding: 13px 15px; }
+}
