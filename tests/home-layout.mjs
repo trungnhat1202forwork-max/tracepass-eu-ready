@@ -42,7 +42,7 @@ try {
       const result = await page.evaluate(async () => {
         await document.fonts.ready;
         const h1 = document.querySelector("h1");
-        const cta = document.querySelector('a[href="/tong-quan"].tp-home-action-primary');
+        const cta = document.querySelector('a[href="/tong-quan?demo=1"].tp-home-action-primary');
         const imgs = Array.from(document.querySelectorAll(".tp-home img"));
         return {
           screenWidth: window.innerWidth,
@@ -60,7 +60,7 @@ try {
         throw new Error("Horizontal overflow at " + width + ": " + JSON.stringify(result));
       if (result.failedImages.length) throw new Error("Images failed: " + result.failedImages.join(", "));
       if (result.oldDemoCta || result.badClaims) throw new Error("Homepage has leftover demo CTA or invented performance metrics");
-      if (result.actionHref !== "/tong-quan") throw new Error("Primary CTA does not open SaaS demo workspace");
+      if (result.actionHref !== "/tong-quan?demo=1") throw new Error("Primary CTA does not open SaaS demo workspace");
       if (width === 1280 && (result.h1Bottom > height || result.ctaBottom > height))
         throw new Error("1280 x 900: hero heading/action below fold: " + JSON.stringify(result));
       if (errors.length) throw new Error("Page JS errors: " + errors.join(" | "));
