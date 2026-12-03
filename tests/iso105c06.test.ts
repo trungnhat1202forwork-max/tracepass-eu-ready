@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { assessIso105C06, parseIsoGrade } from "../src/lib/tracepass/iso105c06";
-import { buildPublicDpp, evidenceStatus, requestConfirmationIssues, reuseCheck, seedWorkspace } from "../src/lib/tracepass/workspace";
+import { buildPublicDpp, decodePayload, encodePayload, evidenceStatus, requestConfirmationIssues, reuseCheck, seedWorkspace } from "../src/lib/tracepass/workspace";
 
 describe("ISO 105-C06 — so sánh ngưỡng buyer, không cấp chứng nhận ISO", () => {
   it("chấp nhận cấp bán nguyên hợp lệ", () => {
@@ -103,5 +103,20 @@ describe("Kiểm soát hồ sơ theo PO/LOT", () => {
     const r = ws.requests[0];
     expect(reuseCheck(e, r, ws.org).allowed).toBe(false);
     expect(reuseCheck(e, r, ws.org).reasons.join(" ")).toContain("QA");
+  });
+});
+
+describe("Trang DPP công khai không tin dữ liệu QR chưa xác thực", () => {
+  it("decode snapshot hợp lệ nhưng không cho null evidence hoặc JSON lỗi làm sập trang", () => {
+    const ws = seedWorkspace();
+    const p = ws.products[0];
+    p.dpp.status = "Đã công bố";
+    p.dpp.publishedAt = new Date().toISOString();
+    const snapshot = buildPublicDpp(p, ws.evidence);
+    expect(decodePayload(encodePayload(snapshot))?.name).toBe(p.name);
+    expect(decodePayload("not-base64")).toBeNull();
+    const corrupted = { ...snapshot, evidence: [null] } as unknown as typeof snapshot;
+    expect(decodePayload(encodePayload(corrupted))).toBeNull();
+    expect(decodePayload("x".repeat(12001))).toBeNull();
   });
 });
