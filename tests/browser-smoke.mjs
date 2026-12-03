@@ -41,7 +41,8 @@ try {
   const legacySme = page.getByRole("heading", { name: "Tổng quan", exact: true });
   await liveSme.or(legacySme).first().waitFor({ timeout: 15000 });
   if (await liveSme.isVisible()) {
-    await page.getByText("Đăng nhập để bắt đầu cộng tác").or(page.getByRole("heading", { name: "Chưa kết nối frontend đúng TRACEPASS Cloud" })).first().waitFor({ timeout: 20000 });
+    await page.getByRole("heading", { name: "Đăng nhập để mở workspace" })
+      .or(page.getByRole("heading", { name: "Chưa kết nối TRACEPASS Cloud" })).first().waitFor({ timeout: 20000 });
     console.log("PASS: SME route uses organization-scoped Cloud console, not fake statistics");
     await page.goto(base + "/dpp", { waitUntil: "domcontentloaded" });
   } else {
