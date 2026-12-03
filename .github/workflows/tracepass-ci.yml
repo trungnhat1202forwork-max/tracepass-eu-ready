@@ -20,10 +20,12 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Test ISO and public DPP business rules
         run: bun test tests/iso105c06.test.ts
-      - name: Typecheck TypeScript
-        run: bunx tsc --noEmit
+      # Vite's TanStack Router plugin regenerates routeTree.gen.ts.
+      # Build first so newly added file routes are registered before tsc checks links.
       - name: Build TanStack Start application
         run: bun run build
+      - name: Typecheck TypeScript
+        run: bunx tsc --noEmit
       - name: Smoke test built TRACEPASS routes
         run: |
           set -euo pipefail
