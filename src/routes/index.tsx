@@ -267,7 +267,7 @@ function Landing() {
                   <li><Check size={16} aria-hidden="true" /> Chứng từ và quyền phản hồi của đối tác</li>
                   <li><Check size={16} aria-hidden="true" /> Kết quả QA và hồ sơ trả lời buyer</li>
                 </ul>
-                <Link to="/hop-tac" className="tp-home-text-link">Truy cập phân hệ <ArrowUpRight size={17} aria-hidden="true" /></Link>
+                <DemoEntryLink destination="/quy-trinh" className="tp-home-text-link">Xem phân hệ trong quy trình <ArrowUpRight size={17} aria-hidden="true" /></DemoEntryLink>
               </div>
               <div className="tp-home-module-aside" aria-hidden="true">
                 <span>Buyer request</span>
@@ -287,7 +287,7 @@ function Landing() {
                   <li><Check size={16} aria-hidden="true" /> Phiên bản DPP và quyền chia sẻ</li>
                   <li><Check size={16} aria-hidden="true" /> Liên kết QR đến dữ liệu công khai</li>
                 </ul>
-                <Link to="/hop-tac" className="tp-home-text-link">Quản lý DPP <ArrowUpRight size={17} aria-hidden="true" /></Link>
+                <DemoEntryLink destination="/quy-trinh" className="tp-home-text-link">Xem bước tạo DPP trong quy trình <ArrowUpRight size={17} aria-hidden="true" /></DemoEntryLink>
               </div>
               <div className="tp-home-module-aside tp-home-module-dpp" aria-hidden="true">
                 <span>Digital Product Passport</span>
@@ -374,7 +374,7 @@ function Landing() {
               <h2 id="tp-workspace-heading" className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">Một hệ thống. Đúng trải nghiệm cho từng tổ chức.</h2>
               <p className="mt-4 max-w-[620px] text-[15px] leading-7 text-muted-foreground">Từ quản lý đơn hàng và DPP đến cung cấp tài liệu nguồn, mỗi bên được dẫn vào đúng khu vực và chỉ thấy dữ liệu được cấp quyền.</p>
             </div>
-            <Link to="/hop-tac" className="inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline">Cổng cộng tác chung <ArrowRight size={17} aria-hidden /></Link>
+            <DemoEntryLink destination="/hop-tac" className="inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline">Xem cổng cộng tác demo <ArrowRight size={17} aria-hidden /></DemoEntryLink>
           </div>
           <div className="grid gap-5 lg:grid-cols-2" data-tp-reveal>
             <DemoEntryLink destination="/tong-quan" className="group relative flex min-h-[285px] flex-col overflow-hidden rounded-[28px] bg-[#0b3856] p-7 text-white shadow-[0_18px_55px_-40px_rgba(11,56,86,.7)] transition duration-300 hover:-translate-y-1 sm:p-9">
@@ -435,9 +435,9 @@ function Landing() {
             <nav aria-label="Truy cập nền tảng">
               <h3>NỀN TẢNG</h3>
               <Link to="/dang-nhap">Đăng nhập & tài khoản</Link>
-              <Link to="/tong-quan">Không gian doanh nghiệp</Link>
-              <Link to="/cong-nha-cung-cap">Không gian nhà cung cấp</Link>
-              <Link to="/hop-tac">Cổng cộng tác theo tổ chức</Link>
+              <DemoEntryLink destination="/tong-quan">Không gian doanh nghiệp (demo)</DemoEntryLink>
+              <DemoEntryLink destination="/cong-nha-cung-cap">Không gian nhà cung cấp (demo)</DemoEntryLink>
+              <DemoEntryLink destination="/hop-tac">Cổng cộng tác (demo)</DemoEntryLink>
             </nav>
           </div>
           <div className="tp-home-footer-bottom">
