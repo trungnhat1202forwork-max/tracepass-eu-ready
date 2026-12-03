@@ -1649,3 +1649,123 @@
   .tp-home-footer-grid nav a { transition: none; }
   .tp-home-footer-grid nav a:hover { transform: none; }
 }
+
+
+/* TRACEPASS live SaaS routes: clear separation of organization roles.
+ * The same Supabase-backed console renders different workflows by membership.
+ */
+.tp-auth-aside {
+  background:
+    radial-gradient(ellipse 78% 56% at 15% 15%, rgb(72 163 188 / 26%), transparent 77%),
+    radial-gradient(ellipse 72% 53% at 90% 85%, rgb(51 187 118 / 20%), transparent 75%),
+    linear-gradient(150deg, #07395a 2%, #07526b 48%, #104f45 100%);
+}
+.tp-auth-aside::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  width: 520px;
+  height: 520px;
+  right: -260px;
+  bottom: -260px;
+  border: 1px solid rgb(194 247 210 / 13%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 73px rgb(196 252 218 / 4%), 0 0 0 150px rgb(196 252 218 / 2.5%);
+  pointer-events: none;
+  animation: tp-auth-halo 14s ease-in-out infinite alternate;
+}
+.tp-auth-aside > * { z-index: 1; }
+.tp-auth-card {
+  transition: box-shadow 240ms ease;
+}
+.tp-auth-card:focus-within {
+  box-shadow: 0 27px 72px -49px rgb(12 64 48 / 37%);
+}
+.tp-workspace-banner {
+  border-radius: 22px;
+  border: 1px solid rgb(200 235 221 / 20%);
+  color: #f9fffc;
+  padding: 27px;
+  margin-bottom: 20px;
+  background:
+    radial-gradient(ellipse 76% 125% at 92% -15%, rgb(86 205 167 / 23%), transparent 78%),
+    linear-gradient(120deg, #08495c 0%, #0b4f58 54%, #105b46 100%);
+  box-shadow: 0 20px 42px -36px rgb(8 56 65 / 45%);
+}
+.tp-workspace-banner-supplier {
+  background:
+    radial-gradient(ellipse 85% 125% at 92% -15%, rgb(172 225 143 / 24%), transparent 78%),
+    linear-gradient(115deg, #124c3c, #176849 60%, #1b7850);
+}
+.tp-workspace-banner-buyer {
+  background:
+    radial-gradient(ellipse 85% 125% at 92% -15%, rgb(141 185 238 / 20%), transparent 78%),
+    linear-gradient(120deg, #15416f, #265d85 56%, #15586d);
+}
+.tp-workspace-banner-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+}
+.tp-workspace-banner-heading h2 {
+  font-size: clamp(22px, 2.8vw, 31px);
+  font-weight: 800;
+  line-height: 1.28;
+  letter-spacing: -.028em;
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+.tp-workspace-banner-heading p:not(.tp-workspace-banner-eyebrow) {
+  max-width: 680px;
+  font-size: 13.5px;
+  line-height: 1.8;
+  color: #d6f2e5;
+  margin-top: 10px;
+}
+.tp-workspace-banner-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .11em;
+  color: #b7f1d2;
+}
+.tp-workspace-role {
+  display: inline-block;
+  padding: 8px 13px;
+  border: 1px solid rgb(233 255 243 / 26%);
+  border-radius: 999px;
+  color: #ebfff0;
+  background: rgb(245 255 247 / 10%);
+  font-size: 12px;
+  font-weight: 650;
+}
+.tp-workspace-steps {
+  margin-top: 27px;
+  padding-top: 19px;
+  border-top: 1px solid rgb(239 255 247 / 21%);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+.tp-workspace-steps span {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  color: #e7f8eb;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.tp-workspace-steps strong { color: #b4edca; font-variant-numeric: tabular-nums; }
+@keyframes tp-auth-halo {
+  0% { transform: translate(-2%, 2%) scale(.95); }
+  100% { transform: translate(3%, -3%) scale(1.07); }
+}
+@media (max-width: 620px) {
+  .tp-workspace-banner { padding: 21px; border-radius: 17px; }
+  .tp-workspace-steps { grid-template-columns: 1fr; gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-auth-aside::after { animation: none; }
+  .tp-auth-card { transition: none; }
+}
