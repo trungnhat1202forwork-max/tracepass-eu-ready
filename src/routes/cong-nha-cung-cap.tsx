@@ -15,7 +15,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AppShell, PageHeader } from "@/components/tracepass/AppShell";
 import { cloudConfigured } from "@/integrations/supabase/client";
-import { Portal } from "./hop-tac";
+import { CloudSupplierOverview } from "@/components/tracepass/CloudWorkspacePages";
 import { SupplyNetwork } from "@/components/tracepass/SupplyNetwork";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ import {
 import { useWorkspaceRole } from "@/lib/tracepass/role";
 
 function SupplierEntry() {
-  return cloudConfigured ? <Portal preferredKind="supplier" /> : <SupplierWorkspace />;
+  return cloudConfigured ? <CloudSupplierOverview /> : <SupplierWorkspace />;
 }
 
 export const Route = createFileRoute("/cong-nha-cung-cap")({
