@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell, PageHeader } from "@/components/tracepass/AppShell";
+import { AiContextLink } from "@/components/tracepass/AiContextLink";
 import { LocalStorageNote, WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
 import { EvidencePill, Pill, fmtDateTime } from "@/components/tracepass/Pill";
 import { Button } from "@/components/ui/button";
@@ -86,6 +87,7 @@ function Editor({ ws }: { ws: Workspace }) {
 
   return (
     <>
+      <div className="mb-4"><AiContextLink focus="dpp" referenceId={productId} label="Hỏi AI về dữ liệu DPP đang soạn"/></div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className="surface-card p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
