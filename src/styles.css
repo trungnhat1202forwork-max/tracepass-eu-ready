@@ -1070,7 +1070,7 @@
   .tp-home *::before,
   .tp-home *::after {
     animation: none !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
   .tp-home-motion-ready [data-tp-reveal] {
     opacity: 1 !important;
