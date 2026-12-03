@@ -1314,7 +1314,7 @@
   flex-direction: column;
   gap: 5px;
   text-decoration: none;
-  animation: tp-home-eco-float 5.5s ease-in-out infinite;
+  animation: tp-home-eco-card-glow 6.8s ease-in-out infinite;
   transition: border-color .3s ease, background-color .3s ease,
     box-shadow .3s ease, color .2s ease;
   outline-offset: 4px;
@@ -1333,6 +1333,10 @@
   color: #bdebc5;
   background: rgb(188 247 196 / 12%);
   border-radius: 11px;
+}
+.tp-home-network-card-icon svg {
+  animation: tp-home-eco-float 5.5s ease-in-out infinite;
+  animation-delay: inherit;
 }
 .tp-home-network-card small { color: #b7d7c4; font-size: 9px; font-weight: 750; letter-spacing: .12em; }
 .tp-home-network-card strong { color: #f9fffa; font-size: clamp(12px, 1.06vw, 15px); font-weight: 780; line-height: 1.35; }
@@ -1465,6 +1469,10 @@
 .tp-home-preview-strip .tp-home-desktop { animation-duration: 9s; }
 .tp-home-preview-strip .tp-home-phone { animation-duration: 8s; }
 
+@keyframes tp-home-eco-card-glow {
+  0%, 100% { box-shadow: 0 17px 32px -25px rgb(0 16 12 / 43%); }
+  50% { box-shadow: 0 21px 45px -25px rgb(101 229 141 / 16%); }
+}
 @keyframes tp-home-eco-dash {
   to { stroke-dashoffset: -51; }
 }
@@ -1564,8 +1572,8 @@
   .tp-home-network-hub { width: 76%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tp-home-network-card, .tp-home-network-rings,
-  .tp-home-network-line-flow, .tp-home-network-pulse-halo,
+  .tp-home-network-card, .tp-home-network-card-icon svg,
+  .tp-home-network-rings, .tp-home-network-line-flow, .tp-home-network-pulse-halo,
   .tp-home-hero-panel::before { animation: none !important; }
   .tp-home-network-card { transform: none !important; }
 }
