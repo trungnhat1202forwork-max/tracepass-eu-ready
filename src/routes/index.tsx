@@ -126,6 +126,7 @@ function Landing() {
             <a href="#goi-dich-vu">Gói dịch vụ</a>
           </nav>
           <div className="tp-home-actions">
+            <Link className="tp-home-signin" to="/trai-nghiem">Xem demo</Link>
             <Link className="tp-home-signin" to="/dang-nhap">Đăng nhập</Link>
             <Link className="tp-home-action tp-home-action-primary tp-home-header-cta" to="/hop-tac">
               Vào workspace <ArrowUpRight size={17} aria-hidden="true" />
@@ -148,8 +149,8 @@ function Landing() {
                 trong email, Excel và bản giấy.
               </p>
               <div className="tp-home-hero-actions">
-                <Link to="/dang-nhap" className="tp-home-action tp-home-action-primary">
-                  Bắt đầu với TRACEPASS <ArrowRight size={18} aria-hidden="true" />
+                <Link to="/trai-nghiem" className="tp-home-action tp-home-action-primary">
+                  Trải nghiệm minh họa <ArrowRight size={18} aria-hidden="true" />
                 </Link>
                 <a href="#quy-trinh" className="tp-home-action tp-home-action-secondary">
                   Xem cách hoạt động <ChevronRight size={18} aria-hidden="true" />
@@ -178,7 +179,7 @@ function Landing() {
               <p className="tp-home-section-label"><span aria-hidden="true" /> Workspace TRACEPASS</p>
               <h2>Thực hiện từng yêu cầu trong một không gian làm việc rõ ràng.</h2>
               <p>Đằng sau luồng dữ liệu là hồ sơ PO/LOT, danh sách chứng từ, kết quả QA và DPP có phiên bản. Doanh nghiệp theo dõi công việc và quyền chia sẻ thay vì tìm kiếm qua nhiều kênh rời rạc.</p>
-              <Link to="/hop-tac" className="tp-home-text-link">Khám phá workspace <ArrowUpRight size={17} aria-hidden="true" /></Link>
+              <Link to="/trai-nghiem" className="tp-home-text-link">Xem luồng xử lý mẫu <ArrowUpRight size={17} aria-hidden="true" /></Link>
             </div>
             <div className="tp-home-product-art tp-home-product-art-inline" aria-label="Cấu trúc không gian làm việc TRACEPASS">
               <div className="tp-home-data-beam" aria-hidden="true"><span /></div>
