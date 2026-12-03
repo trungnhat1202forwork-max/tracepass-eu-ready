@@ -28,7 +28,7 @@ type Context = {
   role:string;allowedToConfigure:boolean;
 };
 type Draft = {
-  id:string;content:string;status:string;draft_kind:string;created_at:string;
+  id:string;content:string;status:string;draft_kind:string;created_at:string;created_by:string;
   reviewed_at:string|null;source_ids:string[];
 };
 type Answer = { question:string;content:string;citations:Source[];warnings:string[];used:number };
@@ -85,7 +85,7 @@ function AuthorizedAiWorkspace({orgId,requestId,userId,token}:{
       setContext(body);
 
       const draftsResponse=await supabase.from("tp_ai_drafts").select(
-        "id,content,status,draft_kind,source_ids,created_at,reviewed_at"
+        "id,content,status,draft_kind,source_ids,created_at,reviewed_at,created_by"
       ).eq("org_id",orgId).eq("request_id",requestId)
         .order("created_at",{ascending:false}).limit(20);
       if(draftsResponse.error){
@@ -178,6 +178,41 @@ function AuthorizedAiWorkspace({orgId,requestId,userId,token}:{
     finally{setDecisionBusy(false);}
   }
 
+  function closePreview(){
+    if(previewUrl.current){
+      URL.revokeObjectURL(previewUrl.current);
+      previewUrl.current=null;
+    }
+    setPreview(null);
+  }
+  async function showSource(source:Source){
+    const pdf=parsePdfEvidenceRef(source);
+    if(!pdf || !context?.documents.some(doc=>doc.id===pdf.documentId &&
+      doc.filename.toLowerCase().endsWith(".pdf"))){
+      exitDemo(cloudEvidenceHref(orgId,requestId,source));
+      return;
+    }
+    setPreviewLoading(true);
+    try {
+      const resp=await fetch("/api/tracepass-ai-document",{
+        method:"POST",cache:"no-store",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+        body:JSON.stringify({org:orgId,request:requestId,document:pdf.documentId}),
+      });
+      if(!resp.ok){
+        const error=await resp.json() as {error?:string};
+        throw new Error(error.error??"Không tải được PDF gốc.");
+      }
+      const content=await resp.blob();
+      if(content.type!=="application/pdf")throw new Error("Máy chủ không trả tệp PDF hợp lệ.");
+      closePreview();
+      const objectUrl=URL.createObjectURL(content);
+      previewUrl.current=objectUrl;
+      setPreview({url:objectUrl,source,page:pdf.page});
+    }catch(error){toast.error(error instanceof Error?error.message:"Không mở được bằng chứng.");}
+    finally{setPreviewLoading(false);}
+  }
+
   return <div className="mx-auto max-w-[1340px] space-y-5">
     <header className="rounded-3xl bg-[#0b4154] px-6 py-7 text-white sm:px-9">
       <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider"><LockKeyhole size={15}/> AI CLOUD · DOANH NGHIỆP ĐÃ XÁC THỰC</p>
@@ -246,15 +281,30 @@ function AuthorizedAiWorkspace({orgId,requestId,userId,token}:{
             <p className="mt-1 text-sm font-semibold">{answer.question}</p>
             <div className="mt-4 whitespace-pre-wrap break-words rounded-xl bg-emerald-50/60 p-4 text-sm leading-7">{answer.content}</div>
             {!!answer.citations.length&&<div className="mt-3 flex flex-wrap gap-2">
-              {answer.citations.map(s=><a key={s.id} href={cloudReturn} onClick={returnToCloud}
-                className="rounded-lg border border-primary/20 px-2.5 py-1.5 text-xs font-bold text-primary hover:underline">
-                [{s.id}] Xem nguồn</a>)}
+              {answer.citations.map(s=><button key={s.id} type="button"
+                disabled={previewLoading} onClick={()=>void showSource(s)}
+                title={s.title+" — "+s.status}
+                className="rounded-lg border border-primary/20 px-2.5 py-1.5 text-xs font-bold text-primary hover:underline disabled:opacity-50">
+                [{s.id}] {s.kind==="document_page"?"Xem trang PDF":"Xem bằng chứng"} <ExternalLink size={12} className="ml-1 inline"/>
+              </button>)}
             </div>}
             {!!answer.warnings.length&&<p className="mt-3 text-xs leading-6 text-amber-800">{answer.warnings.join(" ")}</p>}
-            <button type="button" disabled={working} onClick={()=>void saveDraft(answer,"buyer_response")}
-              className="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 px-4 py-2 text-xs font-bold text-primary disabled:opacity-50">
-              <FileCheck2 size={15}/> Lưu thành bản nháp để QA duyệt
-            </button>
+            <div className="mt-4 flex flex-wrap items-end gap-2">
+              <label className="text-xs font-semibold text-muted-foreground">Loại bản nháp
+                <select value={draftKind} onChange={e=>setDraftKind(e.target.value)}
+                  className="mt-1 block rounded-lg border border-border bg-background px-3 py-2 text-xs">
+                  <option value="buyer_response">Phản hồi Buyer</option>
+                  <option value="supplier_followup">Yêu cầu Supplier bổ sung</option>
+                  <option value="qa_checklist">Checklist QA</option>
+                  <option value="dpp_gap_checklist">Checklist thiếu dữ liệu DPP</option>
+                </select>
+              </label>
+              <button type="button" disabled={working||answer.content.length>10000}
+                onClick={()=>void saveDraft(answer,draftKind)}
+                className="inline-flex items-center gap-2 rounded-lg border border-primary/30 px-4 py-2 text-xs font-bold text-primary disabled:opacity-50">
+                <FileCheck2 size={15}/> Lưu nháp để người khác duyệt
+              </button>
+            </div>
           </article>)}
         </div>
         <form onSubmit={e=>{e.preventDefault();void ask()}} className="border-t border-border p-5">
@@ -293,10 +343,16 @@ function AuthorizedAiWorkspace({orgId,requestId,userId,token}:{
             {!drafts.length&&<p className="text-xs text-muted-foreground">Chưa có bản nháp từ AI.</p>}
             {drafts.map(d=><div key={d.id} className="rounded-xl border border-border p-3">
               <p className="text-xs font-semibold">{d.status==="proposed"?"Chờ QA duyệt":d.status==="approved"?"Đã được QA duyệt":"Đã từ chối"}</p>
-              <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-xs leading-6">{d.content}</p>
-              {d.status==="proposed"&&["owner","admin","qa"].includes(context.role)&&<div className="mt-3 flex gap-2">
-                <button disabled={decisionBusy} onClick={()=>void decideDraft(d.id,"approved")} className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white">Duyệt</button>
-                <button disabled={decisionBusy} onClick={()=>void decideDraft(d.id,"rejected")} className="rounded-md border border-destructive/30 px-3 py-1.5 text-xs font-bold text-destructive">Từ chối</button>
+              <p className="mt-1 text-[11px] text-muted-foreground">Loại: {d.draft_kind.replaceAll("_"," ")} · Nguồn: {d.source_ids.length} · {new Date(d.created_at).toLocaleString("vi-VN")}</p>
+              <details className="mt-2 text-xs leading-6">
+                <summary className="cursor-pointer font-semibold text-primary">Đọc toàn bộ bản nháp và nguồn trước khi duyệt</summary>
+                <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-muted/30 p-3">{d.content}</p>
+                <p className="mt-2 break-all text-[11px] text-muted-foreground">Nguồn tham chiếu: {d.source_ids.join(", ")||"Không có mã nguồn"}</p>
+              </details>
+              {d.status==="proposed"&&d.created_by===userId&&<p className="mt-2 text-xs text-amber-800">Người tạo không được tự phê duyệt. Hãy chuyển cho QA hoặc quản trị viên khác.</p>}
+              {d.status==="proposed"&&d.created_by!==userId&&["owner","admin","qa"].includes(context.role)&&<div className="mt-3 flex gap-2">
+                <button type="button" disabled={decisionBusy} onClick={()=>void decideDraft(d.id,"approved")} className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white">Duyệt</button>
+                <button type="button" disabled={decisionBusy} onClick={()=>void decideDraft(d.id,"rejected")} className="rounded-md border border-destructive/30 px-3 py-1.5 text-xs font-bold text-destructive">Từ chối</button>
               </div>}
             </div>)}
           </div>
@@ -305,6 +361,22 @@ function AuthorizedAiWorkspace({orgId,requestId,userId,token}:{
           <strong>Giới hạn thương mại:</strong> Hạn mức và vai trò được kiểm tra trên Cloud. Thanh toán, hóa đơn, lưu trữ lịch sử hội thoại theo hợp đồng và giám sát mức sử dụng còn cần được nghiệm thu trước khi bán rộng rãi.
         </p>
       </aside>
+    </div]}
+    {preview&&<div role="dialog" aria-modal="true" aria-label="Xem chứng từ PDF riêng tư"
+      className="fixed inset-0 z-[100] flex flex-col bg-slate-950/85 p-3 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-xl bg-background p-3 sm:px-5">
+        <div>
+          <p className="text-sm font-bold">{preview.source.title}</p>
+          <p className="text-xs text-muted-foreground">Trang {preview.page} · PDF riêng tư của Supplier · Chỉ đọc, cần QA đối chiếu bản gốc</p>
+        </div>
+        <button type="button" onClick={closePreview} aria-label="Đóng bản xem PDF"
+          className="rounded-lg border border-border p-2 hover:bg-muted"><X size={18}/></button>
+      </div>
+      <iframe title={"PDF nguồn "+preview.source.id} src={preview.url+"#page="+preview.page+"&zoom=page-width"}
+        className="min-h-0 w-full flex-1 rounded-b-xl bg-white"/>
+      <p className="py-2 text-center text-xs text-white/85">
+        Chỉ hiển thị chứng từ được phép xem; văn bản AI trích xuất có thể sai thứ tự bảng, QA phải kiểm tra trực tiếp.
+      </p>
     </div>}
   </div>;
 }
