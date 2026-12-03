@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Plus } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/tracepass/AppShell";
 import { cloudConfigured } from "@/integrations/supabase/client";
-import { Portal } from "./hop-tac";
+import { CloudSmeOverview } from "@/components/tracepass/CloudWorkspacePages";
 import { WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
 import { AlertStatusBadge, ReadinessBadge } from "@/components/tracepass/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { alerts, dashboardStats, documentStats, products } from "@/lib/tracepass
 import { cn } from "@/lib/utils";
 
 function DashboardEntry() {
-  return cloudConfigured ? <Portal preferredKind="sme" /> : <Dashboard />;
+  return cloudConfigured ? <CloudSmeOverview /> : <Dashboard />;
 }
 
 export const Route = createFileRoute("/tong-quan")({
