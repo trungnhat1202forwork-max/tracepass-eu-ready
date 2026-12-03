@@ -51,7 +51,7 @@ export function updateDemoSla(hours: 24 | 48) {
   ensureDemo();
   mutate(ws => updateRequest(ws, r => addHistory({
     ...r,
-    deadline: new Date(Date.now() + hours * 3600 * 1000).toISOString().slice(0,16),
+    deadline: new Date(Date.now() + hours * 3600 * 1000).toISOString(),
     deadlineSource: "Demo: thời hạn " + hours + " giờ theo yêu cầu Buyer",
   }, "SME", "DEMO: Buyer cấu hình hạn phản hồi " + hours + " giờ")));
 }
