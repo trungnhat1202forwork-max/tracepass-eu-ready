@@ -73,6 +73,10 @@ export async function requireCloudAiActor(request: Request, orgId: unknown, requ
   if(pingError || ping!=="TRACEPASS_CLOUD_V1") {
     throw new CloudAiError(503,"Đường kết nối Cloud chưa được xác minh.");
   }
+  const {data:securityVersion,error:securityError}=await client.rpc("tp_cloud_security_version");
+  if(securityError || securityVersion!=="TRACEPASS_CLOUD_V2_RLS"){
+    throw new CloudAiError(503,"Máy chủ Cloud chưa áp dụng bản vá phân quyền V2.");
+  }
   const [
     memberResponse,orgResponse,requestResponse
   ]=await Promise.all([
