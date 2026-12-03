@@ -14,10 +14,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
-    });
+    void supabase.auth.getSession()
+      .then(({ data }) => setSession(data.session))
+      .catch((error: unknown) => {
+        // An unavailable auth service or blocked iframe storage must not prevent
+        // unauthenticated visitors from viewing the TRACEPASS homepage.
+        console.warn("TRACEPASS: không đọc được phiên đăng nhập", error);
+        setSession(null);
+      })
+      .finally(() => setLoading(false));
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       setLoading(false);
