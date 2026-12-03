@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell, PageHeader } from "@/components/tracepass/AppShell";
+import { AiContextLink } from "@/components/tracepass/AiContextLink";
 import { LocalStorageNote, WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
 import { EvidencePill } from "@/components/tracepass/Pill";
 import { Button } from "@/components/ui/button";
@@ -113,6 +114,7 @@ function EvidenceEditor({ e, requestId }: { e: Evidence; requestId: string | und
       {requestId ? <div className="mb-4">
         <Button asChild variant="outline" size="sm"><Link to="/yeu-cau/$id" params={{ id: requestId }}>← Trở lại yêu cầu {requestId}</Link></Button>
       </div> : null}
+      <div className="mb-4"><AiContextLink focus="iso" referenceId={e.id} label="Hỏi AI về ISO, ngưỡng Buyer và QA"/></div>
       <section className="surface-card max-w-5xl p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>

@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell, PageHeader } from "@/components/tracepass/AppShell";
+import { AiContextLink } from "@/components/tracepass/AiContextLink";
 import { LocalStorageNote, WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
 import { RequestPill, EvidencePill, fmtDateTime } from "@/components/tracepass/Pill";
 import { Button } from "@/components/ui/button";
@@ -143,6 +144,7 @@ function Body({ ws, r }: { ws: Workspace; r: TraceRequest }) {
   return (
     <>
       <PageHeader title={`${r.id} · ${r.buyer}`} description={`PO ${r.po} · LOT ${r.lots.join(", ")} · Hạn ${fmtDateTime(r.deadline)} (${r.deadlineSource})`} action={<RequestPill status={status} overdue={isOverdue(r)} />} />
+      <div className="mb-5"><AiContextLink focus="request" referenceId={r.id} label="Hỏi AI về yêu cầu & chứng từ này"/></div>
       {issues.length ? <ul className="mb-5 space-y-1 text-[14px]">{issues.map((i) => <li key={i.message} className={i.level === "lỗi" ? "text-destructive" : "text-amber"}>{i.message}</li>)}</ul> : null}
       {isoIssues.length ? <div role="alert" className="mb-5 rounded-lg border border-amber/30 bg-amber-soft p-4 text-[13.5px]">
         <p className="font-semibold text-amber">Cần đối chiếu trước khi QA xác nhận</p>
