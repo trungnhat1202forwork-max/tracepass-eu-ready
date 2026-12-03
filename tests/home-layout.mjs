@@ -32,7 +32,7 @@ try {
         if (await footer.getByRole("heading", { name: column }).count() !== 1)
           throw new Error("Footer missing " + column);
       }
-      for (const href of ["/dang-nhap", "/tong-quan", "/cong-nha-cung-cap", "/hop-tac"]) {
+      for (const href of ["/dang-nhap", "/tong-quan?demo=1", "/cong-nha-cung-cap?demo=1", "/hop-tac?demo=1"]) {
         if (!(await footer.locator('a[href="' + href + '"]').count()))
           throw new Error("Footer link missing: " + href);
       }
