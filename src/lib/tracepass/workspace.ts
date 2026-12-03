@@ -26,6 +26,8 @@ export type Evidence = {
   conditions: string;
   buyerCriteria: string;
   attachmentName: string;
+  /** Bản tệp có trong IndexedDB trên thiết bị hiện tại. */
+  attachmentSaved?: boolean;
   attachmentVerified: boolean;
   confirmedBy: string;
   confirmedAt: string;
@@ -114,7 +116,7 @@ const KEY = "tracepass.workspace.v1";
 export type EvidenceStatus = "Chưa có bằng chứng" | "Cần xem lại" | "Không đạt tiêu chí của buyer" | "Đã đối chiếu với tiêu chí của buyer";
 
 export function evidenceStatus(e: Evidence | undefined): EvidenceStatus {
-  if (!e || !e.reportId.trim() || !e.result.trim() || !e.attachmentName.trim()) return "Chưa có bằng chứng";
+  if (!e || !e.reportId.trim() || !e.result.trim() || !e.attachmentName.trim() || !e.attachmentSaved) return "Chưa có bằng chứng";
   if (!e.attachmentVerified || !e.buyerCriteria.trim() || !e.confirmedBy.trim() || !e.method.trim() || !e.lab.trim() || !e.sampleCode.trim()) return "Cần xem lại";
   if (!/ISO\s*105\s*[-–]\s*C06/i.test(e.standard)) return "Cần xem lại";
   const assessed = assessIso105C06(e.result, e.buyerCriteria);
@@ -311,6 +313,7 @@ export function seedWorkspace(): Workspace {
         conditions: "40 °C, 30 phút, 10 viên thép: 0",
         buyerCriteria: "",
         attachmentName: "RPT-2611-0412.pdf",
+        attachmentSaved: false,
         attachmentVerified: false,
         confirmedBy: "",
         confirmedAt: "",
