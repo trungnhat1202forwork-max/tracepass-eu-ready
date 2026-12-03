@@ -31,7 +31,7 @@ try {
 
   const res = await page.goto(base + "/hop-tac", { waitUntil: "domcontentloaded", timeout: 40000 });
   if (!res || res.status() !== 200) throw new Error("Preview HTTP " + res?.status());
-  await page.getByRole("heading", { name: "Cổng cộng tác trực tuyến" }).waitFor({ timeout: 20000 });
+  await page.getByRole("heading", { name: "Cổng cộng tác theo tổ chức" }).waitFor({ timeout: 20000 });
   await page.getByText("Đang kiểm tra kết nối Supabase và đăng nhập…").waitFor({ state: "hidden", timeout: 25000 });
   const disconnected = page.getByRole("heading", { name: "Chưa kết nối frontend đúng TRACEPASS Cloud" });
   if (await disconnected.isVisible()) {
@@ -39,6 +39,22 @@ try {
   }
   await page.getByRole("heading", { name: "Đăng nhập để bắt đầu cộng tác" }).waitFor({ timeout: 15000 });
   console.log("PASS: Lovable Preview route /hop-tac kết nối đúng Cloud và yêu cầu đăng nhập.");
+
+  for (const [path, heading] of [
+    ["/tong-quan", "Không gian doanh nghiệp"],
+    ["/cong-nha-cung-cap", "Không gian nhà cung cấp"],
+  ]) {
+    const route = await page.goto(base + path, { waitUntil: "domcontentloaded", timeout: 40000 });
+    if (!route || route.status() !== 200) throw new Error("Cloud workspace HTTP " + route?.status() + " at " + path);
+    await page.getByRole("heading", { name: heading, exact: true }).waitFor({ timeout: 20000 });
+    await page.getByRole("heading", { name: "Đăng nhập để bắt đầu cộng tác" }).waitFor({ timeout: 15000 });
+    if (await page.getByText("Vision Textile JSC").count()) throw new Error("Cloud workspace leaks mock organization name into unauthenticated UI");
+  }
+  console.log("PASS: SME and Supplier workspace URLs are distinct and require real authentication");
+  await page.goto(base + "/dang-nhap", { waitUntil: "domcontentloaded", timeout: 40000 });
+  await page.getByRole("heading", { name: "Đăng nhập TRACEPASS" }).waitFor({ timeout: 20000 });
+  await page.getByRole("tab", { name: "Tạo tài khoản" }).waitFor();
+  console.log("PASS: login/signup form is present, no credentials submitted");
 
   await page.goto(base + "/dpp/ho-so/00000000-0000-0000-0000-000000000000", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "DPP không khả dụng" }).waitFor({ timeout: 20000 });

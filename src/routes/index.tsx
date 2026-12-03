@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Brandmark } from "@/components/tracepass/Brandmark";
+import { SupplyNetwork } from "@/components/tracepass/SupplyNetwork";
 import { SupplyFlowHero } from "@/components/tracepass/SupplyFlowHero";
 import textilePhoto from "@/assets/tshirt-hero.jpg";
 
@@ -236,6 +237,17 @@ function Landing() {
           </div>
         </section>
 
+        <section className="tp-home-chain tp-home-wrap" aria-labelledby="tp-chain-heading" data-tp-reveal>
+          <div className="tp-home-chain-header">
+            <div>
+              <p className="tp-home-section-label"><span aria-hidden="true" /> Mạng lưới truy xuất</p>
+              <h2 id="tp-chain-heading">Một sản phẩm. Năm mắt xích có thể truy vết.</h2>
+              <p>TRACEPASS liên kết dữ liệu nguồn gốc, sản xuất, vận chuyển và DPP theo quyền chia sẻ. Sơ đồ dưới đây minh họa hành trình của một sản phẩm dệt may, không phải dữ liệu đồng bộ trực tiếp.</p>
+            </div>
+          </div>
+          <div className="tp-home-chain-diagram"><SupplyNetwork /></div>
+        </section>
+
         <section id="giai-phap" className="tp-home-section tp-home-wrap">
           <div className="tp-home-section-intro" data-tp-reveal>
             <p className="tp-home-section-label"><span aria-hidden="true" /> Giải pháp TRACEPASS</p>
@@ -365,11 +377,43 @@ function Landing() {
           </div>
         </section>
       </main>
-      <footer className="tp-home-footer">
-        <div className="tp-home-wrap tp-home-footer-inner">
-          <div className="tp-home-footer-brand"><Brandmark className="size-8" /><span>TRACEPASS</span></div>
-          <p>To local – Go global · Truy xuất nguồn gốc và quản lý dữ liệu DPP cho ngành dệt may</p>
-          <div><Link to="/dang-nhap">Tài khoản</Link><Link to="/hop-tac">Workspace</Link><a href="#noi-dung">Lên đầu trang</a></div>
+      <footer className="tp-home-footer" aria-label="Thông tin và liên kết TRACEPASS">
+        <div className="tp-home-wrap">
+          <div className="tp-home-footer-grid">
+            <div className="tp-home-footer-intro">
+              <Link to="/" className="tp-home-footer-brand" aria-label="TRACEPASS — Trang chủ">
+                <Brandmark className="size-11" />
+                <span><strong>TRACEPASS</strong><small>To local – Go global</small></span>
+              </Link>
+              <h2>Kết nối dữ liệu. Minh bạch chuỗi cung ứng.</h2>
+              <p>Nền tảng SaaS B2B giúp doanh nghiệp dệt may phản hồi yêu cầu truy xuất, đối chiếu bằng chứng và quản lý hộ chiếu số sản phẩm.</p>
+            </div>
+            <nav aria-label="Giải pháp TRACEPASS">
+              <h3>GIẢI PHÁP</h3>
+              <a href="#giai-phap">Quản lý yêu cầu truy xuất</a>
+              <a href="#giai-phap">Tạo và quản lý DPP</a>
+              <a href="#iso">Đối chiếu ISO 105-C06</a>
+              <a href="#quy-trinh">Quy trình nghiệp vụ</a>
+            </nav>
+            <nav aria-label="Tài nguyên TRACEPASS">
+              <h3>TÀI NGUYÊN</h3>
+              <a href="#tp-chain-heading">Mạng lưới 5 mắt xích</a>
+              <a href="#quy-trinh">Cách TRACEPASS hoạt động</a>
+              <a href="#goi-dich-vu">Gói thuê bao SaaS</a>
+              <a href="#iso">Tiêu chuẩn kiểm nghiệm</a>
+            </nav>
+            <nav aria-label="Truy cập nền tảng">
+              <h3>NỀN TẢNG</h3>
+              <Link to="/dang-nhap">Đăng nhập & tài khoản</Link>
+              <Link to="/tong-quan">Không gian doanh nghiệp</Link>
+              <Link to="/cong-nha-cung-cap">Không gian nhà cung cấp</Link>
+              <Link to="/hop-tac">Cổng cộng tác theo tổ chức</Link>
+            </nav>
+          </div>
+          <div className="tp-home-footer-bottom">
+            <span>© 2026 TRACEPASS. To local – Go global.</span>
+            <span>Dữ liệu và quyền chia sẻ được xác nhận theo từng tổ chức. DPP chưa đồng nghĩa chứng nhận tuân thủ EU.</span>
+          </div>
         </div>
       </footer>
     </div>

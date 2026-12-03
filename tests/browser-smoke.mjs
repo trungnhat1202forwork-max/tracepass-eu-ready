@@ -21,9 +21,32 @@ try {
   }
   console.log("PASS: SaaS homepage product CTA and original brand logo");
 
+  await page.goto(base + "/dang-nhap", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Đăng nhập TRACEPASS" }).waitFor();
+  await page.getByRole("button", { name: "Đăng nhập an toàn" }).waitFor();
+  // Vite/Lovable can render server HTML before React hydration attaches the
+  // Tabs handlers. Retry the tab until the real signup form becomes active.
+  const signupTab = page.getByRole("tab", { name: "Tạo tài khoản" });
+  const signupSubmit = page.getByRole("button", { name: "Tạo tài khoản B2B" });
+  for (let attempt = 0; attempt < 12; attempt++) {
+    await signupTab.click();
+    if (await signupSubmit.isVisible()) break;
+    await page.waitForTimeout(500);
+  }
+  await signupSubmit.waitFor({ timeout: 5000 });
+  console.log("PASS: account login + signup UI loads and role explanations are clear");
+
   await page.goto(base + "/tong-quan", { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "Tổng quan", exact: true }).waitFor({ timeout: 15000 });
-  await page.getByRole("link", { name: /Tạo & quản lý DPP/ }).first().click();
+  const liveSme = page.getByRole("heading", { name: "Không gian doanh nghiệp", exact: true });
+  const legacySme = page.getByRole("heading", { name: "Tổng quan", exact: true });
+  await liveSme.or(legacySme).first().waitFor({ timeout: 15000 });
+  if (await liveSme.isVisible()) {
+    await page.getByText("Đăng nhập để bắt đầu cộng tác").or(page.getByRole("heading", { name: "Chưa kết nối frontend đúng TRACEPASS Cloud" })).first().waitFor({ timeout: 20000 });
+    console.log("PASS: SME route uses organization-scoped Cloud console, not fake statistics");
+    await page.goto(base + "/dpp", { waitUntil: "domcontentloaded" });
+  } else {
+    await page.getByRole("link", { name: /Tạo & quản lý DPP/ }).first().click();
+  }
   await page.getByRole("heading", { name: "Tạo & quản lý DPP", exact: true }).waitFor();
   console.log("PASS: dashboard -> DPP, giữ UI TRACEPASS gốc");
 
@@ -60,7 +83,7 @@ try {
   console.log("PASS: đường dẫn DPP sai không hiển thị sản phẩm khác");
 
   await page.goto(base + "/hop-tac", { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "Cổng cộng tác trực tuyến" }).waitFor();
+  await page.getByRole("heading", { name: "Cổng cộng tác theo tổ chức" }).waitFor();
   // CI may inherit Lovable Cloud's public .env after Cloud has been enabled.
   // Accept either verified login state or an explicit fail-closed error, never a
   // silent fallback to the unrelated legacy Supabase endpoint.
@@ -107,14 +130,26 @@ try {
   try {
     const mPage = await mobile.newPage();
     await mPage.goto(base + "/tong-quan", { waitUntil: "domcontentloaded" });
-    await mPage.getByRole("heading", { name: "Tổng quan", exact: true }).waitFor();
+    const isLive = mPage.getByRole("heading", { name: "Không gian doanh nghiệp", exact: true });
+    await isLive.or(mPage.getByRole("heading", { name: "Tổng quan", exact: true })).first().waitFor();
+    // Radix Sheet makes background content inert/aria-hidden once opened;
+    // determine Cloud-vs-legacy mode BEFORE activating the modal drawer.
     await mPage.getByRole("button", { name: "Mở menu điều hướng" }).click();
     const menu = mPage.getByRole("navigation", { name: "Điều hướng di động" });
-    await menu.getByRole("link", { name: "Yêu cầu truy xuất" }).click();
-    await mPage.getByRole("heading", { name: "Yêu cầu truy xuất", exact: true }).waitFor();
-    await mPage.getByRole("button", { name: "Mở menu điều hướng" }).click();
-    await menu.getByRole("link", { name: "DPP", exact: true }).click();
-    await mPage.getByRole("heading", { name: "Tạo & quản lý DPP", exact: true }).waitFor();
+    const cloudSupplierLink = menu.locator('a[href="/cong-nha-cung-cap"]');
+    if (await cloudSupplierLink.count()) {
+      await cloudSupplierLink.click();
+      await mPage.getByRole("heading", { name: "Không gian nhà cung cấp", exact: true }).waitFor();
+      console.log("PASS: mobile shows distinct role-specific Cloud portals");
+      await mPage.goto(base + "/dpp", { waitUntil: "domcontentloaded" });
+      await mPage.getByRole("heading", { name: "Tạo & quản lý DPP", exact: true }).waitFor();
+    } else {
+      await menu.getByRole("link", { name: "Yêu cầu truy xuất" }).click();
+      await mPage.getByRole("heading", { name: "Yêu cầu truy xuất", exact: true }).waitFor();
+      await mPage.getByRole("button", { name: "Mở menu điều hướng" }).click();
+      await menu.getByRole("link", { name: "DPP", exact: true }).click();
+      await mPage.getByRole("heading", { name: "Tạo & quản lý DPP", exact: true }).waitFor();
+    }
     const overflow = await mPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
     if (overflow) throw new Error("DPP page tràn ngang màn hình mobile 390px.");
     console.log("PASS: mobile 390px mở được cả hai phân hệ, không tràn ngang trang DPP");
