@@ -24,6 +24,13 @@ try {
       await page.getByRole("heading", { level: 1, name: /Từ yêu cầu của buyer đến hộ chiếu số sản phẩm/ }).waitFor();
       await page.getByRole("link", { name: /Bắt đầu với TRACEPASS/ }).waitFor();
       await page.getByRole("link", { name: /Vào workspace/ }).waitFor();
+      const ecosystem = page.locator(".tp-home-network");
+      if (await ecosystem.count() !== 1) throw new Error("Missing TRACEPASS ecosystem diagram");
+      const cards = ecosystem.locator("a.tp-home-network-card");
+      if (await cards.count() !== 4) throw new Error("Need four real Buyer/Supplier/QA/DPP navigation cards");
+      for (const href of ["#quy-trinh", "#giai-phap", "#iso"]) {
+        if (!(await cards.locator('[href="' + href + '"]').count())) throw new Error("Missing working ecosystem link " + href);
+      }
       for (const id of ["giai-phap", "quy-trinh", "iso", "goi-dich-vu"]) {
         if ((await page.locator("#" + id).count()) !== 1) throw new Error("Missing section anchor #" + id);
       }
@@ -105,6 +112,24 @@ try {
         headlineGradient: headline ? getComputedStyle(headline).backgroundImage : "none",
       };
     });
+    const connectedMotion = await motion.evaluate(() => ({
+      paths: document.querySelectorAll(".tp-home-network-line-flow").length,
+      dash: getComputedStyle(document.querySelector(".tp-home-network-line-flow")).animationName,
+      dot: getComputedStyle(document.querySelector(".tp-home-network-pulse-halo")).animationName,
+      card: getComputedStyle(document.querySelector(".tp-home-network-card")).animationName,
+    }));
+    if (connectedMotion.paths !== 4 || !connectedMotion.dash.includes("tp-home-eco-dash") ||
+        !connectedMotion.dot.includes("tp-home-node-glow") ||
+        !connectedMotion.card.includes("tp-home-eco-float")) {
+      throw new Error("Ecosystem animated connections missing: " + JSON.stringify(connectedMotion));
+    }
+    const supplier = motion.getByRole("link", { name: /Bằng chứng Supplier/ });
+    await supplier.hover();
+    await motion.waitForFunction(() =>
+      document.querySelectorAll(".tp-home-network-line-flow.is-focused").length === 1);
+    await supplier.click();
+    if (!motion.url().includes("#giai-phap")) throw new Error("Supplier ecosystem card failed actual section navigation");
+    console.log("PASS GreanCompass-style animated SVG connectors, pulse, hover highlight and active links");
     if (!visualMotion.desktop.includes("tp-home-levitate") ||
         !visualMotion.phone.includes("tp-home-phone-float") ||
         visualMotion.headlineGradient === "none") {
@@ -134,6 +159,12 @@ try {
         opacity: heading ? getComputedStyle(heading).opacity : "",
       };
     });
+    const networkReduced = await motion.evaluate(() => ({
+      dash: getComputedStyle(document.querySelector(".tp-home-network-line-flow")).animationName,
+      card: getComputedStyle(document.querySelector(".tp-home-network-card")).animationName,
+    }));
+    if (networkReduced.dash !== "none" || networkReduced.card !== "none")
+      throw new Error("Animated ecosystem ignored reduced-motion preference: " + JSON.stringify(networkReduced));
     if (reduced.animation !== "none" || reduced.opacity !== "1")
       throw new Error("Reduced-motion accessibility fallback failed " + JSON.stringify(reduced));
     console.log("PASS soft animated laptop/phone, scroll reveal and reduced-motion fallback");
