@@ -24,6 +24,23 @@ try {
   if(forged.status()!==401)throw new Error("Client-forged enterprise facts bypassed JWT requirement");
   console.log("PASS: all anonymous/forged/cross-origin commercial AI API calls blocked");
 
+  const doc=await page.request.post(base+"/api/tracepass-ai-document",{
+    data:{org,request:requestId,document:"12345678-1234-4234-9234-123456789abf"},
+  });
+  if(doc.status()!==401)throw new Error("Anonymous PDF viewer request should return 401, got "+doc.status());
+  const crossDoc=await page.request.post(base+"/api/tracepass-ai-document",{
+    headers:{"Origin":"https://attacker.invalid"},
+    data:{org,request:requestId,document:"12345678-1234-4234-9234-123456789abf"},
+  });
+  if(crossDoc.status()!==403)throw new Error("Cross-origin PDF viewer should return 403");
+  console.log("PASS: PDF preview never grants public or cross-origin access");
+
+  await page.goto(base+"/tro-ly-ai?mode=live&org="+org+"&request="+requestId,{
+    waitUntil:"domcontentloaded"
+  });
+  await page.getByRole("heading",{name:"Trợ lý AI dành cho doanh nghiệp"}).waitFor({timeout:17000});
+  if(await page.getByText("Xem chứng từ PDF riêng tư").count())throw new Error("PDF preview visible without sign-in");
+  console.log("PASS: logged-out workspace displays no tenant data or prior answers");
   await page.goto(base+"/tro-ly-ai?mode=live",{waitUntil:"domcontentloaded"});
   await page.getByRole("heading",{name:/Chọn yêu cầu trong TRACEPASS Cloud/}).waitFor({timeout:17000});
   await page.getByRole("link",{name:/Về cổng cộng tác Cloud/}).waitFor();
