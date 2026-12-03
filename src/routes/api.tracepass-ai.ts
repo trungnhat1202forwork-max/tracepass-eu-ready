@@ -48,19 +48,19 @@ function safeContext(input: unknown): DemoFacts {
   if (!input || typeof input !== "object" || Array.isArray(input)) return {};
   const value = input as Record<string, unknown>;
   return {
-    buyer: clean(value.buyer),
-    po: clean(value.po),
-    lot: clean(value.lot),
-    product: clean(value.product),
-    deadline: clean(value.deadline),
-    status: clean(value.status),
-    checklist: Array.isArray(value.checklist)
-      ? value.checklist.slice(0, 9).map(item => clean(item, 180))
+    buyer: clean(value["buyer"]),
+    po: clean(value["po"]),
+    lot: clean(value["lot"]),
+    product: clean(value["product"]),
+    deadline: clean(value["deadline"]),
+    status: clean(value["status"]),
+    checklist: Array.isArray(value["checklist"])
+      ? value["checklist"].slice(0, 9).map(item => clean(item, 180))
       : [],
-    iso: clean(value.iso, 220),
-    buyerCriteria: clean(value.buyerCriteria, 220),
-    qa: clean(value.qa),
-    dpp: clean(value.dpp),
+    iso: clean(value["iso"], 220),
+    buyerCriteria: clean(value["buyer"]Criteria, 220),
+    qa: clean(value["qa"]),
+    dpp: clean(value["dpp"]),
   };
 }
 
@@ -88,15 +88,15 @@ export const Route = createFileRoute("/api/tracepass-ai")({
         const input = body as Record<string, unknown>;
         // This endpoint only handles the deliberately public, fictional demo.
         // Real organization data must have a separate authenticated/RLS pipeline.
-        if (input.mode !== "demo") {
+        if (input["mode"] !== "demo") {
           return json({ error: "Trợ lý AI cho dữ liệu doanh nghiệp thật cần đăng nhập và phân quyền trước khi sử dụng." }, 403);
         }
-        const question = clean(input.question, 1200);
+        const question = clean(input["question"], 1200);
         if (question.length < 2 || question.length > 1000) {
           return json({ error: "Câu hỏi cần từ 2 đến 1.000 ký tự." }, 400);
         }
-        const history: ChatMessage[] = Array.isArray(input.history)
-          ? input.history.slice(-6).filter((item): item is ChatMessage =>
+        const history: ChatMessage[] = Array.isArray(input["history"])
+          ? input["history"].slice(-6).filter((item): item is ChatMessage =>
               !!item && typeof item === "object" &&
               (item.role === "user" || item.role === "assistant") &&
               typeof item.content === "string"
@@ -113,7 +113,7 @@ export const Route = createFileRoute("/api/tracepass-ai")({
         if (!withinDemoLimit(remote)) {
           return json({ error: "Đã đạt giới hạn 8 câu hỏi mỗi giờ của bản demo. Vui lòng thử lại sau." }, 429);
         }
-        const context = safeContext(input.context);
+        const context = safeContext(input["context"]);
         const system = [
           "Bạn là Trợ lý AI TRACEPASS cho nhân viên SME dệt may Việt Nam.",
           "Trả lời rõ ràng bằng tiếng Việt, ngắn gọn, thực hành được, tập trung vào từng bước xử lý yêu cầu truy xuất.",
