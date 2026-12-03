@@ -126,7 +126,7 @@ function Landing() {
             <a href="#goi-dich-vu">Gói dịch vụ</a>
           </nav>
           <div className="tp-home-actions">
-            <Link className="tp-home-signin" to="/trai-nghiem">Xem demo</Link>
+            <Link className="tp-home-signin tp-home-demo-nav" to="/trai-nghiem">Xem demo</Link>
             <Link className="tp-home-signin" to="/dang-nhap">Đăng nhập</Link>
             <Link className="tp-home-action tp-home-action-primary tp-home-header-cta" to="/hop-tac">
               Vào workspace <ArrowUpRight size={17} aria-hidden="true" />
