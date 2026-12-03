@@ -37,19 +37,33 @@ import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger 
 function useNav() {
   const t = useTranslations();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { role } = useWorkspaceRole();
   const liveRoute = cloudConfigured && ["/hop-tac", "/tong-quan", "/cong-nha-cung-cap"].some(
     (prefix) => pathname === prefix || pathname.startsWith(prefix + "/")
   );
   // Production workspaces always navigate the same RLS-backed Cloud console.
   // Legacy browser-local role switching is never used to authorize Cloud data.
   if (liveRoute) {
+    if (pathname === "/tong-quan" || pathname.startsWith("/tong-quan/")) {
+      return [
+        { to: "/tong-quan", label: "Tổng quan doanh nghiệp", icon: Building2 },
+        { to: "/hop-tac", label: "Điều phối truy xuất & DPP", icon: ClipboardList },
+        { to: "/cong-nha-cung-cap", label: "Không gian nhà cung cấp", icon: Network },
+      ] as const;
+    }
+    if (pathname === "/cong-nha-cung-cap" || pathname.startsWith("/cong-nha-cung-cap/")) {
+      return [
+        { to: "/cong-nha-cung-cap", label: "Tổng quan nhà cung cấp", icon: Network },
+        { to: "/hop-tac", label: "Yêu cầu & chứng từ được giao", icon: FileText },
+        { to: "/tong-quan", label: "Không gian doanh nghiệp", icon: Building2 },
+      ] as const;
+    }
     return [
-      { to: "/tong-quan", label: "Doanh nghiệp SME", icon: Building2 },
-      { to: "/cong-nha-cung-cap", label: "Nhà cung cấp", icon: Network },
-      { to: "/hop-tac", label: "Cổng cộng tác & Buyer", icon: Cloud },
+      { to: "/hop-tac", label: "Cổng tổ chức & Buyer", icon: Cloud },
+      { to: "/tong-quan", label: "Workspace doanh nghiệp", icon: Building2 },
+      { to: "/cong-nha-cung-cap", label: "Workspace nhà cung cấp", icon: Network },
     ] as const;
   }
-  const { role } = useWorkspaceRole();
   const sme = [
     { to: "/tong-quan", label: t.nav.overview, icon: LayoutDashboard },
     { to: "/hop-tac", label: "Workspace trực tuyến", icon: Cloud },
