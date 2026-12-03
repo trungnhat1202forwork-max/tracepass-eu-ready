@@ -46,7 +46,7 @@ function Editor({ ws }: { ws: Workspace }) {
   const snapshot = d.publishedSnapshot;
 
   function patchProduct(fn: (old: WsProduct) => WsProduct) {
-    mutate((w) => ({ ...w, products: w.products.map((item) => item.id === p.id ? fn(item) : item) }));
+    mutate((w) => ({ ...w, products: w.products.map((item) => item.id === productId ? fn(item) : item) }));
   }
   function patchDpp(change: Partial<Dpp>, label: string) {
     patchProduct((old) => ({
