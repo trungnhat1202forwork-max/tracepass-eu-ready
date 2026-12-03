@@ -66,8 +66,7 @@ function useNav() {
     if (pathname === "/tong-quan" || pathname.startsWith("/tong-quan/")) {
       return [
         { to: "/tong-quan", label: "Tổng quan doanh nghiệp", icon: Building2 },
-        { to: "/tro-ly-ai", label: "Trợ lý AI (demo)", icon: Sparkles },
-        { to: "/hop-tac", label: "Điều phối truy xuất & DPP", icon: ClipboardList },
+        { to: "/hop-tac", label: "Điều phối truy xuất & DPP (chọn PO/LOT để hỏi AI)", icon: ClipboardList },
         { to: "/cong-nha-cung-cap", label: "Không gian nhà cung cấp", icon: Network },
       ] as const;
     }
