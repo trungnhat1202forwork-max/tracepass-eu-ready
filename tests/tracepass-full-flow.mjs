@@ -24,7 +24,7 @@ try {
   await edit("Mã PO", "PO-E2E-2026");
   await edit("Mã LOT (phân tách bằng dấu phẩy)", "LOT-E2E-2026");
   await edit("Người phụ trách", "QA Tester");
-  await page.getByLabel("Hạn phản hồi").fill("2027-10-12T17:00");
+  await page.getByLabel("Hạn phản hồi", { exact: true }).fill("2027-10-12T17:00");
   await page.getByRole("button", { name: "Tạo yêu cầu", exact: true }).click();
   await page.waitForURL(/\/yeu-cau\/TR-/);
   const requestId = page.url().split("/").pop();
