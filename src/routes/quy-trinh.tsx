@@ -77,7 +77,8 @@ function WorkflowBody({ws}:{ws:Workspace}) {
     catch(e){toast.error(e instanceof Error?e.message:"Thao tác chưa thành công.");}
     finally{setBusy(false);}
   }
-  const current=flowSteps[active];
+  const current=flowSteps[active] ?? flowSteps[0];
+  const currentStep=steps[active] ?? steps[0]!;
   return <div className="mx-auto max-w-[1350px]">
     <header className="relative overflow-hidden rounded-[27px] bg-[#073950] px-6 py-8 text-white sm:px-9 lg:px-11 lg:py-10">
       <span className="pointer-events-none absolute -right-16 -top-28 size-96 rounded-full bg-emerald-300/15 blur-3xl" aria-hidden="true"/>
@@ -106,10 +107,10 @@ function WorkflowBody({ws}:{ws:Workspace}) {
       <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
         {flowSteps.map(({label,short,Icon},i)=><button key={short} type="button" onClick={()=>setActive(i)} aria-current={active===i?"step":undefined}
           className={"min-w-0 rounded-2xl border p-4 text-left transition duration-200 hover:-translate-y-0.5 "+
-            (active===i?"border-primary bg-primary text-primary-foreground shadow-md":steps[i].done?"border-emerald-200 bg-emerald-50 text-emerald-950":"border-border bg-card text-foreground hover:border-primary/30")}>
-          <div className="flex items-center justify-between"><Icon size={20}/>{steps[i].done?<CheckCircle2 size={16}/>:<span className="text-xs font-bold opacity-70">{String(i+1).padStart(2,"0")}</span>}</div>
+            (active===i?"border-primary bg-primary text-primary-foreground shadow-md":steps[i]?.done?"border-emerald-200 bg-emerald-50 text-emerald-950":"border-border bg-card text-foreground hover:border-primary/30")}>
+          <div className="flex items-center justify-between"><Icon size={20}/>{steps[i]?.done?<CheckCircle2 size={16}/>:<span className="text-xs font-bold opacity-70">{String(i+1).padStart(2,"0")}</span>}</div>
           <strong className="mt-5 block text-[13px] leading-5">{label}</strong>
-          <span className="mt-2 block text-[11px] opacity-75">{steps[i].owner}</span>
+          <span className="mt-2 block text-[11px] opacity-75">{steps[i]?.owner ?? ""}</span>
         </button>)}
       </div>
     </section>
@@ -118,12 +119,12 @@ function WorkflowBody({ws}:{ws:Workspace}) {
       <section className="min-w-0 rounded-[24px] border border-border bg-card p-5 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs font-extrabold uppercase tracking-[.15em] text-primary">Bước {String(active+1).padStart(2,"0")} / 06 · {current.short}</span>
-          <StepFlag done={steps[active].done}/>
+          <StepFlag done={currentStep.done}/>
         </div>
         <h2 className="mt-3 text-2xl font-bold tracking-tight">{current.label}</h2>
         {active===0&&<>
           <p className="mt-3 text-sm leading-7 text-muted-foreground">Buyer Nordic Apparel gửi yêu cầu theo PO và LOT. SME phải ghi hạn phản hồi dựa trên hợp đồng; thời hạn phản hồi không phải tổng giờ công xử lý.</p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2"><StatusCell title="PO" value={r.po}/><StatusCell title="LOT" value={r.lots[0]}/><StatusCell title="Sản phẩm" value={product.name}/><StatusCell title="Mẫu phản hồi" value={r.template}/></div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2"><StatusCell title="PO" value={r.po}/><StatusCell title="LOT" value={r.lots[0]??"Chưa có LOT"}/><StatusCell title="Sản phẩm" value={product.name}/><StatusCell title="Mẫu phản hồi" value={r.template}/></div>
           <label className="mt-6 block text-sm font-semibold">Hạn phản hồi theo yêu cầu Buyer
             <select value={hours} onChange={e=>setHours(e.target.value as "24"|"48")} className="mt-2 h-11 w-full rounded-xl border border-border bg-background px-3 sm:max-w-sm">
               <option value="24">24 giờ (mô phỏng)</option><option value="48">48 giờ (mô phỏng)</option>
@@ -155,8 +156,8 @@ function WorkflowBody({ws}:{ws:Workspace}) {
               <input readOnly value="RPT-2611-0412 · ISO 105-C06:2010" className="mt-2 h-11 w-full rounded-xl border border-border bg-muted/40 px-3 text-sm"/>
             </label>
           </div>
-          <p className={"mt-3 text-xs font-semibold "+(lot.trim().toUpperCase()===r.lots[0].toUpperCase()?"text-emerald-700":"text-destructive")}>
-            {lot.trim().toUpperCase()===r.lots[0].toUpperCase()?"✓ LOT đang khớp yêu cầu Buyer":"! LOT trên báo cáo không khớp yêu cầu — QA sẽ bị chặn"}
+          <p className={"mt-3 text-xs font-semibold "+(lot.trim().toUpperCase()===(r.lots[0] ?? "").toUpperCase()?"text-emerald-700":"text-destructive")}>
+            {lot.trim().toUpperCase()===(r.lots[0] ?? "").toUpperCase()?"✓ LOT đang khớp yêu cầu Buyer":"! LOT trên báo cáo không khớp yêu cầu — QA sẽ bị chặn"}
           </p>
           <label className="mt-5 block text-sm font-semibold">Tiêu chí chấp nhận của Buyer (không phải ngưỡng ISO mặc định)
             <input value={buyerCriteria} onChange={e=>setBuyerCriteria(e.target.value)} className="mt-2 h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"/>
