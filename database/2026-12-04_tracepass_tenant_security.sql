@@ -58,6 +58,40 @@ BEGIN
   RETURN verdict;
 END $function$;
 
+-- Supplier can revoke a previously granted document sharing consent.
+-- Revocation also invalidates active public DPP snapshots tied to that request;
+-- SME must re-review/re-publish after obtaining renewed consent.
+CREATE OR REPLACE FUNCTION public.tp_set_document_review_access(_document uuid,_allow boolean)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $f$
+DECLARE d public.tp_documents%ROWTYPE;
+        r public.tp_requests%ROWTYPE;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Login required'; END IF;
+  SELECT * INTO d FROM public.tp_documents WHERE id=_document FOR UPDATE;
+  IF NOT FOUND OR NOT tp_private.is_member(d.supplier_org_id)
+    OR NOT (d.uploaded_by=auth.uid() OR tp_private.is_admin(d.supplier_org_id))
+  THEN RAISE EXCEPTION 'Supplier permission required'; END IF;
+  SELECT * INTO r FROM public.tp_requests WHERE id=d.request_id;
+  IF NOT FOUND OR r.supplier_org_id<>d.supplier_org_id OR r.lot<>d.lot
+  THEN RAISE EXCEPTION 'Document not associated with matching Supplier/LOT'; END IF;
+  UPDATE public.tp_documents SET allow_sme_review=_allow WHERE id=d.id;
+  INSERT INTO public.tp_audit(org_id,actor_id,event_name,subject_id)
+  VALUES(d.supplier_org_id,auth.uid(),
+    CASE WHEN _allow THEN 'supplier_doc_granted' ELSE 'supplier_doc_revoked' END,d.id);
+  INSERT INTO public.tp_audit(org_id,actor_id,event_name,subject_id)
+  VALUES(r.owner_org_id,auth.uid(),
+    CASE WHEN _allow THEN 'sme_doc_granted' ELSE 'sme_doc_revoked' END,d.id);
+  IF NOT _allow THEN
+    UPDATE public.tp_dpp_publications SET revoked_at=now()
+      WHERE request_id=r.id AND revoked_at IS NULL;
+    INSERT INTO public.tp_audit(org_id,actor_id,event_name,subject_id)
+      VALUES(r.owner_org_id,auth.uid(),'dpp_revoked_due_to_supplier_permission',r.id);
+  END IF;
+  RETURN true;
+END $f$;
+REVOKE ALL ON FUNCTION public.tp_set_document_review_access(uuid,boolean) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.tp_set_document_review_access(uuid,boolean) TO authenticated;
+
 -- Version marker ensures clients refuse to operate against the old tenant policy.
 CREATE OR REPLACE FUNCTION public.tp_cloud_security_version()
 RETURNS text LANGUAGE sql STABLE
