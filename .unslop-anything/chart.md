@@ -22,6 +22,7 @@ Product nouns: PO, LOT, buyer request, supplier, lab report, ISO 105-C06, QA, DP
 
 ## Accepted
 - The original TRACEPASS navy/green identity remains even if heuristic rules consider accent hues decorative.
+- 03/12/2026 user explicitly requested the **softness and gentle motion of the original homepage**: navy–teal–leaf gradient, slow product-device levitation, subtle data-flow path and one-time scroll reveals are approved as brand character. No exaggerated parallax, flashing status dots or layout-shifting motion. Always honor `prefers-reduced-motion: reduce`.
 - Marketing product illustration is intentionally an illustration; no invented KPIs, customer counts, certification claims or live-data badges.
 
 ## Off limits
