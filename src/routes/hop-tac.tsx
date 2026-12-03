@@ -1,0 +1,560 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { AppShell, PageHeader } from "@/components/tracepass/AppShell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useAuth } from "@/lib/tracepass/auth";
+import { checkTracepassCloud, supabase } from "@/integrations/supabase/client";
+import { RealQr } from "@/components/tracepass/RealQr";
+
+export const Route = createFileRoute("/hop-tac")({
+  head: () => ({ meta: [
+    { title: "Workspace cộng tác trực tuyến | TRACEPASS" },
+    { name: "description", content: "B2B traceability on Supabase Auth, RLS and private Storage." },
+  ] }),
+  component: Portal,
+});
+
+type OrgKind = "sme" | "supplier" | "buyer";
+type Org = { id: string; name: string; kind: OrgKind; owner_id: string; discoverable: boolean };
+type Member = { org_id: string; user_id: string; role: "owner" | "admin" | "qa" | "member" };
+type Inquiry = {
+  id: string; buyer_org_id: string; sme_org_id: string;
+  product_name: string; sku: string; po: string; lot: string; deadline: string;
+  buyer_color_min: number; buyer_staining_min: number; accepted_request_id: string | null;
+};
+type TraceReq = {
+  id: string; owner_org_id: string; supplier_org_id: string; buyer_org_id: string | null;
+  product_name: string; sku: string; po: string; lot: string; deadline: string;
+  buyer_color_min: number; buyer_staining_min: number; created_at: string;
+};
+type IsoDoc = {
+  id: string; request_id: string; supplier_org_id: string; lot: string;
+  sample_code: string; report_id: string; report_date: string; lab: string;
+  method: string; color_grade: number; staining_grade: number; storage_path: string;
+  filename: string; allow_sme_review: boolean; uploaded_by: string;
+};
+type Review = { id: string; request_id: string; document_id: string; result: "meets_buyer" | "below_buyer"; reviewed_at: string };
+type Publication = { id: string; request_id: string; version: number; share_token: string; published_at: string; revoked_at: string | null };
+
+const kindText: Record<OrgKind, string> = { sme: "Doanh nghiệp sản xuất / SME", supplier: "Nhà cung cấp", buyer: "Khách hàng / Buyer" };
+function errMessage(e: unknown): string { return e instanceof Error ? e.message : "Không thực hiện được thao tác."; }
+function rows<T>(r: { data: unknown; error: { message: string } | null }): T[] {
+  if (r.error) throw new Error(r.error.message);
+  return (r.data ?? []) as T[];
+}
+function LabelField({ label, value, onChange, type = "text", placeholder = "", min, max, step }: {
+  label: string; value: string; onChange: (x: string) => void;
+  type?: string; placeholder?: string; min?: string; max?: string; step?: string;
+}) {
+  return (
+    <label className="block space-y-1 text-[13.5px] font-medium">
+      <span>{label}</span>
+      <Input value={value} type={type} placeholder={placeholder} min={min} max={max} step={step}
+        className="h-11" onChange={(e) => onChange(e.target.value)} />
+    </label>
+  );
+}
+function NativeSelect({ label, value, onChange, options }: {
+  label: string; value: string; onChange: (x: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  return <label className="block space-y-1 text-[13.5px] font-medium">
+    <span>{label}</span>
+    <select className="h-11 w-full rounded-md border border-input bg-background px-3"
+      value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">— Chọn —</option>
+      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+  </label>;
+}
+const emptyForm = {
+  product_name: "Áo thun cotton", sku: "TS-COT-001", po: "", lot: "",
+  deadline: "", color: "4", staining: "4",
+};
+function Portal() {
+  const { user, loading: authLoading } = useAuth();
+  const [cloud, setCloud] = useState<{ ok: boolean; message: string } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void checkTracepassCloud().then((result) => { if (live) setCloud(result); });
+    return () => { live = false; };
+  }, []);
+
+  return (
+    <AppShell>
+      <PageHeader title="Cổng cộng tác trực tuyến"
+        description="Supabase Cloud · SME – Supplier – Buyer. Tài khoản và quyền truy cập do máy chủ kiểm soát." />
+      {!cloud || authLoading ? <p role="status" className="surface-card p-6">Đang kiểm tra kết nối Supabase và đăng nhập…</p>
+        : !cloud.ok ? <div role="alert" className="surface-card max-w-3xl border-l-4 border-l-destructive p-6">
+            <h2 className="text-lg font-bold">Chưa kết nối frontend đúng TRACEPASS Cloud</h2>
+            <p className="mt-2 text-[14px] text-muted-foreground">{cloud.message}</p>
+            <p className="mt-2 text-[13px] text-muted-foreground">
+              Chúng tôi đã bật database nhưng Lovable phải cung cấp đúng public URL và publishable key.
+              Hệ thống sẽ không dùng project Supabase cũ làm đường dẫn dự phòng.
+            </p>
+          </div>
+        : !user ? <div className="surface-card max-w-3xl p-6">
+            <h2 className="text-xl font-semibold">Đăng nhập để bắt đầu cộng tác</h2>
+            <p className="mt-2 text-[14px] text-muted-foreground">
+              Bạn có thể tạo tổ chức SME, Supplier hoặc Buyer sau khi xác nhận email.
+              Chỉ người được cấp quyền mới có thể xem yêu cầu, PDF và xác nhận QA.
+            </p>
+            <Button asChild className="mt-5"><Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link></Button>
+          </div>
+        : <OnlineConsole userId={user.id} email={user.email ?? ""} />}
+    </AppShell>
+  );
+}
+
+function OnlineConsole({ userId, email }: { userId: string; email: string }) {
+  const [orgs, setOrgs] = useState<Org[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [requests, setRequests] = useState<TraceReq[]>([]);
+  const [docs, setDocs] = useState<IsoDoc[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [publications, setPublications] = useState<Publication[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState("");
+  const [orgId, setOrgId] = useState("");
+  const [newOrgName, setNewOrgName] = useState("");
+  const [newOrgKind, setNewOrgKind] = useState<OrgKind>("sme");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState("member");
+  const [invitation, setInvitation] = useState("");
+  const [invitationCode, setInvitationCode] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [partnerOrgId, setPartnerOrgId] = useState("");
+  const [buyerOrgId, setBuyerOrgId] = useState("");
+  const [supplierOrgId, setSupplierOrgId] = useState("");
+  const [selectedReqId, setSelectedReqId] = useState("");
+  const [docForm, setDocForm] = useState({
+    sample: "", report: "", reportDate: "2026-12-03", lab: "", method: "A1S",
+    color: "4", staining: "4",
+  });
+  const [file, setFile] = useState<File | null>(null);
+  const [grant, setGrant] = useState(false);
+  const [qaConfirmed, setQaConfirmed] = useState(false);
+  const [latestToken, setLatestToken] = useState("");
+
+  useEffect(() => {
+    try {
+      const token = new URL(window.location.href).searchParams.get("invite");
+      if (token) setInvitationCode(token);
+    } catch { /* SSR or restricted iframe */ }
+  }, []);
+
+  const reload = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [o, m, i, r, d, q, p] = await Promise.all([
+        supabase.from("tp_orgs").select("id,name,kind,owner_id,discoverable").order("name"),
+        supabase.from("tp_members").select("org_id,user_id,role"),
+        supabase.from("tp_buyer_inquiries").select("*").order("created_at", { ascending: false }),
+        supabase.from("tp_requests").select("*").order("created_at", { ascending: false }),
+        supabase.from("tp_documents").select("*").order("created_at", { ascending: false }),
+        supabase.from("tp_qa_reviews").select("id,request_id,document_id,result,reviewed_at"),
+        supabase.from("tp_dpp_publications").select("id,request_id,version,share_token,published_at,revoked_at"),
+      ]);
+      setOrgs(rows<Org>(o)); setMembers(rows<Member>(m)); setInquiries(rows<Inquiry>(i));
+      setRequests(rows<TraceReq>(r)); setDocs(rows<IsoDoc>(d));
+      setReviews(rows<Review>(q)); setPublications(rows<Publication>(p));
+      setFailure("");
+    } catch (error) {
+      setFailure(errMessage(error));
+    } finally { setLoading(false); }
+  }, []);
+  useEffect(() => { void reload(); }, [reload]);
+
+  const membershipOrgIds = useMemo(() => new Set(members.filter((m) => m.user_id === userId).map((m) => m.org_id)), [members, userId]);
+  const myOrgs = useMemo(() => orgs.filter((o) => membershipOrgIds.has(o.id)), [orgs, membershipOrgIds]);
+  const active = myOrgs.find((o) => o.id === orgId) ?? myOrgs[0] ?? null;
+  const member = members.find((m) => m.org_id === active?.id && m.user_id === userId);
+  const isAdmin = member?.role === "owner" || member?.role === "admin";
+  const isQa = isAdmin || member?.role === "qa";
+  const visibleRequests = useMemo(() => requests.filter((r) =>
+    Boolean(active && (r.owner_org_id === active.id || r.supplier_org_id === active.id || r.buyer_org_id === active.id))),
+    [requests, active]);
+  const selectedRequest = visibleRequests.find((r) => r.id === selectedReqId) ?? visibleRequests[0];
+  const relevantDocs = docs.filter((d) => d.request_id === selectedRequest?.id);
+  const relevantReviews = reviews.filter((r) => r.request_id === selectedRequest?.id);
+  const relevantPublications = publications.filter((p) => p.request_id === selectedRequest?.id && !p.revoked_at);
+  const publicUrl = (token: string) => typeof window === "undefined" ? "" :
+    new URL("/dpp/ho-so/" + token, window.location.origin).href;
+
+  async function act(work: () => Promise<void>, success: string) {
+    if (busy) return;
+    setBusy(true);
+    try { await work(); toast.success(success); await reload(); }
+    catch (error) { toast.error(errMessage(error)); }
+    finally { setBusy(false); }
+  }
+  async function copy(text: string) {
+    try { await navigator.clipboard.writeText(text); toast.success("Đã sao chép."); }
+    catch { toast.error("Trình duyệt chặn sao chép; hãy sao chép trong ô văn bản."); }
+  }
+  async function createOrg() {
+    if (!newOrgName.trim()) return;
+    await act(async () => {
+      const { data, error } = await supabase.from("tp_orgs")
+        .insert({ name: newOrgName.trim(), kind: newOrgKind, owner_id: userId })
+        .select("id").single();
+      if (error) throw error;
+      setOrgId(data.id as string);
+      setNewOrgName("");
+    }, "Đã tạo tổ chức và gán chủ sở hữu bằng Supabase RLS.");
+  }
+  async function invite() {
+    if (!active || !isAdmin || !inviteEmail.includes("@")) return;
+    await act(async () => {
+      const { data, error } = await supabase.rpc("tp_make_invite", {
+        _org: active.id, _email: inviteEmail.trim().toLowerCase(), _role: inviteRole,
+      });
+      if (error) throw error;
+      setInvitation(String(data));
+    }, "Mã mời đã tạo. Hãy gửi riêng cho người nhận; hệ thống chưa gửi email tự động.");
+  }
+  async function acceptInvite() {
+    if (!invitationCode.trim()) return;
+    await act(async () => {
+      const { data, error } = await supabase.rpc("tp_accept_invite", { _token: invitationCode.trim() });
+      if (error) throw error;
+      setOrgId(String(data));
+      setInvitationCode("");
+    }, "Đã tham gia tổ chức bằng email xác minh.");
+  }
+  function requestFields() {
+    const f = form;
+    const date = new Date(f.deadline);
+    const color = Number(f.color), staining = Number(f.staining);
+    if (!f.po.trim() || !f.lot.trim() || !f.sku.trim() || !f.product_name.trim()
+      || !Number.isFinite(date.getTime())
+      || !Number.isFinite(color) || color < 1 || color > 5
+      || !Number.isFinite(staining) || staining < 1 || staining > 5)
+      throw new Error("Điền đủ PO, LOT, sản phẩm, hạn phản hồi và ngưỡng buyer hợp lệ (1–5).");
+    return {
+      product_name: f.product_name.trim(), sku: f.sku.trim(),
+      po: f.po.trim(), lot: f.lot.trim(), deadline: date.toISOString(),
+      buyer_color_min: color, buyer_staining_min: staining,
+    };
+  }
+  async function sendBuyerInquiry() {
+    if (!active || active.kind !== "buyer" || !partnerOrgId) return;
+    await act(async () => {
+      const payload = requestFields();
+      const { error } = await supabase.from("tp_buyer_inquiries").insert({
+        ...payload, sme_org_id: partnerOrgId, buyer_org_id: active.id, created_by: userId,
+      });
+      if (error) throw error;
+      setForm(emptyForm);
+    }, "Buyer đã gửi yêu cầu truy xuất. SME cần tiếp nhận và chọn nhà cung cấp.");
+  }
+  async function acceptInquiry(inquiryId: string) {
+    if (!supplierOrgId) { toast.error("Hãy chọn tổ chức Supplier trước."); return; }
+    await act(async () => {
+      const { error } = await supabase.rpc("tp_accept_buyer_inquiry", {
+        _inquiry: inquiryId, _supplier_org: supplierOrgId,
+      });
+      if (error) throw error;
+    }, "SME đã tiếp nhận yêu cầu buyer và chuyển sang nhà cung cấp.");
+  }
+  async function createRequestDirect() {
+    if (!active || !isAdmin || active.kind !== "sme" || !supplierOrgId) return;
+    await act(async () => {
+      const { error } = await supabase.from("tp_requests").insert({
+        ...requestFields(), owner_org_id: active.id, supplier_org_id: supplierOrgId,
+        buyer_org_id: buyerOrgId || null, deadline_source: "SME ghi nhận từ hợp đồng buyer",
+        created_by: userId,
+      });
+      if (error) throw error;
+    }, "SME đã tạo yêu cầu trực tiếp cho Supplier.");
+  }
+  async function uploadIso() {
+    if (!active || active.kind !== "supplier" || !selectedRequest || !file) return;
+    if (file.size > 15 * 1024 * 1024 || !["application/pdf", "image/png", "image/jpeg"].includes(file.type)) {
+      toast.error("Chỉ nhận PDF/PNG/JPG tối đa 15 MB."); return;
+    }
+    if (!grant) { toast.error("Supplier phải xác nhận quyền chia sẻ báo cáo cho SME/QA."); return; }
+    await act(async () => {
+      const id = crypto.randomUUID();
+      const filename = file.name.replace(/[^A-Za-z0-9_.-]/g, "_").slice(0,150) || "lab-report.pdf";
+      const storagePath = active.id + "/" + id + "/" + filename;
+      const { error: metadataError } = await supabase.from("tp_documents").insert({
+        id, request_id: selectedRequest.id, supplier_org_id: active.id,
+        lot: selectedRequest.lot, sample_code: docForm.sample.trim(),
+        report_id: docForm.report.trim(), report_date: docForm.reportDate,
+        lab: docForm.lab.trim(), method: docForm.method.trim(),
+        color_grade: Number(docForm.color), staining_grade: Number(docForm.staining),
+        storage_path: storagePath, filename: file.name,
+        allow_sme_review: grant, uploaded_by: userId,
+      });
+      if (metadataError) throw metadataError;
+      const { error: uploadError } = await supabase.storage.from("tp-evidence")
+        .upload(storagePath, file, { upsert: false, contentType: file.type });
+      if (uploadError) throw new Error("Đã ghi metadata nhưng chưa tải được PDF: " + uploadError.message);
+      setFile(null);
+      setDocForm({ sample: "", report: "", reportDate: "2026-12-03", lab: "", method: "A1S", color: "4", staining: "4" });
+      setGrant(false);
+    }, "PDF/ảnh đã lưu vào Supabase Storage riêng tư, sẵn sàng để SME QA kiểm tra.");
+  }
+  async function openFile(d: IsoDoc) {
+    const { data, error } = await supabase.storage.from("tp-evidence").createSignedUrl(d.storage_path, 60);
+    if (error || !data?.signedUrl) { toast.error(error?.message ?? "Không lấy được tệp có quyền."); return; }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+  async function reviewIso(d: IsoDoc) {
+    if (!qaConfirmed) { toast.error("QA cần xem bản PDF gốc và xác nhận bằng ô chọn."); return; }
+    await act(async () => {
+      const { data, error } = await supabase.rpc("tp_review_iso", {
+        _document: d.id, _checked_original_pdf: true,
+      });
+      if (error) throw error;
+      setQaConfirmed(false);
+      toast.message(data === "meets_buyer" ? "Đạt ngưỡng buyer" : "Dưới ngưỡng buyer — không được công bố");
+    }, "Đã lưu đánh giá QA thực bằng Supabase.");
+  }
+  async function publishDpp() {
+    if (!selectedRequest) return;
+    await act(async () => {
+      const { data, error } = await supabase.rpc("tp_publish_dpp", { _request: selectedRequest.id });
+      if (error) throw error;
+      setLatestToken(String(data));
+    }, "Đã công bố snapshot DPP và tạo URL công khai có thể thu hồi.");
+  }
+  async function revokeDpp(token: string) {
+    await act(async () => {
+      const { data, error } = await supabase.rpc("tp_revoke_dpp", { _token: token });
+      if (error || data !== true) throw new Error(error?.message ?? "Không thu hồi được DPP.");
+      if (latestToken === token) setLatestToken("");
+    }, "Đã thu hồi DPP; đường dẫn cũ không còn trả dữ liệu.");
+  }
+
+  const orgOptions = (kind: OrgKind) => orgs.filter((o) => o.kind === kind && o.id !== active?.id)
+    .map((o) => ({ value: o.id, label: o.name + " (" + o.id.slice(0, 8) + ")" }));
+
+  return (
+    <>
+      <section className="surface-card mb-5 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[12px] font-bold uppercase tracking-wide text-primary">Đang đăng nhập bằng Supabase Auth</p>
+            <h2 className="mt-1 text-lg font-semibold">{email}</h2>
+            <p className="mt-1 text-[13px] text-muted-foreground">
+              Nhận diện tổ chức và quyền thao tác được kiểm tra bằng RLS, không dựa vào lựa chọn vai trò demo trong sidebar.
+            </p>
+          </div>
+          <Button variant="outline" onClick={() => void reload()} disabled={loading || busy}>Làm mới từ máy chủ</Button>
+        </div>
+        {failure ? <p role="alert" className="mt-3 rounded-lg bg-destructive/10 p-3 text-destructive">
+          Không tải được Supabase: {failure}
+        </p> : null}
+        <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <NativeSelect label="Tổ chức đang làm việc" value={active?.id ?? ""} onChange={(v) => { setOrgId(v); setSelectedReqId(""); setLatestToken(""); }}
+            options={myOrgs.map((o) => ({ value: o.id, label: o.name + " — " + kindText[o.kind] }))} />
+          <p className="self-end text-[13px] text-muted-foreground">
+            {active ? "Quyền thật: " + member?.role : "Chưa gia nhập tổ chức"}
+          </p>
+        </div>
+      </section>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section className="surface-card p-5">
+          <p className="text-[12px] font-bold uppercase tracking-wide text-primary">01 / Khởi tạo tổ chức</p>
+          <h2 className="mt-1 text-[19px] font-semibold">SME – Supplier – Buyer</h2>
+          <div className="mt-4 space-y-3">
+            <LabelField label="Tên tổ chức" value={newOrgName} onChange={setNewOrgName} placeholder="Tên doanh nghiệp thực hoặc tổ chức thử nghiệm" />
+            <NativeSelect label="Loại tổ chức" value={newOrgKind} onChange={(v) => setNewOrgKind(v as OrgKind)}
+              options={(Object.keys(kindText) as OrgKind[]).map((k) => ({ value: k, label: kindText[k] }))} />
+            <Button disabled={!newOrgName.trim() || busy} onClick={() => void createOrg()}>Tạo tổ chức</Button>
+          </div>
+        </section>
+        <section className="surface-card p-5">
+          <p className="text-[12px] font-bold uppercase tracking-wide text-primary">02 / Thành viên & lời mời</p>
+          <h2 className="mt-1 text-[19px] font-semibold">Phân quyền người dùng thật</h2>
+          <div className="mt-4 space-y-3">
+            {active && isAdmin ? <>
+              <LabelField label="Email người được mời" value={inviteEmail} onChange={setInviteEmail} type="email" />
+              <NativeSelect label="Vai trò" value={inviteRole} onChange={setInviteRole}
+                options={[{ value: "member", label: "Thành viên" }, { value: "qa", label: "QA" }, { value: "admin", label: "Quản trị viên" }]} />
+              <Button disabled={!inviteEmail.includes("@") || busy} onClick={() => void invite()}>Tạo mã mời có thời hạn 7 ngày</Button>
+              {invitation ? <div className="rounded-md border border-border bg-muted/40 p-3 text-[13px]">
+                <p className="mb-2 font-semibold">Mã mời riêng (chưa gửi email tự động)</p>
+                <Input value={invitation} readOnly />
+                <Button variant="outline" size="sm" className="mt-2" onClick={() => void copy(invitation)}>Sao chép mã</Button>
+              </div> : null}
+            </> : <p className="text-[13px] text-muted-foreground">Chỉ chủ sở hữu hoặc admin có thể mời thành viên.</p>}
+            <LabelField label="Mã mời được nhận" value={invitationCode} onChange={setInvitationCode} placeholder="Dán mã UUID mời từ tổ chức" />
+            <Button variant="outline" disabled={!invitationCode || busy} onClick={() => void acceptInvite()}>Tham gia bằng email đã xác minh</Button>
+          </div>
+        </section>
+      </div>
+
+      {active && <section className="surface-card mt-5 p-5">
+        <p className="text-[12px] font-bold uppercase tracking-wide text-primary">03 / Yêu cầu truy xuất theo PO–LOT</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="mt-1 text-[21px] font-bold">{kindText[active.kind]}</h2>
+          <span className="rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground">
+            {visibleRequests.length} yêu cầu được cấp quyền xem
+          </span>
+        </div>
+
+        {active.kind === "buyer" && isAdmin ? <div className="mt-5 rounded-lg border border-border p-4">
+          <h3 className="text-[16px] font-semibold">Buyer gửi yêu cầu cho SME</h3>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            SME phải tiếp nhận và chọn Supplier trước khi nhà cung cấp nhìn thấy yêu cầu.
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <NativeSelect label="Doanh nghiệp SME tiếp nhận" value={partnerOrgId} onChange={setPartnerOrgId} options={orgOptions("sme")} />
+            <LabelField label="Sản phẩm" value={form.product_name} onChange={(x) => setForm({ ...form, product_name: x })} />
+            <LabelField label="Mã SKU" value={form.sku} onChange={(x) => setForm({ ...form, sku: x })} />
+            <LabelField label="Mã PO" value={form.po} onChange={(x) => setForm({ ...form, po: x })} />
+            <LabelField label="Mã LOT" value={form.lot} onChange={(x) => setForm({ ...form, lot: x })} />
+            <LabelField label="Hạn phản hồi buyer" type="datetime-local" value={form.deadline} onChange={(x) => setForm({ ...form, deadline: x })} />
+            <LabelField label="Ngưỡng thay đổi màu ISO 105-C06" type="number" min="1" max="5" step=".5" value={form.color} onChange={(x) => setForm({ ...form, color: x })} />
+            <LabelField label="Ngưỡng dây màu ISO 105-C06" type="number" min="1" max="5" step=".5" value={form.staining} onChange={(x) => setForm({ ...form, staining: x })} />
+          </div>
+          <Button className="mt-4" disabled={!partnerOrgId || busy} onClick={() => void sendBuyerInquiry()}>Buyer gửi yêu cầu truy xuất</Button>
+        </div> : null}
+
+        {active.kind === "sme" && isAdmin ? <div className="mt-5 rounded-lg border border-border p-4">
+          <h3 className="text-[16px] font-semibold">Tiếp nhận từ Buyer và chỉ định Supplier</h3>
+          <div className="mt-3 max-w-md">
+            <NativeSelect label="Nhà cung cấp được giao xử lý" value={supplierOrgId} onChange={setSupplierOrgId} options={orgOptions("supplier")} />
+          </div>
+          {inquiries.filter((i) => i.sme_org_id === active.id).map((i) => (
+            <div key={i.id} className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-[13.5px]">
+              <div><strong>{i.po} · LOT {i.lot}</strong><p className="text-muted-foreground">{i.product_name} · Buyer {orgs.find((o) => o.id === i.buyer_org_id)?.name}</p></div>
+              {i.accepted_request_id ? <span className="text-emerald">Đã tiếp nhận</span> :
+                <Button variant="outline" size="sm" disabled={!supplierOrgId || busy} onClick={() => void acceptInquiry(i.id)}>SME tiếp nhận & giao Supplier</Button>}
+            </div>
+          ))}
+          {!inquiries.some((i) => i.sme_org_id === active.id) ? <p className="mt-3 text-[13px] text-muted-foreground">Chưa có yêu cầu Buyer gửi đến tổ chức này.</p> : null}
+          <details className="mt-4 border-t border-border pt-3">
+            <summary className="cursor-pointer text-[13.5px] font-semibold">Hoặc SME ghi nhận yêu cầu từ hợp đồng</summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <NativeSelect label="Buyer (nếu có)" value={buyerOrgId} onChange={setBuyerOrgId} options={orgOptions("buyer")} />
+              <LabelField label="Sản phẩm" value={form.product_name} onChange={(x) => setForm({ ...form, product_name: x })} />
+              <LabelField label="SKU" value={form.sku} onChange={(x) => setForm({ ...form, sku: x })} />
+              <LabelField label="PO" value={form.po} onChange={(x) => setForm({ ...form, po: x })} />
+              <LabelField label="LOT" value={form.lot} onChange={(x) => setForm({ ...form, lot: x })} />
+              <LabelField label="Deadline" type="datetime-local" value={form.deadline} onChange={(x) => setForm({ ...form, deadline: x })} />
+              <LabelField label="Buyer color ≥" type="number" min="1" max="5" step=".5" value={form.color} onChange={(x) => setForm({ ...form, color: x })} />
+              <LabelField label="Buyer staining ≥" type="number" min="1" max="5" step=".5" value={form.staining} onChange={(x) => setForm({ ...form, staining: x })} />
+            </div>
+            <Button className="mt-3" variant="outline" disabled={!supplierOrgId || busy} onClick={() => void createRequestDirect()}>Ghi nhận và gửi Supplier</Button>
+          </details>
+        </div> : null}
+
+        <div className="mt-5 grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+          <div className="space-y-2">
+            <h3 className="text-[15px] font-semibold">Yêu cầu được phép xem</h3>
+            {visibleRequests.map((r) => (
+              <button type="button" key={r.id} onClick={() => { setSelectedReqId(r.id); setQaConfirmed(false); }}
+                className={"block w-full rounded-lg border p-3 text-left text-[14px] " +
+                  (selectedRequest?.id === r.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40")}>
+                <strong>{r.po} · {r.lot}</strong>
+                <span className="mt-1 block text-[13px] text-muted-foreground">{r.product_name}</span>
+                <span className="mt-1 block text-[12px] text-muted-foreground">Hạn: {new Date(r.deadline).toLocaleString("vi-VN")}</span>
+              </button>
+            ))}
+            {!visibleRequests.length ? <p className="text-[13px] text-muted-foreground">Chưa có yêu cầu. Tổ chức phải được mời/tham gia quy trình để nhìn thấy dữ liệu.</p> : null}
+          </div>
+          {selectedRequest ? <div className="rounded-lg border border-border p-4">
+            <h3 className="text-[17px] font-bold">{selectedRequest.product_name} · {selectedRequest.sku}</h3>
+            <p className="mt-1 text-[13px] text-muted-foreground">
+              PO {selectedRequest.po} · LOT {selectedRequest.lot} · Hạn theo Buyer: {new Date(selectedRequest.deadline).toLocaleString("vi-VN")}
+            </p>
+            <p className="mt-2 text-[13px]">
+              ISO 105-C06: màu ≥ {selectedRequest.buyer_color_min}, dây màu ≥ {selectedRequest.buyer_staining_min}.
+              Đây là ngưỡng Buyer; ISO chỉ xác định phương pháp thử, không tự chứng nhận sản phẩm đạt chuẩn EU.
+            </p>
+            <div className="mt-3 space-y-2 text-[13px]">
+              {relevantDocs.map((d) => <div key={d.id} className="rounded-lg border border-border px-3 py-2">
+                <p className="font-semibold">Báo cáo {d.report_id} · {d.standard ?? "ISO 105-C06:2010"}</p>
+                <p className="text-muted-foreground">Kết quả màu {d.color_grade} · dây màu {d.staining_grade}</p>
+                {active.kind !== "buyer" ? <p className="text-muted-foreground">Phòng thử: {d.lab} · {d.filename}</p> : null}
+                {active.kind === "sme" && isQa && !relevantReviews.some((v) => v.document_id === d.id) ? (
+                  <div className="mt-2 flex flex-col gap-2">
+                    <Button variant="outline" size="sm" onClick={() => void openFile(d)}>Mở PDF gốc (liên kết 60 giây)</Button>
+                    <label className="flex gap-2 text-[12.5px]">
+                      <input type="checkbox" checked={qaConfirmed} onChange={(e) => setQaConfirmed(e.target.checked)} />
+                      QA đã đọc PDF gốc và đối chiếu đúng mẫu/LOT/method/result
+                    </label>
+                    <Button size="sm" disabled={!qaConfirmed || busy} onClick={() => void reviewIso(d)}>QA xác nhận đối chiếu</Button>
+                  </div>
+                ) : null}
+                {relevantReviews.filter((v) => v.document_id === d.id).map((v) => (
+                  <p className={"mt-2 text-[13px] font-semibold " + (v.result === "meets_buyer" ? "text-emerald" : "text-destructive")} key={v.id}>
+                    QA đã xác nhận: {v.result === "meets_buyer" ? "Đạt ngưỡng Buyer" : "Dưới ngưỡng Buyer"}
+                  </p>
+                ))}
+              </div>)}
+              {!relevantDocs.length ? <p className="text-muted-foreground">Chưa nhận PDF ISO từ Supplier.</p> : null}
+            </div>
+
+            {active.kind === "supplier" && <div className="mt-5 border-t border-border pt-4">
+              <h4 className="font-semibold">Supplier nộp báo cáo thử nghiệm ISO 105-C06</h4>
+              <p className="mt-1 text-[12.5px] text-muted-foreground">File được lưu trong Supabase Storage riêng tư, không thể giả lập bằng cách chỉ nhập tên file.</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <LabelField label="Mã mẫu thử" value={docForm.sample} onChange={(x) => setDocForm({ ...docForm, sample: x })} />
+                <LabelField label="Mã báo cáo" value={docForm.report} onChange={(x) => setDocForm({ ...docForm, report: x })} />
+                <LabelField label="Ngày thử nghiệm" type="date" value={docForm.reportDate} onChange={(x) => setDocForm({ ...docForm, reportDate: x })} />
+                <LabelField label="Phòng thử nghiệm" value={docForm.lab} onChange={(x) => setDocForm({ ...docForm, lab: x })} />
+                <LabelField label="Phương pháp thử" value={docForm.method} onChange={(x) => setDocForm({ ...docForm, method: x })} />
+                <LabelField label="Độ bền màu" type="number" min="1" max="5" step=".5" value={docForm.color} onChange={(x) => setDocForm({ ...docForm, color: x })} />
+                <LabelField label="Dây màu" type="number" min="1" max="5" step=".5" value={docForm.staining} onChange={(x) => setDocForm({ ...docForm, staining: x })} />
+                <label className="space-y-1 text-[13px] font-semibold">Báo cáo PDF/PNG/JPG (≤ 15 MB)
+                  <Input type="file" accept=".pdf,.png,.jpg,.jpeg" className="mt-1" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                </label>
+              </div>
+              <label className="mt-3 flex items-start gap-2 text-[13px]">
+                <input type="checkbox" className="mt-1" checked={grant} onChange={(e) => setGrant(e.target.checked)} />
+                Tôi là người có quyền chia sẻ báo cáo cho SME và QA của yêu cầu này, đúng LOT và phiên bản.
+              </label>
+              <Button className="mt-4" disabled={!file || busy || !grant} onClick={() => void uploadIso()}>Tải PDF lên Storage & phản hồi SME</Button>
+            </div>}
+
+            {active.kind === "sme" && isAdmin && <div className="mt-5 border-t border-border pt-4">
+              <h4 className="font-semibold">Tạo phiên bản DPP từ kết quả QA</h4>
+              <p className="mt-1 text-[13px] text-muted-foreground">
+                Chỉ công bố sau khi có PDF thực, quyền Supplier và QA xác nhận ngưỡng Buyer.
+                Bản công khai không chứa tên file, mã mẫu thử hay tài liệu nội bộ.
+              </p>
+              <Button className="mt-3" disabled={busy || !relevantReviews.some((v) => v.result === "meets_buyer")}
+                onClick={() => void publishDpp()}>Công bố DPP phiên bản mới</Button>
+              {relevantPublications.map((pub) => (
+                <div key={pub.id} className="mt-3 flex flex-wrap gap-3 rounded-lg border border-border p-3">
+                  <div className="flex-1 text-[13px]">
+                    <p className="font-semibold">DPP phiên bản {pub.version}</p>
+                    <a className="break-all text-primary underline" href={publicUrl(pub.share_token)} target="_blank" rel="noopener noreferrer">
+                      {publicUrl(pub.share_token)}
+                    </a>
+                    <div className="mt-2">
+                      <Button variant="outline" size="sm" onClick={() => void copy(publicUrl(pub.share_token))}>Sao chép QR link cho Buyer</Button>
+                      <Button variant="ghost" size="sm" onClick={() => void revokeDpp(pub.share_token)}>Thu hồi</Button>
+                    </div>
+                  </div>
+                  <RealQr value={publicUrl(pub.share_token)} className="size-28" />
+                </div>
+              ))}
+              {latestToken ? <p className="mt-2 text-[12px] text-muted-foreground">Mã chia sẻ gần nhất: {latestToken}</p> : null}
+            </div>}
+            {active.kind === "buyer" && <p className="mt-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
+              Buyer xem yêu cầu và hạn phản hồi; PDF gốc chỉ dành cho Supplier và SME/QA.
+              DPP được chia sẻ qua đường dẫn QR riêng sau khi SME công bố.
+            </p>}
+          </div> : <div className="rounded-lg border border-dashed border-border p-5 text-[14px] text-muted-foreground">Chọn một yêu cầu để xem và phản hồi.</div>}
+        </div>
+      </section>}
+      <p className="mt-6 text-[13px] text-muted-foreground">
+        TRACEPASS Cloud V1 · Quyền truy cập dựa trên Supabase Auth/RLS. ISO 105-C06 là phương pháp kiểm nghiệm,
+        không phải giấy chứng nhận. DPP nguyên mẫu chưa được đăng ký với EU và không hàm ý tuân thủ đầy đủ ESPR.
+        Phân hệ demo cũ vẫn lưu cục bộ và không tự chuyển dữ liệu lên Cloud.
+      </p>
+    </>
+  );
+}
