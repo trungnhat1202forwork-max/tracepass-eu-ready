@@ -61,7 +61,7 @@ jobs:
       - name: Test preview-like Vite development runtime
         run: |
           set -euo pipefail
-          bunx vite dev --host 127.0.0.1 --port 3790 >/tmp/tracepass-dev.log 2>&1 &
+          VITE_SUPABASE_URL='' VITE_SUPABASE_PUBLISHABLE_KEY='' bunx vite dev --host 127.0.0.1 --port 3790 >/tmp/tracepass-dev.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 25); do
