@@ -10,9 +10,13 @@ import { AppShell } from "@/components/tracepass/AppShell";
 import { WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
 import { DemoEntryLink, useDemoMode } from "@/lib/tracepass/demo-mode";
 import type { Workspace } from "@/lib/tracepass/workspace";
-import { workflowSnapshot } from "@/lib/tracepass/demo-workflow";
+import { buildAiContextPack, parseAiFocus, parseAiRef, type AiFocus, type AiReference } from "@/lib/tracepass/ai-context";
 
 export const Route = createFileRoute("/tro-ly-ai")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    focus: parseAiFocus(search["focus"]),
+    ref: parseAiRef(search["ref"]),
+  }),
   head: () => ({ meta: [
     { title: "Trợ lý AI hỏi–đáp | TRACEPASS" },
     { name: "description", content: "Hỏi đáp nghiệp vụ PO/LOT, ISO, Buyer và DPP trong không gian SME." },
@@ -20,40 +24,58 @@ export const Route = createFileRoute("/tro-ly-ai")({
   component: AssistantPage,
 });
 
-type Message = { role: "user" | "assistant"; content: string };
+type Message = { role: "user" | "assistant"; content: string; citations?: AiReference[] };
 type Availability = "checking" | "ready" | "not-configured";
 
-const questions = [
-  "Yêu cầu Buyer hiện thiếu chứng từ nào?",
-  "Kiểm tra ISO 105-C06 theo ngưỡng Buyer như thế nào?",
-  "Tôi cần làm gì trước khi QA xác nhận hồ sơ?",
-  "Dữ liệu nào có thể tái sử dụng khi tạo DPP?",
-];
+
 
 function AssistantPage() {
   const demo = useDemoMode();
+  const { focus, ref } = Route.useSearch();
   if (!demo) return <AppShell><div className="mx-auto max-w-3xl rounded-3xl border border-border bg-card p-7 sm:p-10">
     <div className="inline-flex size-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><Sparkles/></div>
     <h1 className="mt-5 text-3xl font-bold">Trợ lý AI TRACEPASS</h1>
     <p className="mt-4 text-sm leading-7 text-muted-foreground">Môi trường doanh nghiệp thật chỉ được gửi dữ liệu có quyền sau khi xác thực người dùng và tổ chức. Bản hỏi–đáp dùng dữ liệu minh họa có thể truy cập không cần tài khoản.</p>
-    <DemoEntryLink destination="/tro-ly-ai" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground">
+    <DemoEntryLink destination={"/tro-ly-ai?focus=" + focus + "&ref=" + ref} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground">
       Mở Trợ lý AI với dữ liệu mẫu <ArrowRight size={17}/>
     </DemoEntryLink>
   </div></AppShell>;
-  return <AppShell><WorkspaceGate>{ws=><AssistantChat ws={ws}/>}</WorkspaceGate></AppShell>;
+  return <AppShell><WorkspaceGate>{ws=><AssistantChat ws={ws} focus={focus} referenceId={ref}/>}</WorkspaceGate></AppShell>;
 }
 
-function AssistantChat({ ws }: { ws: Workspace }) {
+function AssistantChat({ ws, focus, referenceId }: {ws:Workspace; focus:AiFocus; referenceId:string}) {
+  const pack=buildAiContextPack(ws, focus, referenceId);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [availability, setAvailability] = useState<Availability>("checking");
+  const [memoryReady, setMemoryReady] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLTextAreaElement>(null);
-  const s = workflowSnapshot(ws);
-  const r = s?.request;
-  const e = s?.iso;
+  const sessionKey="tracepass.ai.chat.v2." + pack.focus + "." + pack.referenceId;
+  useEffect(()=>{
+    setMemoryReady(false);
+    try {
+      const raw=sessionStorage.getItem(sessionKey);
+      if (!raw) setMessages([]);
+      else {
+        const parsed:unknown=JSON.parse(raw);
+        setMessages(Array.isArray(parsed) ? parsed.slice(-12).filter((m):m is Message=>
+          !!m && typeof m==="object" &&
+          (m.role==="user"||m.role==="assistant") && typeof m.content==="string"
+        ).map(m=>({role:m.role,content:m.content.slice(0,5000)})) : []);
+      }
+    } catch {setMessages([]);}
+    setMemoryReady(true);
+  },[sessionKey]);
+  useEffect(()=>{
+    if (!memoryReady)return;
+    try {
+      sessionStorage.setItem(sessionKey,JSON.stringify(messages.slice(-12).map(m=>({
+        role:m.role,content:m.content
+      }))));
+    } catch { /* Storage may be full or disabled */ }
+  },[messages,sessionKey,memoryReady]);
   useEffect(() => {
     const controller=new AbortController();
     fetch("/api/tracepass-ai", { signal:controller.signal, cache:"no-store" })
@@ -67,15 +89,19 @@ function AssistantChat({ ws }: { ws: Workspace }) {
   }, []);
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); },[messages,pending,error]);
 
-  const context = {
-    buyer:r?.buyer??"", po:r?.po??"", lot:r?.lots.join(", ")??"",
-    product:s?.product.name??"", deadline:r?.deadline??"",
-    status:r?.exportedAt ? "Đã xuất phản hồi demo" : r?.confirmedBy ? "QA đã xác nhận trong demo" : "Chưa xuất phản hồi",
-    checklist:r?.checklist.map(c=>c.label+": "+c.status)??[],
-    iso:e?.result??"", buyerCriteria:e?.buyerCriteria??"",
-    qa:r?.confirmedBy??"Chưa được QA xác nhận",
-    dpp:s?.product.dpp.publishedSnapshot ? "DPP nguyên mẫu đã công bố" : "DPP nguyên mẫu chưa công bố",
+  const context={
+    ...pack.summary,
+    focus:pack.focus,
+    referenceId:pack.referenceId,
+    blockers:pack.blockers,
+    references:pack.references,
   };
+  function clearConversation(){
+    setMessages([]);
+    setDraft("");
+    setError("");
+    try{sessionStorage.removeItem(sessionKey);}catch{/* no persistent session */}
+  }
 
   async function ask(value?:string) {
     const question=(value??draft).trim();
@@ -83,7 +109,7 @@ function AssistantChat({ ws }: { ws: Workspace }) {
     if (question.length>1000) { setError("Câu hỏi tối đa 1.000 ký tự."); return; }
     setDraft("");
     setError("");
-    const past=messages.slice(-6);
+    const past=messages.slice(-6).map(m=>({role:m.role,content:m.content}));
     setMessages(prev=>[...prev,{role:"user",content:question}]);
     setPending(true);
     try {
@@ -92,11 +118,13 @@ function AssistantChat({ ws }: { ws: Workspace }) {
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({mode:"demo",question,history:past,context}),
       });
-      const data=await response.json() as {answer?:string;error?:string;mode?:string};
+      const data=await response.json() as {answer?:string;error?:string;mode?:string;citations?:Array<{id?:string}>};
       if (!response.ok || !data.answer || data.mode!=="generative") {
         throw new Error(data.error||"Không nhận được câu trả lời từ mô hình AI.");
       }
-      setMessages(prev=>[...prev,{role:"assistant",content:data.answer!}]);
+      const citedIds=new Set(data.citations?.map(item=>item.id)??[]);
+      const citations=pack.references.filter(source=>citedIds.has(source.id));
+      setMessages(prev=>[...prev,{role:"assistant",content:data.answer!,citations}]);
     }catch(cause){
       const message=cause instanceof Error?cause.message:"Không thể kết nối AI.";
       setError(message);
@@ -110,9 +138,10 @@ function AssistantChat({ ws }: { ws: Workspace }) {
         <div className="max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold tracking-wide"><Bot size={16}/> WORKSPACE SME · TRỢ LÝ HỎI–ĐÁP</span>
           <h1 className="mt-5 text-3xl font-extrabold sm:text-4xl">Hỏi Trợ lý AI TRACEPASS</h1>
+          <p className="mt-3 inline-flex max-w-full items-center gap-2 rounded-lg border border-emerald-200/30 bg-white/10 px-3 py-2 text-sm font-semibold">Đang hỗ trợ: {pack.heading}</p>
           <p className="mt-3 text-sm leading-7 text-white/80">Hỏi về tiến độ yêu cầu Buyer, PO/LOT, chứng từ thiếu, ISO và khả năng tạo DPP. AI chỉ tư vấn; QA và người phụ trách vẫn là bên xác nhận.</p>
         </div>
-        <Link to="/tong-quan" className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-white/10 px-4 py-2.5 text-sm font-semibold hover:bg-white/20"><ArrowLeft size={16}/> Về workspace SME</Link>
+        <a href={pack.returnTo} className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-white/10 px-4 py-2.5 text-sm font-semibold hover:bg-white/20"><ArrowLeft size={16}/> Về đúng hồ sơ đang xử lý</a>
       </div>
     </header>
 
@@ -120,20 +149,22 @@ function AssistantChat({ ws }: { ws: Workspace }) {
       <section className="flex min-h-[590px] min-w-0 flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-sm" aria-label="Trò chuyện với Trợ lý AI">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
           <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Sparkles size={20}/></span>
-            <div><p className="font-bold">Trợ lý AI nghiệp vụ</p><p className="text-xs text-muted-foreground">Nguồn ngữ cảnh: bộ dữ liệu demo của Vision Textile</p></div>
+            <div><p className="font-bold">Trợ lý AI nghiệp vụ</p><p className="text-xs text-muted-foreground">Ngữ cảnh: {pack.heading} · dữ liệu demo, chưa xác thực máy chủ</p></div>
           </div>
           {availability==="checking"
             ? <span className="text-xs font-semibold text-muted-foreground">Đang kiểm tra kết nối AI…</span>
             : availability==="ready"
               ? <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700"><CheckCircle2 size={14}/> Gateway đã cấu hình</span>
               : <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700"><CircleAlert size={14}/> Chưa kích hoạt Gateway</span>}
+          {messages.length>0&&<button type="button" onClick={clearConversation}
+            className="rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-muted-foreground hover:bg-muted">Xóa cuộc trò chuyện</button>}
         </div>
         <div className="min-h-[300px] flex-1 space-y-5 overflow-y-auto bg-[#fafcfb] p-5 sm:p-7" aria-live="polite">
           {messages.length===0&&<div className="mx-auto max-w-lg py-8 text-center">
             <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-emerald-100 text-emerald-700"><MessageCircle size={26}/></div>
             <h2 className="mt-5 text-xl font-bold">Doanh nghiệp cần hỗ trợ điều gì?</h2>
-            <p className="mt-2 text-sm leading-7 text-muted-foreground">Chọn câu hỏi gợi ý hoặc nhập câu hỏi của riêng bạn. AI được cung cấp tình trạng dữ liệu PO/LOT mẫu để trả lời sát quy trình.</p>
-            <div className="mt-6 grid gap-2 sm:grid-cols-2">{questions.map(q=>
+            <p className="mt-2 text-sm leading-7 text-muted-foreground">AI nhận trạng thái hiện tại của hồ sơ này, chỉ tham khảo metadata và điều kiện QA; không đọc file gốc PDF/ảnh.</p>
+            <div className="mt-6 grid gap-2 sm:grid-cols-2">{pack.prompts.map(q=>
               <button key={q} type="button" disabled={pending||availability!=="ready"} onClick={()=>void ask(q)}
                 className="rounded-xl border border-border bg-white p-3 text-left text-xs font-medium leading-5 transition hover:border-primary/40 hover:shadow-sm disabled:opacity-55">{q}</button>)}</div>
           </div>}
@@ -141,6 +172,13 @@ function AssistantChat({ ws }: { ws: Workspace }) {
             {msg.role==="assistant"&&<span className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-800"><Bot size={17}/></span>}
             <div className={"max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-7 whitespace-pre-wrap break-words sm:max-w-[82%] "+(msg.role==="user"?"bg-primary text-primary-foreground":"border border-border bg-white text-foreground")}>
               <p>{msg.content}</p>
+              {msg.role==="assistant"&&msg.citations&&msg.citations.length>0&&
+                <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+                  {msg.citations.map(cite=><a key={cite.id} href={cite.href} title={cite.detail}
+                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 hover:underline">
+                    [{cite.id}] Xem nguồn
+                  </a>)}
+                </div>}
               {msg.role==="assistant"&&<button type="button" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline" onClick={()=>navigator.clipboard.writeText(msg.content).then(()=>toast.success("Đã sao chép")).catch(()=>toast.error("Không thể sao chép"))}><Copy size={14}/> Sao chép</button>}
             </div>
             {msg.role==="user"&&<span className="grid size-8 shrink-0 place-items-center rounded-full bg-slate-200 text-slate-700"><UserRound size={17}/></span>}
@@ -160,23 +198,32 @@ function AssistantChat({ ws }: { ws: Workspace }) {
             <button type="submit" disabled={pending||availability!=="ready"||!draft.trim()}
               className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-primary px-4 font-bold text-primary-foreground disabled:opacity-40"><Send size={16}/><span className="hidden sm:inline">Gửi</span></button>
           </div>
-          <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Enter để gửi · Shift+Enter xuống dòng · Không nhập chứng từ thật hoặc thông tin mật vào bản demo.</p>
+          <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Enter để gửi · Shift+Enter xuống dòng · Gói dữ liệu tham chiếu là metadata DEMO, chưa đọc nội dung tệp. Không nhập thông tin mật.</p>
         </form>
       </section>
 
       <aside className="space-y-4">
         <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-          <h2 className="flex items-center gap-2 font-bold"><ClipboardList className="size-5 text-primary"/> Dữ liệu AI đang tham chiếu</h2>
-          <p className="mt-3 text-xs leading-6 text-muted-foreground">Chỉ gồm trường đã chọn của bộ dữ liệu mẫu. Không gửi tệp gốc, mật khẩu hay quyền Cloud.</p>
-          <dl className="mt-5 space-y-4 text-sm">
-            {[["Buyer",context.buyer],["PO",context.po],["LOT",context.lot],["ISO",e?.standard??""],["QA",context.qa],["DPP",context.dpp]].map(([name,value])=><div key={name} className="border-b border-border pb-3"><dt className="text-xs text-muted-foreground">{name}</dt><dd className="mt-1 break-words font-semibold">{value||"Chưa có dữ liệu"}</dd></div>)}
-          </dl>
-          <Link to="/quy-trinh" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline">Quay về quy trình xử lý <ArrowRight size={16}/></Link>
+          <h2 className="flex items-center gap-2 font-bold"><ClipboardList className="size-5 text-primary"/> Dữ liệu & căn cứ AI tham chiếu</h2>
+          <p className="mt-2 text-xs leading-6 text-muted-foreground">Nguồn hiển thị dưới đây lấy từ các bản ghi DEMO trên trình duyệt, không phải chứng nhận đã kiểm chứng. Nhấn để mở đúng hồ sơ.</p>
+          <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">Các lỗi đang chặn QA: {pack.blockers.length}</p>
+          <div className="mt-4 max-h-[530px] space-y-2 overflow-y-auto">
+            {pack.references.map(source=><a key={source.id} href={source.href}
+              className="block rounded-xl border border-border/80 bg-muted/20 p-3 transition hover:border-primary/40 hover:bg-muted/40">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-primary">{source.id} · {source.kind}</p>
+              <p className="mt-1 text-sm font-semibold leading-5">{source.title}</p>
+              <p className="mt-1 text-xs font-semibold text-muted-foreground">Trạng thái: {source.status}</p>
+              <p className="mt-1 line-clamp-3 text-xs leading-5 text-muted-foreground">{source.detail}</p>
+            </a>)}
+          </div>
+          <a href={pack.returnTo} className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline">
+            Quay lại hồ sơ đang làm <ArrowRight size={16}/>
+          </a>
         </section>
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-xs leading-6 text-amber-950">
-          <div className="flex items-center gap-2 font-bold"><ShieldCheck size={18}/> Phạm vi sử dụng</div>
-          <p className="mt-2">AI hỗ trợ giải thích và soạn gợi ý, không chứng nhận ISO, không tự đánh giá tuân thủ EU, không xác nhận QA và không công bố DPP.</p>
-          {availability==="not-configured"&&<p className="mt-3 font-semibold">Chưa có kết nối AI tạo sinh đang hoạt động. Quản trị viên cần bật Lovable AI Gateway và cấp credits nếu cần.</p>}
+          <div className="flex items-center gap-2 font-bold"><ShieldCheck size={18}/> Giới hạn nghiệp vụ AI</div>
+          <p className="mt-2">AI hỗ trợ xác định dữ liệu còn thiếu, lập checklist và soạn nháp. Không tự kiểm tra tính xác thực file PDF, không thay QA, không tự gửi Buyer hay công bố DPP.</p>
+          {availability==="not-configured"&&<p className="mt-3 font-semibold">AI Gateway chưa sẵn sàng; cần cấu hình khóa trên máy chủ và credits.</p>}
         </div>
       </aside>
     </div>
