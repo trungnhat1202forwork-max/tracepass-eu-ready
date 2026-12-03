@@ -77,6 +77,7 @@ jobs:
             sleep 1
           done
           BASE_URL=http://127.0.0.1:3789 bun tests/jury-demo-smoke.mjs
+          BASE_URL=http://127.0.0.1:3789 bun tests/saas-embedded-demo-smoke.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/browser-smoke.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/home-layout.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/tracepass-full-flow.mjs
