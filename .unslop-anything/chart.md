@@ -23,6 +23,7 @@ Product nouns: PO, LOT, buyer request, supplier, lab report, ISO 105-C06, QA, DP
 ## Accepted
 - The original TRACEPASS navy/green identity remains even if heuristic rules consider accent hues decorative.
 - 03/12/2026 user explicitly requested the **softness and gentle motion of the original homepage**: navy–teal–leaf gradient, slow product-device levitation, subtle data-flow path and one-time scroll reveals are approved as brand character. No exaggerated parallax, flashing status dots or layout-shifting motion. Always honor `prefers-reduced-motion: reduce`.
+- 03/12/2026 motion reference: https://greancompass.vercel.app/ ("GreenBeauty Compass"). Visually inspected live: deep green gradient rounded hero; four translucent feature cards surrounding a light central hub, animated dotted connectors and breathing dots, very slight floating movement; polished sticky navigation and lightweight scroll entrances. Translate to TRACEPASS navy–teal–leaf palette and truthful Buyer–Supplier–QA–DPP information. Do not copy their logo, marketing claims, code, colors verbatim or niche-specific content.
 - Marketing product illustration is intentionally an illustration; no invented KPIs, customer counts, certification claims or live-data badges.
 
 ## Off limits

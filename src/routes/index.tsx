@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Brandmark } from "@/components/tracepass/Brandmark";
+import { SupplyFlowHero } from "@/components/tracepass/SupplyFlowHero";
 import textilePhoto from "@/assets/tshirt-hero.jpg";
 
 export const Route = createFileRoute("/")({
@@ -158,9 +159,29 @@ function Landing() {
               </p>
             </div>
 
-            <div className="tp-home-product-art" aria-label="Cấu trúc không gian làm việc TRACEPASS">
+            <SupplyFlowHero />
+          </div>
+        </section>
+
+        <section className="tp-home-benefits" aria-label="Giá trị của TRACEPASS" data-tp-reveal>
+          <div className="tp-home-wrap tp-home-benefit-grid">
+            <div><strong>Truy xuất theo ngữ cảnh</strong><span>Yêu cầu, PO, LOT và deadline trên cùng một hồ sơ.</span></div>
+            <div><strong>Phối hợp có kiểm soát</strong><span>SME, Supplier và Buyer xem đúng dữ liệu được cấp quyền.</span></div>
+            <div><strong>Chuẩn bị DPP có căn cứ</strong><span>Đối chiếu QA trước khi lựa chọn thông tin công bố.</span></div>
+          </div>
+        </section>
+
+        <section className="tp-home-showcase" aria-label="Khám phá không gian làm việc TRACEPASS">
+          <div className="tp-home-wrap tp-home-showcase-grid">
+            <div className="tp-home-showcase-copy" data-tp-reveal>
+              <p className="tp-home-section-label"><span aria-hidden="true" /> Workspace TRACEPASS</p>
+              <h2>Thực hiện từng yêu cầu trong một không gian làm việc rõ ràng.</h2>
+              <p>Đằng sau luồng dữ liệu là hồ sơ PO/LOT, danh sách chứng từ, kết quả QA và DPP có phiên bản. Doanh nghiệp theo dõi công việc và quyền chia sẻ thay vì tìm kiếm qua nhiều kênh rời rạc.</p>
+              <Link to="/hop-tac" className="tp-home-text-link">Khám phá workspace <ArrowUpRight size={17} aria-hidden="true" /></Link>
+            </div>
+            <div className="tp-home-product-art tp-home-product-art-inline" aria-label="Cấu trúc không gian làm việc TRACEPASS">
               <div className="tp-home-data-beam" aria-hidden="true"><span /></div>
-              <div className="tp-home-desktop">
+              <div className="tp-home-desktop tp-home-desktop-static">
                 <div className="tp-home-desktop-bar">
                   <span className="tp-home-desktop-brand"><Brandmark className="size-6" /> TRACEPASS</span>
                   <span className="tp-home-desktop-title">Quản lý dữ liệu chuỗi cung ứng</span>
@@ -198,7 +219,7 @@ function Landing() {
                   </div>
                 </div>
               </div>
-              <div className="tp-home-phone">
+              <div className="tp-home-phone tp-home-phone-static">
                 <div className="tp-home-phone-top">
                   <span>TRACEPASS</span>
                   <QrCode size={18} aria-hidden="true" />
@@ -212,14 +233,6 @@ function Landing() {
               </div>
               <p className="tp-home-product-note">Minh họa cấu trúc giao diện · Dữ liệu nghiệp vụ được truy cập sau đăng nhập</p>
             </div>
-          </div>
-        </section>
-
-        <section className="tp-home-benefits" aria-label="Giá trị của TRACEPASS" data-tp-reveal>
-          <div className="tp-home-wrap tp-home-benefit-grid">
-            <div><strong>Truy xuất theo ngữ cảnh</strong><span>Yêu cầu, PO, LOT và deadline trên cùng một hồ sơ.</span></div>
-            <div><strong>Phối hợp có kiểm soát</strong><span>SME, Supplier và Buyer xem đúng dữ liệu được cấp quyền.</span></div>
-            <div><strong>Chuẩn bị DPP có căn cứ</strong><span>Đối chiếu QA trước khi lựa chọn thông tin công bố.</span></div>
           </div>
         </section>
 
