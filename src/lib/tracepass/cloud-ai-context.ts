@@ -58,7 +58,15 @@ export async function loadCloudAiContext(actor:CloudActor,settings:AiOrgSettings
     throw new CloudAiError(503,"Dữ liệu doanh nghiệp hoặc hạn mức AI chưa sẵn sàng.");
   const request=r.data as TraceReq;
   // Do not infer that an unshared supplier document exists: RLS supplies visibility.
-  const docs=(d.data??[]) as SharedDoc[];
+  const allAccessibleDocs=(d.data??[]) as SharedDoc[];
+  // Defense in depth beyond RLS: reject mismatched supplier/LOT metadata
+  // before sending it to the AI provider or exposing it in its source list.
+  const docs=allAccessibleDocs.filter(doc=>
+    doc.request_id===request.id &&
+    doc.supplier_org_id===request.supplier_org_id &&
+    doc.lot===request.lot &&
+    doc.allow_sme_review===true
+  );
   const reviews=(q.data??[]) as Review[];
   const publications=(p.data??[]) as Publication[];
   const href=sourceHref(actor);
@@ -71,6 +79,8 @@ export async function loadCloudAiContext(actor:CloudActor,settings:AiOrgSettings
     href,verified:true,
   }];
   const blockers:string[]=[];
+  if(allAccessibleDocs.length!==docs.length)
+    blockers.push("Một số chứng từ có thông tin Supplier/LOT không khớp đã bị loại khỏi ngữ cảnh AI.");
   const exactShared=docs.filter(doc=>doc.lot===request.lot &&
     doc.supplier_org_id===request.supplier_org_id);
   if(!exactShared.length)blockers.push("Chưa có báo cáo được Supplier cho phép SME xem và khớp LOT.");
