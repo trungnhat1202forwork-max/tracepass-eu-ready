@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Brandmark } from "@/components/tracepass/Brandmark";
 import { SupplyNetwork } from "@/components/tracepass/SupplyNetwork";
+import { DemoEntryLink } from "@/lib/tracepass/demo-mode";
 import { SupplyFlowHero } from "@/components/tracepass/SupplyFlowHero";
 import textilePhoto from "@/assets/tshirt-hero.jpg";
 
@@ -126,7 +127,7 @@ function Landing() {
             <a href="#goi-dich-vu">Gói dịch vụ</a>
           </nav>
           <div className="tp-home-actions">
-            <Link className="tp-home-signin tp-home-demo-nav" to="/trai-nghiem">Xem demo</Link>
+            <DemoEntryLink className="tp-home-signin tp-home-demo-nav">Xem demo</DemoEntryLink>
             <Link className="tp-home-signin" to="/dang-nhap">Đăng nhập</Link>
             <Link className="tp-home-action tp-home-action-primary tp-home-header-cta" to="/hop-tac">
               Vào workspace <ArrowUpRight size={17} aria-hidden="true" />
@@ -149,9 +150,9 @@ function Landing() {
                 trong email, Excel và bản giấy.
               </p>
               <div className="tp-home-hero-actions">
-                <Link to="/trai-nghiem" className="tp-home-action tp-home-action-primary">
-                  Trải nghiệm minh họa <ArrowRight size={18} aria-hidden="true" />
-                </Link>
+                <DemoEntryLink className="tp-home-action tp-home-action-primary">
+                  Trải nghiệm SaaS với dữ liệu mẫu <ArrowRight size={18} aria-hidden="true" />
+                </DemoEntryLink>
                 <a href="#quy-trinh" className="tp-home-action tp-home-action-secondary">
                   Xem cách hoạt động <ChevronRight size={18} aria-hidden="true" />
                 </a>
@@ -376,22 +377,21 @@ function Landing() {
             <Link to="/hop-tac" className="inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline">Cổng cộng tác chung <ArrowRight size={17} aria-hidden /></Link>
           </div>
           <div className="grid gap-5 lg:grid-cols-2" data-tp-reveal>
-            <Link to="/tong-quan" className="group relative flex min-h-[285px] flex-col overflow-hidden rounded-[28px] bg-[#0b3856] p-7 text-white shadow-[0_18px_55px_-40px_rgba(11,56,86,.7)] transition duration-300 hover:-translate-y-1 sm:p-9">
+            <DemoEntryLink destination="/tong-quan" className="group relative flex min-h-[285px] flex-col overflow-hidden rounded-[28px] bg-[#0b3856] p-7 text-white shadow-[0_18px_55px_-40px_rgba(11,56,86,.7)] transition duration-300 hover:-translate-y-1 sm:p-9">
               <span className="absolute -right-20 -top-20 size-64 rounded-full bg-sky-300/10 blur-3xl" aria-hidden />
               <span className="relative flex size-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10"><FileText size={23} aria-hidden /></span>
               <span className="relative mt-7 text-[11px] font-bold uppercase tracking-[.18em] text-sky-200">Workspace doanh nghiệp SME</span>
               <h3 className="relative mt-2 text-[23px] font-bold tracking-tight">Điều phối yêu cầu. Quản trị DPP.</h3>
               <p className="relative mt-3 max-w-[480px] text-sm leading-7 text-sky-100/85">Tiếp nhận Buyer theo PO/LOT, phối hợp Supplier, xác nhận QA, quản lý phiên bản và quyền công bố.</p>
               <span className="relative mt-auto inline-flex items-center gap-2 pt-6 text-sm font-bold">Vào không gian doanh nghiệp <ArrowUpRight size={18} className="transition group-hover:translate-x-1" aria-hidden /></span>
-            </Link>
-            <Link to="/cong-nha-cung-cap" className="group relative flex min-h-[285px] flex-col overflow-hidden rounded-[28px] border border-emerald/20 bg-[#eaf4ec] p-7 text-[#0b473a] shadow-[0_18px_55px_-40px_rgba(11,71,58,.35)] transition duration-300 hover:-translate-y-1 dark:bg-[#143d32] dark:text-white sm:p-9">
+            </DemoEntryLink>
+            <DemoEntryLink destination="/cong-nha-cung-cap" className="group relative flex min-h-[285px] flex-col overflow-hidden rounded-[28px] border border-emerald/20 bg-[#eaf4ec] p-7 text-[#0b473a] shadow-[0_18px_55px_-40px_rgba(11,71,58,.35)] transition duration-300 hover:-translate-y-1 dark:bg-[#143d32] dark:text-white sm:p-9">
               <span className="absolute -right-20 -top-20 size-64 rounded-full bg-emerald-400/15 blur-3xl" aria-hidden />
               <span className="relative flex size-12 items-center justify-center rounded-2xl border border-emerald/20 bg-white/70 text-emerald-800 dark:bg-white/10 dark:text-white"><ShieldCheck size={23} aria-hidden /></span>
               <span className="relative mt-7 text-[11px] font-bold uppercase tracking-[.18em] text-emerald-800 dark:text-emerald-200">Workspace nhà cung cấp</span>
               <h3 className="relative mt-2 text-[23px] font-bold tracking-tight">Phản hồi chứng từ. Kiểm soát quyền chia sẻ.</h3>
               <p className="relative mt-3 max-w-[480px] text-sm leading-7 text-emerald-950/70 dark:text-emerald-100/80">Nhận yêu cầu SME, đối chiếu đúng lô, tải báo cáo kiểm nghiệm và cấp quyền truy cập tài liệu.</p>
-              <span className="relative mt-auto inline-flex items-center gap-2 pt-6 text-sm font-bold">Vào không gian nhà cung cấp <ArrowUpRight size={18} className="transition group-hover:translate-x-1" aria-hidden /></span>
-            </Link>
+              <span className="relative mt-auto inline-flex items-center gap-2 pt-6 text-sm font-bold">Vào không gian nhà cung cấp <ArrowUpRight size={18} className="transition group-hover:translate-x-1" aria-hidden /></span></DemoEntryLink>
           </div>
         </section>
 
