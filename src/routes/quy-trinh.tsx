@@ -8,6 +8,7 @@ import {
   TestTubeDiagonal, Users, Workflow
 } from "lucide-react";
 import { AppShell } from "@/components/tracepass/AppShell";
+import { ISO_STANDARD_CATALOG, addSupplementaryIsoToDemo } from "@/lib/tracepass/iso-standards";
 import { WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
 import { DemoEntryLink, resetDemoWorkspace, useDemoMode } from "@/lib/tracepass/demo-mode";
 import {
@@ -62,6 +63,7 @@ function WorkflowBody({ws}:{ws:Workspace}) {
   const [buyerCriteria,setBuyerCriteria]=useState(DEMO_BUYER_CRITERIA);
   const [share,setShare]=useState(true);
   const [busy,setBusy]=useState(false);
+  const [moreIso,setMoreIso]=useState("ISO 105-X12:2016");
   const snapshot=workflowSnapshot(ws);
   if(!snapshot)return <div className="rounded-xl border border-destructive/30 p-8">Không tìm thấy tình huống mẫu. Hãy khôi phục dữ liệu demo.</div>;
   const {request:r,iso,product,supplierDone,warehouseDone,isoAssessment,blockers,reuse,steps}=snapshot;
@@ -120,7 +122,7 @@ function WorkflowBody({ws}:{ws:Workspace}) {
         </div>
         <h2 className="mt-3 text-2xl font-bold tracking-tight">{current.label}</h2>
         {active===0&&<>
-          <p className="mt-3 text-sm leading-7 text-muted-foreground">Buyer Nordic Apparel gửi yêu cầu theo PO và LOT. SME phải ghi hạn phản hồi dựa trên hợp đồng; **thời hạn phản hồi không phải tổng giờ công xử lý**.</p>
+          <p className="mt-3 text-sm leading-7 text-muted-foreground">Buyer Nordic Apparel gửi yêu cầu theo PO và LOT. SME phải ghi hạn phản hồi dựa trên hợp đồng; thời hạn phản hồi không phải tổng giờ công xử lý.</p>
           <div className="mt-6 grid gap-3 sm:grid-cols-2"><StatusCell title="PO" value={r.po}/><StatusCell title="LOT" value={r.lots[0]}/><StatusCell title="Sản phẩm" value={product.name}/><StatusCell title="Mẫu phản hồi" value={r.template}/></div>
           <label className="mt-6 block text-sm font-semibold">Hạn phản hồi theo yêu cầu Buyer
             <select value={hours} onChange={e=>setHours(e.target.value as "24"|"48")} className="mt-2 h-11 w-full rounded-xl border border-border bg-background px-3 sm:max-w-sm">
@@ -183,6 +185,32 @@ function WorkflowBody({ws}:{ws:Workspace}) {
             <p className="mt-3 text-xs font-bold text-amber-800">ISO 105-C06 là phương pháp thử; bảng trên không phải chứng nhận ISO, chứng nhận xanh hay kết luận tuân thủ ESPR.</p>
           </div>
           {blockers.length>0&&!r.confirmedBy&&<div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4"><h3 className="flex items-center gap-2 text-sm font-bold text-amber-950"><CircleAlert size={17}/> Các điều kiện còn chặn xác nhận</h3><ul className="mt-3 space-y-2 text-xs leading-6 text-amber-900">{blockers.map((x,i)=><li key={i}>• {x}</li>)}</ul></div>}
+          <div className="mt-6 rounded-2xl border border-border bg-card p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><p className="text-xs font-bold uppercase tracking-widest text-primary">Thư viện ISO tham chiếu</p>
+                <h3 className="mt-1 text-base font-bold">Phương pháp thử ≠ Chứng nhận hệ thống</h3></div>
+              <Link to="/doi-chieu/$id" params={{id:iso.id}} className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline">Mở chi tiết ISO 105-C06 <ArrowUpRight size={15}/></Link>
+            </div>
+            <div className="mt-4 space-y-2">
+              {ISO_STANDARD_CATALOG.map(std=>{const record=ws.evidence.find(e=>e.standard===std.code && e.productId===product.id);
+                return <div key={std.code} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/20 px-3 py-3">
+                  <div className="min-w-0"><p className="text-sm font-bold">{std.code} · {std.title}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{std.category} · {std.support}</p></div>
+                  <div className="flex items-center gap-2"><span className={"text-[11px] font-bold "+(record?"text-emerald-700":"text-muted-foreground")}>{record?"Đã có hồ sơ":"Chưa nhập"}</span>
+                    <a href={std.url} target="_blank" rel="noopener noreferrer" className="text-[11px] text-primary underline">Nguồn ISO</a></div>
+                </div>;
+              })}
+            </div>
+            <div className="mt-4 flex flex-wrap items-end gap-3">
+              <label className="min-w-0 flex-1 text-xs font-semibold">Thêm hồ sơ tiêu chuẩn tham chiếu
+                <select value={moreIso} onChange={e=>setMoreIso(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-border bg-background px-2 text-xs">
+                  {ISO_STANDARD_CATALOG.filter(std=>std.code!=="ISO 105-C06:2010").map(std=><option key={std.code} value={std.code}>{std.code} · {std.title}</option>)}
+                </select>
+              </label>
+              <button type="button" onClick={()=>perform(()=>addSupplementaryIsoToDemo(moreIso))} disabled={busy} className="rounded-xl border border-primary/25 px-4 py-2.5 text-xs font-bold text-primary hover:bg-muted">+ Thêm hồ sơ demo</button>
+            </div>
+            <p className="mt-3 text-xs leading-6 text-amber-800">Hồ sơ ISO thêm mới có trạng thái chưa có chứng từ và chưa kiểm chứng. Chỉ ISO 105-C06 được hỗ trợ tự so sánh ngưỡng trong nguyên mẫu; các tiêu chuẩn khác chờ đối chiếu thủ công.</p>
+          </div>
           <p className="mt-4 text-xs text-muted-foreground">Bước QA demo chỉ xác nhận <strong>hồ sơ tạo từ tài liệu giả lập có watermark</strong>; không phải xác minh phòng thí nghiệm hay chứng từ doanh nghiệp thật.</p>
           <ActionButton busy={busy} onClick={()=>perform(()=>verifyDemoQa(ws),4)}>QA kiểm tra & xác nhận kịch bản mẫu <ShieldCheck size={17}/></ActionButton>
         </>}
@@ -199,7 +227,7 @@ function WorkflowBody({ws}:{ws:Workspace}) {
           <div className="mt-3"><Link to="/cong-khach-hang" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">Xem góc nhìn Buyer <ArrowUpRight size={16}/></Link></div>
         </>}
         {active===5&&<>
-          <p className="mt-3 text-sm leading-7 text-muted-foreground">Dữ liệu đã kiểm tra phục vụ truy xuất có thể **được tái sử dụng có điều kiện** khi tạo DPP. Không tự đưa mọi chứng từ nội bộ hoặc dữ liệu chưa xác nhận ra công khai.</p>
+          <p className="mt-3 text-sm leading-7 text-muted-foreground">Dữ liệu đã kiểm tra phục vụ truy xuất có thể được tái sử dụng có điều kiện khi tạo DPP. Không tự đưa mọi chứng từ nội bộ hoặc dữ liệu chưa xác nhận ra công khai.</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
             {[["Cấp 1","Trong cùng doanh nghiệp","Sử dụng lại từ PO/LOT đã xử lý."],["Cấp 2","Giữa các yêu cầu","Kiểm tra phạm vi, phiên bản, LOT còn phù hợp."],["Cấp 3","Giữa doanh nghiệp","Bắt buộc có quyền của chủ dữ liệu."]].map(([n,title,desc])=><div key={n} className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4"><span className="text-xs font-bold text-emerald-700">{n}</span><h3 className="mt-2 text-sm font-bold">{title}</h3><p className="mt-2 text-xs leading-6 text-muted-foreground">{desc}</p></div>)}
           </div>
