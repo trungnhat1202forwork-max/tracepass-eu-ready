@@ -24,3 +24,22 @@ jobs:
         run: bunx tsc --noEmit
       - name: Build TanStack Start application
         run: bun run build
+      - name: Smoke test built TRACEPASS routes
+        run: |
+          set -euo pipefail
+          PORT=3789 HOST=127.0.0.1 bun run start >/tmp/tracepass-smoke.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3789/ >/dev/null; then break; fi
+            sleep 1
+          done
+          for route in / /tong-quan /yeu-cau /dpp /dpp/qr /doi-chieu/ev-c06-001 /dpp/cong-khai/invalid; do
+            status=$(curl -sS -o /tmp/tracepass-page.html -w '%{http_code}' "http://127.0.0.1:3789$route")
+            if [ "$status" != "200" ]; then
+              echo "HTTP $status at $route"
+              cat /tmp/tracepass-smoke.log
+              exit 1
+            fi
+            echo "OK $route"
+          done
