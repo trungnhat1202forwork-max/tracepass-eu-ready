@@ -50,13 +50,14 @@ try {
   await edit("Điều kiện thử ghi trên báo cáo", "40°C · theo chứng từ thử nghiệm giả định");
   await edit("Kết quả hai chỉ tiêu", "Thay đổi màu: 4; Dây màu cotton: 4-5");
   await edit("Ngưỡng chấp nhận của buyer", "Thay đổi màu ≥ 4; Dây màu cotton ≥ 4");
-  await edit("Nhân sự QA xác nhận", "QA Tester");
   await page.locator('input[type="file"]').setInputFiles({
     name: "integration-test-fixture.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4\n1 0 obj <<>> endobj\n%%EOF"),
   });
   await page.getByText("Đã lưu: integration-test-fixture.pdf").waitFor();
+  // Uploading a new PDF deliberately revokes the previous QA sign-off.
+  await edit("Nhân sự QA xác nhận", "QA Tester");
   await page.getByLabel(/QA đã kiểm tra báo cáo gốc/).check();
   await page.getByLabel(/Chủ dữ liệu .* đã cấp phép chia sẻ/).check();
   await page.getByText("Đã đối chiếu với tiêu chí của buyer", { exact: true }).first().waitFor();
