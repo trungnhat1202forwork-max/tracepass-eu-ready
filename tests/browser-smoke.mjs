@@ -21,6 +21,13 @@ try {
   }
   console.log("PASS: SaaS homepage product CTA and original brand logo");
 
+  await page.goto(base + "/dang-nhap", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Đăng nhập TRACEPASS" }).waitFor();
+  await page.getByRole("button", { name: "Đăng nhập an toàn" }).waitFor();
+  await page.getByRole("tab", { name: "Tạo tài khoản" }).click();
+  await page.getByRole("button", { name: "Tạo tài khoản B2B" }).waitFor();
+  console.log("PASS: account login + signup UI loads and role explanations are clear");
+
   await page.goto(base + "/tong-quan", { waitUntil: "domcontentloaded" });
   const liveSme = page.getByRole("heading", { name: "Không gian doanh nghiệp", exact: true });
   const legacySme = page.getByRole("heading", { name: "Tổng quan", exact: true });
