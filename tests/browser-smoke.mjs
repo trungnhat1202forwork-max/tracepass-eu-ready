@@ -124,9 +124,12 @@ try {
     await mPage.goto(base + "/tong-quan", { waitUntil: "domcontentloaded" });
     const isLive = mPage.getByRole("heading", { name: "Không gian doanh nghiệp", exact: true });
     await isLive.or(mPage.getByRole("heading", { name: "Tổng quan", exact: true })).first().waitFor();
+    // Radix Sheet makes background content inert/aria-hidden once opened;
+    // determine Cloud-vs-legacy mode BEFORE activating the modal drawer.
+    const mobileIsLive = await isLive.isVisible();
     await mPage.getByRole("button", { name: "Mở menu điều hướng" }).click();
     const menu = mPage.getByRole("navigation", { name: "Điều hướng di động" });
-    if (await isLive.isVisible()) {
+    if (mobileIsLive) {
       await menu.getByRole("link", { name: "Nhà cung cấp" }).click();
       await mPage.getByRole("heading", { name: "Không gian nhà cung cấp", exact: true }).waitFor();
       console.log("PASS: mobile shows distinct role-specific Cloud portals");
