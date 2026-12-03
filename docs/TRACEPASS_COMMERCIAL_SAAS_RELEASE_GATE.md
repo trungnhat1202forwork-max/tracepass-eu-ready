@@ -61,6 +61,16 @@ Không tạo migration trên dự án MISA hoặc dự án khảo sát. Chỉ ch
 - Trong demo, metadata do trình duyệt cung cấp là giả lập; trong Cloud cần xác minh trên server.
 - Mọi số liệu ROI/hiệu suất pilot (thời gian phản hồi, giảm giờ công, giảm thiếu chứng từ) chưa được đo thực tế.
 
+## Bản vá dứt điểm UI/nguồn chứng từ (04/12/2026)
+
+- Trạng thái AI Cloud được tách theo `orgId/requestId/userId`. Đổi tổ chức hoặc đăng xuất sẽ huỷ giao diện và nội dung AI cũ; lỗi tải dữ liệu cũng xoá ngữ cảnh cũ.
+- Menu Cloud thống nhất giữa SME, Supplier, Buyer và AI Cloud. Truy cập Cloud từ chế độ DEMO tự xóa cờ demo, không mở nhầm workspace cục bộ.
+- Trợ lý AI xuất hiện trực tiếp trong chi tiết PO/LOT; tệp nguồn được mở bằng `POST /api/tracepass-ai-document` với Bearer JWT, RLS và kiểm tra Supplier/LOT; không trả signed URL công khai.
+- Với trích dẫn PDF, AI mở chính xác trang bằng fragment `#page=N` trong bản xem riêng tư. Chỉ đọc PDF dưới 4MB; không xác thực chữ ký hoặc kiểm định phòng thử.
+- Nguồn metadata khác dẫn về đúng hồ sơ Cloud kèm anchor; QA xem toàn bộ nội dung và các mã nguồn, không chỉ bản rút gọn.
+- Người tạo không được tự **duyệt** bản nháp AI; bản nháp không có nguồn hoặc dựa trên chứng từ Supplier thu hồi không được duyệt. Bảng AI giới hạn 25 nguồn trên một bản nháp.
+- Đã kiểm thử build, TypeScript, Bun và Playwright trên sandbox; tuy vậy **chưa có kiểm thử đa tổ chức thật do Cloud database chưa được migration**.
+
 ## Nghiệm thu kỹ thuật
 
 - `bun install --frozen-lockfile`, `bun run build`, `bunx tsc --noEmit`, unit test & Playwright.
