@@ -102,22 +102,23 @@ export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
           : effectiveKind === "supplier"
           ? "Tiếp nhận yêu cầu được SME giao, nộp báo cáo đúng PO/LOT và kiểm soát bằng chứng trước khi chia sẻ."
           : "Chọn tổ chức mà bạn thực sự là thành viên để làm việc theo vai trò được Supabase cấp quyền."} />
-      {!cloud || authLoading ? <p role="status" className="surface-card p-6">Đang kiểm tra kết nối Supabase và đăng nhập…</p>
+      {authLoading ? <p role="status" className="surface-card p-6">Đang xác minh phiên đăng nhập…</p>
+        : !user ? <div className="surface-card max-w-3xl p-6">
+            <h2 className="text-xl font-semibold">Đăng nhập để bắt đầu cộng tác</h2>
+            <p className="mt-2 text-[14px] leading-7 text-muted-foreground">
+              Để truy cập workspace, bạn cần đăng nhập và xác nhận email. Tổ chức SME, Supplier và Buyer
+              có quyền truy cập khác nhau, do Supabase kiểm tra trên máy chủ.
+            </p>
+            <p className="mt-2 text-[13px] text-muted-foreground">Bạn có thể đăng ký tài khoản hoặc tham gia tổ chức bằng mã mời sau khi đăng nhập.</p>
+            <Button asChild className="mt-5"><Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link></Button>
+          </div>
+        : !cloud ? <p role="status" className="surface-card p-6">Đang kiểm tra kết nối TRACEPASS Cloud…</p>
         : !cloud.ok ? <div role="alert" className="surface-card max-w-3xl border-l-4 border-l-destructive p-6">
             <h2 className="text-lg font-bold">Chưa kết nối frontend đúng TRACEPASS Cloud</h2>
             <p className="mt-2 text-[14px] text-muted-foreground">{cloud.message}</p>
             <p className="mt-2 text-[13px] text-muted-foreground">
-              Chúng tôi đã bật database nhưng Lovable phải cung cấp đúng public URL và publishable key.
-              Hệ thống sẽ không dùng project Supabase cũ làm đường dẫn dự phòng.
+              Hãy kiểm tra Lovable Cloud được kết nối đúng dự án. TRACEPASS sẽ không dùng project cũ để thay thế.
             </p>
-          </div>
-        : !user ? <div className="surface-card max-w-3xl p-6">
-            <h2 className="text-xl font-semibold">Đăng nhập để bắt đầu cộng tác</h2>
-            <p className="mt-2 text-[14px] text-muted-foreground">
-              Bạn có thể tạo tổ chức SME, Supplier hoặc Buyer sau khi xác nhận email.
-              Chỉ người được cấp quyền mới có thể xem yêu cầu, PDF và xác nhận QA.
-            </p>
-            <Button asChild className="mt-5"><Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link></Button>
           </div>
         : <OnlineConsole userId={user.id} email={user.email ?? ""} preferredKind={effectiveKind} />}
     </AppShell>
