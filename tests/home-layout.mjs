@@ -85,6 +85,60 @@ try {
     console.log("PASS dark preference keeps readable consistent brand landing");
   } finally { await dark.close(); }
 
+  // Default (non-reduced) motion: verify the soft floating product visuals
+  // and scroll reveal work without suppressing content permanently.
+  const motion = await browser.newPage({
+    viewport: { width: 1280, height: 900 },
+    reducedMotion: "no-preference",
+  });
+  try {
+    await motion.goto(base + "/", { waitUntil: "domcontentloaded" });
+    await motion.getByRole("heading", { level: 1, name: /Từ yêu cầu của buyer/ }).waitFor();
+    await motion.waitForFunction(() => document.querySelector(".tp-home")?.classList.contains("tp-home-motion-ready"));
+    const visualMotion = await motion.evaluate(() => {
+      const float = document.querySelector(".tp-home-desktop");
+      const phone = document.querySelector(".tp-home-phone");
+      const headline = document.querySelector(".tp-home-hero h1 span");
+      return {
+        desktop: float ? getComputedStyle(float).animationName : "none",
+        phone: phone ? getComputedStyle(phone).animationName : "none",
+        headlineGradient: headline ? getComputedStyle(headline).backgroundImage : "none",
+      };
+    });
+    if (!visualMotion.desktop.includes("tp-home-levitate") ||
+        !visualMotion.phone.includes("tp-home-phone-float") ||
+        visualMotion.headlineGradient === "none") {
+      throw new Error("Soft motion or gradient missing: " + JSON.stringify(visualMotion));
+    }
+    const module = motion.locator(".tp-home-module").first();
+    await module.scrollIntoViewIfNeeded();
+    await motion.waitForFunction(() => document.querySelector(".tp-home-module")?.classList.contains("tp-home-visible"), { timeout: 20000 });
+    const visible = await module.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { opacity: style.opacity, bounds: node.getBoundingClientRect().width };
+    });
+    if (visible.bounds <= 0) throw new Error("Revealed module is not laid out");
+    await motion.emulateMedia({ reducedMotion: "reduce" });
+    await motion.waitForFunction(() => {
+      const root = document.querySelector(".tp-home");
+      const section = document.querySelector(".tp-home-module");
+      return root && section
+        && !root.classList.contains("tp-home-motion-ready")
+        && getComputedStyle(section).opacity === "1";
+    }, undefined, { timeout: 5000 });
+    const reduced = await motion.evaluate(() => {
+      const desktop = document.querySelector(".tp-home-desktop");
+      const heading = document.querySelector(".tp-home-module");
+      return {
+        animation: desktop ? getComputedStyle(desktop).animationName : "",
+        opacity: heading ? getComputedStyle(heading).opacity : "",
+      };
+    });
+    if (reduced.animation !== "none" || reduced.opacity !== "1")
+      throw new Error("Reduced-motion accessibility fallback failed " + JSON.stringify(reduced));
+    console.log("PASS soft animated laptop/phone, scroll reveal and reduced-motion fallback");
+  } finally { await motion.close(); }
+
   // Keyboard-only: first Tab should reveal skip link; Escape/back remain native.
   const kb = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {

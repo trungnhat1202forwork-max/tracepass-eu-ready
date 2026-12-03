@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -70,6 +71,40 @@ const plans = [
 ] as const;
 
 function Landing() {
+  useEffect(() => {
+    // Scroll reveals only on the public marketing page. The default remains
+    // visible for SSR, no-JS, unsupported browsers and reduced-motion users.
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!("IntersectionObserver" in window) || motionPreference.matches) return;
+    const root = document.querySelector<HTMLElement>(".tp-home");
+    if (!root) return;
+    const targets = root.querySelectorAll<HTMLElement>("[data-tp-reveal]");
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("tp-home-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: "0px 0px 30px 0px" });
+    root.classList.add("tp-home-motion-ready");
+    targets.forEach((target) => observer.observe(target));
+    const onMotionPreferenceChange = (event: MediaQueryListEvent) => {
+      if (!event.matches) return;
+      // No previously-hidden section may stay hidden if the person switches
+      // their OS setting while the website remains open.
+      targets.forEach((target) => target.classList.add("tp-home-visible"));
+      root.classList.remove("tp-home-motion-ready");
+      observer.disconnect();
+    };
+    motionPreference.addEventListener("change", onMotionPreferenceChange);
+    return () => {
+      motionPreference.removeEventListener("change", onMotionPreferenceChange);
+      observer.disconnect();
+      root.classList.remove("tp-home-motion-ready");
+    };
+  }, []);
+
   return (
     <div className="tp-home min-h-screen bg-background text-foreground">
       <a href="#noi-dung" className="tp-home-skip">Bỏ qua điều hướng</a>
@@ -124,6 +159,7 @@ function Landing() {
             </div>
 
             <div className="tp-home-product-art" aria-label="Cấu trúc không gian làm việc TRACEPASS">
+              <div className="tp-home-data-beam" aria-hidden="true"><span /></div>
               <div className="tp-home-desktop">
                 <div className="tp-home-desktop-bar">
                   <span className="tp-home-desktop-brand"><Brandmark className="size-6" /> TRACEPASS</span>
@@ -179,7 +215,7 @@ function Landing() {
           </div>
         </section>
 
-        <section className="tp-home-benefits" aria-label="Giá trị của TRACEPASS">
+        <section className="tp-home-benefits" aria-label="Giá trị của TRACEPASS" data-tp-reveal>
           <div className="tp-home-wrap tp-home-benefit-grid">
             <div><strong>Truy xuất theo ngữ cảnh</strong><span>Yêu cầu, PO, LOT và deadline trên cùng một hồ sơ.</span></div>
             <div><strong>Phối hợp có kiểm soát</strong><span>SME, Supplier và Buyer xem đúng dữ liệu được cấp quyền.</span></div>
@@ -188,13 +224,13 @@ function Landing() {
         </section>
 
         <section id="giai-phap" className="tp-home-section tp-home-wrap">
-          <div className="tp-home-section-intro">
+          <div className="tp-home-section-intro" data-tp-reveal>
             <p className="tp-home-section-label"><span aria-hidden="true" /> Giải pháp TRACEPASS</p>
             <h2>Hai phân hệ. Một dòng dữ liệu xuyên suốt.</h2>
             <p>Không tách việc phản hồi buyer khỏi việc xây dựng DPP. Bằng chứng đã kiểm tra có thể được sử dụng lại trong phạm vi được chủ sở hữu cho phép.</p>
           </div>
           <div className="tp-home-module-list">
-            <article className="tp-home-module">
+            <article className="tp-home-module" data-tp-reveal>
               <div className="tp-home-module-index">01</div>
               <div className="tp-home-module-copy">
                 <h3>Quản lý & phản hồi yêu cầu truy xuất</h3>
@@ -214,7 +250,7 @@ function Landing() {
                 <small>Quản lý chứng từ, thời hạn và người xác nhận</small>
               </div>
             </article>
-            <article className="tp-home-module">
+            <article className="tp-home-module" data-tp-reveal>
               <div className="tp-home-module-index">02</div>
               <div className="tp-home-module-copy">
                 <h3>Tạo & quản lý hộ chiếu số sản phẩm (DPP)</h3>
@@ -237,14 +273,14 @@ function Landing() {
 
         <section id="quy-trinh" className="tp-home-workflow">
           <div className="tp-home-wrap">
-            <div className="tp-home-section-intro tp-home-section-intro-light">
+            <div className="tp-home-section-intro tp-home-section-intro-light" data-tp-reveal>
               <p className="tp-home-section-label"><span aria-hidden="true" /> Quy trình nghiệp vụ</p>
               <h2>Từ dữ liệu rời rạc đến một hồ sơ có thể truy vết.</h2>
               <p>Mỗi bước gắn với một trách nhiệm rõ ràng — thay vì phụ thuộc vào việc trao đổi chứng từ qua nhiều kênh.</p>
             </div>
             <ol className="tp-home-steps">
               {workflow.map((step) => (
-                <li key={step.number}>
+                <li key={step.number} data-tp-reveal>
                   <span className="tp-home-step-number">{step.number}</span>
                   <h3>{step.title}</h3>
                   <p>{step.desc}</p>
@@ -255,7 +291,7 @@ function Landing() {
         </section>
 
         <section id="iso" className="tp-home-section tp-home-wrap tp-home-iso">
-          <div className="tp-home-iso-copy">
+          <div className="tp-home-iso-copy" data-tp-reveal>
             <p className="tp-home-section-label"><span aria-hidden="true" /> Ngành dệt may</p>
             <h2>Đối chiếu ISO trên báo cáo thật, không trên một nhãn “đạt chuẩn”.</h2>
             <p>
@@ -269,7 +305,7 @@ function Landing() {
             </p>
             <Link to="/hop-tac" className="tp-home-text-link">Làm việc với bằng chứng ISO <ArrowUpRight size={17} aria-hidden="true" /></Link>
           </div>
-          <div className="tp-home-iso-panel" aria-label="Ba điều kiện để xác nhận báo cáo ISO">
+          <div className="tp-home-iso-panel" aria-label="Ba điều kiện để xác nhận báo cáo ISO" data-tp-reveal>
             <div className="tp-home-iso-panel-title">
               <ShieldCheck size={24} strokeWidth={1.8} aria-hidden="true" />
               <div><strong>ISO 105-C06:2010</strong><span>Độ bền màu khi giặt</span></div>
@@ -287,7 +323,7 @@ function Landing() {
               <h2>Mô hình thuê bao phù hợp với quy mô sử dụng.</h2>
               <p>TRACEPASS được xây dựng theo mô hình B2B SaaS định kỳ với ba gói dịch vụ.</p>
             </div>
-            <div className="tp-home-plan-grid">
+            <div className="tp-home-plan-grid" data-tp-reveal>
               {plans.map((plan) => (
                 <article className="tp-home-plan" key={plan.name}>
                   <h3>{plan.name}</h3>
@@ -305,7 +341,7 @@ function Landing() {
         </section>
 
         <section className="tp-home-end">
-          <div className="tp-home-wrap tp-home-end-inner">
+          <div className="tp-home-wrap tp-home-end-inner" data-tp-reveal>
             <div>
               <h2>Quản lý dữ liệu từng lô hàng ngay trong TRACEPASS.</h2>
               <p>Đăng nhập để bắt đầu tạo tổ chức, tiếp nhận yêu cầu và làm việc với đối tác có phân quyền.</p>
