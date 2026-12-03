@@ -164,6 +164,7 @@ try {
     const networkReduced = await motion.evaluate(() => ({
       dash: getComputedStyle(document.querySelector(".tp-home-network-line-flow")).animationName,
       card: getComputedStyle(document.querySelector(".tp-home-network-card")).animationName,
+      icon: getComputedStyle(document.querySelector(".tp-home-network-card-icon svg")).animationName,
     }));
     if (networkReduced.dash !== "none" || networkReduced.card !== "none" || networkReduced.icon !== "none")
       throw new Error("Animated ecosystem ignored reduced-motion preference: " + JSON.stringify(networkReduced));
