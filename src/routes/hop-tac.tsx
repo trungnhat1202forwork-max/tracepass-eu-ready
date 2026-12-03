@@ -75,6 +75,14 @@ const emptyForm = {
   deadline: "", color: "4", staining: "4",
 };
 export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
+  // Deep links select a requested *workspace type*, never a security role.
+  // OnlineConsole still reads membership via tp_members and server-side RLS.
+  const [workspaceIntent, setWorkspaceIntent] = useState<OrgKind | undefined>(preferredKind);
+  useEffect(() => {
+    const kind = new URLSearchParams(window.location.search).get("workspace");
+    if (kind === "sme" || kind === "supplier" || kind === "buyer") setWorkspaceIntent(kind);
+  }, []);
+  const effectiveKind = preferredKind ?? workspaceIntent;
   const { user, loading: authLoading } = useAuth();
   const [cloud, setCloud] = useState<{ ok: boolean; message: string } | null>(null);
   useEffect(() => {
@@ -86,12 +94,12 @@ export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
   return (
     <AppShell>
       <PageHeader
-        title={preferredKind === "sme" ? "Không gian doanh nghiệp" :
-          preferredKind === "supplier" ? "Không gian nhà cung cấp" :
+        title={effectiveKind === "sme" ? "Không gian doanh nghiệp" :
+          effectiveKind === "supplier" ? "Không gian nhà cung cấp" :
           "Cổng cộng tác theo tổ chức"}
-        description={preferredKind === "sme"
+        description={effectiveKind === "sme"
           ? "Tiếp nhận yêu cầu Buyer, giao nhiệm vụ cho Supplier, kiểm tra chứng từ ISO và quản lý DPP theo quyền doanh nghiệp."
-          : preferredKind === "supplier"
+          : effectiveKind === "supplier"
           ? "Tiếp nhận yêu cầu được SME giao, nộp báo cáo đúng PO/LOT và kiểm soát bằng chứng trước khi chia sẻ."
           : "Chọn tổ chức mà bạn thực sự là thành viên để làm việc theo vai trò được Supabase cấp quyền."} />
       {!cloud || authLoading ? <p role="status" className="surface-card p-6">Đang kiểm tra kết nối Supabase và đăng nhập…</p>
@@ -111,7 +119,7 @@ export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
             </p>
             <Button asChild className="mt-5"><Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link></Button>
           </div>
-        : <OnlineConsole userId={user.id} email={user.email ?? ""} preferredKind={preferredKind} />}
+        : <OnlineConsole userId={user.id} email={user.email ?? ""} preferredKind={effectiveKind} />}
     </AppShell>
   );
 }
