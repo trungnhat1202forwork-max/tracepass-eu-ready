@@ -129,8 +129,15 @@ export async function loadCloudAiContext(actor:CloudActor,settings:AiOrgSettings
 }
 
 export function cloudAiPromptContext(context:CloudAiContext, pages?:CloudAiSource[]) {
+  // Share only fields needed for the business task with the model.
+  // Never send internal organization UUIDs or creation identifiers.
+  const r=context.request;
   return {
-    request:context.request,
+    request:{
+      product_name:r.product_name,sku:r.sku,po:r.po,lot:r.lot,
+      deadline:r.deadline,deadline_source:r.deadline_source,
+      buyer_color_min:r.buyer_color_min,buyer_staining_min:r.buyer_staining_min,
+    },
     blockers:context.blockers,
     sources:[...context.sources,...(pages??[])].map(({id,title,kind,status,detail,verified})=>
       ({id,title,kind,status,detail,verified})),
