@@ -1,6 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
+  ClipboardList,
   FileText,
   Home,
   LayoutDashboard,
@@ -33,6 +34,7 @@ function useNav() {
   const { role } = useWorkspaceRole();
   const sme = [
     { to: "/tong-quan", label: t.nav.overview, icon: LayoutDashboard },
+    { to: "/yeu-cau", label: "Yêu cầu truy xuất", icon: ClipboardList },
     { to: "/san-pham", label: t.nav.products, icon: Package },
     { to: "/nha-cung-cap", label: "Nhà cung cấp", icon: Network },
     { to: "/kho-du-lieu", label: "Kho dữ liệu", icon: Database },
@@ -91,13 +93,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </Link>
 
-        <nav className="flex flex-1 flex-col gap-1 px-3">
+        <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3" aria-label="Các phân hệ TRACEPASS">
           {nav.map((item) => {
+            const section = role === "sme" && item.to === "/yeu-cau" ? "01 · Quản lý & phản hồi truy xuất" :
+              role === "sme" && item.to === "/dpp" ? "02 · Tạo & quản lý DPP" : null;
             const active =
               pathname === item.to || (item.to !== "/tong-quan" && pathname.startsWith(item.to));
             return (
+              <div key={item.to}>
+                {section ? <p className="mt-3 px-3 pb-1 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">{section}</p> : null}
               <Link
-                key={item.to}
                 to={item.to}
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium transition-colors",
@@ -109,6 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <item.icon className="size-[18px]" aria-hidden />
                 {item.label}
               </Link>
+              </div>
             );
           })}
         </nav>
@@ -167,7 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           </div>
           <nav className="hidden items-center gap-1 lg:flex">
-            {nav.slice(0, 6).map((item) => (
+            {nav.filter((item) => role !== "sme" || ["/tong-quan", "/yeu-cau", "/kho-du-lieu", "/dpp"].includes(item.to)).slice(0, 5).map((item) => (
               <Link
                 key={item.to}
                 to={item.to}

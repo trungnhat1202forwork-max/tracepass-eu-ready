@@ -4,6 +4,7 @@
  * thay các hàm mutate* bằng server function / bảng tương ứng.
  */
 import { useEffect, useSyncExternalStore } from "react";
+import { assessIso105C06 } from "./iso105c06";
 
 export type ShareScope = "noi-bo" | "yeu-cau" | "lien-doanh-nghiep";
 export type StandardKind = "Phương pháp thử" | "Hệ thống quản lý" | "Chứng nhận tư nhân" | "Yêu cầu pháp lý";
@@ -25,6 +26,8 @@ export type Evidence = {
   conditions: string;
   buyerCriteria: string;
   attachmentName: string;
+  /** Bản tệp có trong IndexedDB trên thiết bị hiện tại. */
+  attachmentSaved?: boolean;
   attachmentVerified: boolean;
   confirmedBy: string;
   confirmedAt: string;
@@ -80,6 +83,8 @@ export type Dpp = {
   environment: EnvClaim[];
   share: { composition: boolean; sources: boolean; environment: boolean; evidenceIds: string[] };
   history: { version: number; at: string; note: string }[];
+  /** Snapshot bất biến của lần công bố gần nhất; bản nháp có thể tiếp tục chỉnh sửa riêng. */
+  publishedSnapshot?: PublicDpp;
 };
 
 export type WsProduct = {
@@ -108,12 +113,15 @@ const KEY = "tracepass.workspace.v1";
 
 /* ---------------- Pure rules (được kiểm thử) ---------------- */
 
-export type EvidenceStatus = "Chưa có bằng chứng" | "Cần xem lại" | "Đã đối chiếu với tiêu chí của buyer";
+export type EvidenceStatus = "Chưa có bằng chứng" | "Cần xem lại" | "Không đạt tiêu chí của buyer" | "Đã đối chiếu với tiêu chí của buyer";
 
 export function evidenceStatus(e: Evidence | undefined): EvidenceStatus {
-  if (!e || !e.reportId.trim() || !e.result.trim() || !e.attachmentName.trim()) return "Chưa có bằng chứng";
-  if (!e.attachmentVerified || !e.buyerCriteria.trim() || !e.confirmedBy.trim()) return "Cần xem lại";
-  return "Đã đối chiếu với tiêu chí của buyer";
+  if (!e || !e.reportId.trim() || !e.result.trim() || !e.attachmentName.trim() || !e.attachmentSaved) return "Chưa có bằng chứng";
+  if (!e.attachmentVerified || !e.buyerCriteria.trim() || !e.confirmedBy.trim() || !e.method.trim() || !e.lab.trim() || !e.sampleCode.trim()) return "Cần xem lại";
+  if (!/ISO\s*105\s*[-–]\s*C06/i.test(e.standard)) return "Cần xem lại";
+  const assessed = assessIso105C06(e.result, e.buyerCriteria);
+  if (assessed.status === "không đạt tiêu chí buyer") return "Không đạt tiêu chí của buyer";
+  return assessed.status === "đạt tiêu chí buyer" ? "Đã đối chiếu với tiêu chí của buyer" : "Cần xem lại";
 }
 
 export type RequestStatus = "Đang thu thập" | "Chờ xác nhận" | "Đã xác nhận" | "Đã xuất phản hồi";
@@ -192,6 +200,8 @@ export type PublicDpp = {
   version: number;
   status: Dpp["status"];
   publishedAt: string;
+  /** Minh họa, không xác nhận tuân thủ pháp lý của EU. */
+  demo: true;
   composition?: Composition[];
   sources?: SourceStep[];
   environment?: { label: string; value: string }[];
@@ -199,7 +209,7 @@ export type PublicDpp = {
 };
 
 export function buildPublicDpp(p: WsProduct, evidence: Evidence[]): PublicDpp {
-  const shared = evidence.filter((e) => p.dpp.share.evidenceIds.includes(e.id) && e.productId === p.id);
+  const shared = evidence.filter((e) => p.dpp.share.evidenceIds.includes(e.id) && e.productId === p.id && e.ownerGrant && evidenceStatus(e) === "Đã đối chiếu với tiêu chí của buyer");
   const out: PublicDpp = {
     id: p.id,
     name: p.name,
@@ -208,6 +218,7 @@ export function buildPublicDpp(p: WsProduct, evidence: Evidence[]): PublicDpp {
     version: p.dpp.version,
     status: p.dpp.status,
     publishedAt: p.dpp.publishedAt,
+    demo: true,
     evidence: shared.map((e) => ({
       standard: e.standard,
       kind: e.standardKind,
@@ -223,7 +234,7 @@ export function buildPublicDpp(p: WsProduct, evidence: Evidence[]): PublicDpp {
   if (p.dpp.share.sources) out.sources = p.dpp.sources;
   if (p.dpp.share.environment)
     out.environment = p.dpp.environment
-      .filter((c) => c.evidenceId && evidence.some((e) => e.id === c.evidenceId))
+      .filter((c) => c.evidenceId && shared.some((e) => e.id === c.evidenceId))
       .map(({ label, value }) => ({ label, value }));
   return out;
 }
@@ -241,7 +252,7 @@ export function decodePayload(s: string): PublicDpp | null {
     const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
     const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
     const v = JSON.parse(new TextDecoder().decode(bytes)) as PublicDpp;
-    return v && typeof v.name === "string" && Array.isArray(v.evidence) ? v : null;
+    return v && v.demo === true && v.status === "Đã công bố" && typeof v.id === "string" && typeof v.name === "string" && typeof v.version === "number" && Array.isArray(v.evidence) ? v : null;
   } catch {
     return null;
   }
@@ -293,21 +304,22 @@ export function seedWorkspace(): Workspace {
         standard: "ISO 105-C06:2010",
         standardKind: "Phương pháp thử",
         sampleCode: "SMP-C06-0412",
-        method: "A1S (40 °C, 1 viên thép)",
+        method: "Theo phương pháp ghi trong báo cáo (cần xác minh)",
         lab: "Phòng thử nghiệm dệt may (nhập tên phòng thử)",
         reportId: "RPT-2611-0412",
         reportVersion: "v1",
         testDate: inDays(-6).slice(0, 10),
         result: "Thay đổi màu: 4 · Dây màu cotton: 4-5",
-        conditions: "40 °C, 30 phút, 10 viên thép: 0",
+        conditions: "Điều kiện thử theo PDF gốc (chưa xác minh)",
         buyerCriteria: "",
         attachmentName: "RPT-2611-0412.pdf",
+        attachmentSaved: false,
         attachmentVerified: false,
         confirmedBy: "",
         confirmedAt: "",
         ownerOrg: "GreenWeave Mill",
         shareScope: "lien-doanh-nghiep",
-        ownerGrant: true,
+        ownerGrant: false,
         allowedLots: ["LOT-2611-A"],
         demo: true,
       },

@@ -18,7 +18,7 @@ export function Pill({ tone, children }: { tone: keyof typeof tones; children: R
 }
 
 export function EvidencePill({ status }: { status: EvidenceStatus }) {
-  const tone = status === "Chưa có bằng chứng" ? "bad" : status === "Cần xem lại" ? "warn" : "ok";
+  const tone = status === "Chưa có bằng chứng" || status === "Không đạt tiêu chí của buyer" ? "bad" : status === "Cần xem lại" ? "warn" : "ok";
   return <Pill tone={tone}>{status}</Pill>;
 }
 

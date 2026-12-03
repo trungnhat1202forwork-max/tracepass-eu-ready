@@ -1,0 +1,49 @@
+import { chromium } from "playwright";
+
+const base = process.env.BASE_URL || "http://127.0.0.1:3789";
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ locale: "vi-VN" });
+const page = await context.newPage();
+
+try {
+  await page.goto(base + "/tong-quan", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Tổng quan", exact: true }).waitFor({ timeout: 15000 });
+  await page.getByRole("link", { name: /Tạo & quản lý DPP/ }).first().click();
+  await page.getByRole("heading", { name: "Tạo & quản lý DPP", exact: true }).waitFor();
+  console.log("PASS: dashboard -> DPP, giữ UI TRACEPASS gốc");
+
+  await page.getByRole("button", { name: "Tạo DPP minh họa" }).click();
+  await page.getByRole("link", { name: /Xem DPP đã công bố & QR/ }).waitFor();
+  await page.getByRole("link", { name: /Xem DPP đã công bố & QR/ }).click();
+  await page.getByRole("heading", { name: "QR & trang DPP công khai" }).waitFor();
+  await page.getByRole("img", { name: /Mã QR dẫn tới/ }).waitFor({ timeout: 15000 });
+  const href = await page.getByRole("link", { name: /Xem trang công khai/ }).getAttribute("href");
+  if (!href || !href.includes("?data=")) throw new Error("Thiếu URL DPP với snapshot dữ liệu công bố");
+  await page.goto(href, { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Cotton Basic T-shirt" }).waitFor();
+  await page.getByText("Thành phần vật liệu").first().waitFor();
+  console.log("PASS: tạo DPP -> QR thật -> trang công khai chia sẻ đúng snapshot");
+
+  await page.goto(base + "/yeu-cau", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Yêu cầu truy xuất" }).waitFor();
+  await page.getByRole("link", { name: "TR-0001" }).click();
+  await page.getByRole("heading", { name: /TR-0001/ }).waitFor();
+  console.log("PASS: danh sách -> chi tiết yêu cầu PO/LOT");
+
+  await page.goto(base + "/doi-chieu/ev-c06-001", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: /Đối chiếu · ISO 105-C06/ }).waitFor();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "lab-report-mau.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\n1 0 obj <<>> endobj\n%%EOF"),
+  });
+  await page.getByText("Đã lưu: lab-report-mau.pdf").waitFor({ timeout: 15000 });
+  console.log("PASS: tải lên báo cáo thử vào IndexedDB");
+
+  await page.goto(base + "/dpp/cong-khai/khong-ton-tai?data=invalid", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Không tìm thấy DPP" }).waitFor();
+  console.log("PASS: đường dẫn DPP sai không hiển thị sản phẩm khác");
+} finally {
+  await context.close();
+  await browser.close();
+}
