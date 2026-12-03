@@ -16,7 +16,7 @@ import {
   Sparkles,
   ChevronsUpDown,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "@/lib/tracepass/i18n";
 import { Brandmark } from "./Brandmark";
@@ -59,6 +59,10 @@ function useNav() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  // In Lovable's Vite preview, the SSR HTML may be interactive-looking
+  // before hydration. Disable menu until handlers actually exist.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const t = useTranslations();
   const nav = useNav();
@@ -164,7 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex min-w-0 items-center gap-2 lg:hidden">
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Mở menu điều hướng" className="shrink-0">
+                <Button variant="ghost" size="icon" aria-label="Mở menu điều hướng" className="shrink-0" disabled={!hydrated}>
                   <Menu className="size-5" />
                 </Button>
               </SheetTrigger>
