@@ -135,6 +135,24 @@ BEGIN
   SELECT * INTO d FROM public.tp_ai_drafts WHERE id=_draft FOR UPDATE;
   IF NOT FOUND OR d.status<>'proposed' OR NOT tp_private.is_qa(d.org_id) THEN
     RAISE EXCEPTION 'QA or administrator approval required'; END IF;
+  IF _decision='approved' AND d.created_by=auth.uid() THEN
+    RAISE EXCEPTION 'Independent QA reviewer required: author cannot approve own AI draft';
+  END IF;
+  -- A revoked Supplier document invalidates any AI draft citing that evidence.
+  -- PDF-page references are handled by finding the UUID inside the source ID.
+  IF _decision='approved' AND EXISTS (
+    SELECT 1
+    FROM public.tp_documents evidence
+    WHERE evidence.request_id=d.request_id
+      AND evidence.allow_sme_review=false
+      AND EXISTS (
+        SELECT 1 FROM unnest(d.source_ids) src
+        WHERE src LIKE ('DOC-'||evidence.id::text)
+           OR src LIKE ('PDF-'||evidence.id::text||'-P%')
+      )
+  ) THEN
+    RAISE EXCEPTION 'Supplier permission revoked: re-evaluate AI draft sources before QA approval';
+  END IF;
   UPDATE public.tp_ai_drafts SET status=_decision,reviewed_by=auth.uid(),reviewed_at=now()
     WHERE id=d.id;
   INSERT INTO public.tp_audit(org_id,actor_id,event_name,subject_id)
