@@ -365,6 +365,35 @@ function Landing() {
           </div>
         </section>
 
+        <section id="workspace" className="tp-home-wrap py-16 sm:py-20 lg:py-24" aria-labelledby="tp-workspace-heading">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
+            <div className="max-w-[680px]">
+              <p className="mb-3 text-xs font-bold uppercase tracking-[.18em] text-emerald">Cổng làm việc TRACEPASS</p>
+              <h2 id="tp-workspace-heading" className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">Một hệ thống. Đúng trải nghiệm cho từng tổ chức.</h2>
+              <p className="mt-4 max-w-[620px] text-[15px] leading-7 text-muted-foreground">Từ quản lý đơn hàng và DPP đến cung cấp tài liệu nguồn, mỗi bên được dẫn vào đúng khu vực và chỉ thấy dữ liệu được cấp quyền.</p>
+            </div>
+            <Link to="/hop-tac" className="inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline">Cổng cộng tác chung <ArrowRight size={17} aria-hidden /></Link>
+          </div>
+          <div className="grid gap-5 lg:grid-cols-2" data-tp-reveal>
+            <Link to="/tong-quan" className="group relative flex min-h-[285px] flex-col overflow-hidden rounded-[28px] bg-[#0b3856] p-7 text-white shadow-[0_18px_55px_-40px_rgba(11,56,86,.7)] transition duration-300 hover:-translate-y-1 sm:p-9">
+              <span className="absolute -right-20 -top-20 size-64 rounded-full bg-sky-300/10 blur-3xl" aria-hidden />
+              <span className="relative flex size-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10"><FileText size={23} aria-hidden /></span>
+              <span className="relative mt-7 text-[11px] font-bold uppercase tracking-[.18em] text-sky-200">Workspace doanh nghiệp SME</span>
+              <h3 className="relative mt-2 text-[23px] font-bold tracking-tight">Điều phối yêu cầu. Quản trị DPP.</h3>
+              <p className="relative mt-3 max-w-[480px] text-sm leading-7 text-sky-100/85">Tiếp nhận Buyer theo PO/LOT, phối hợp Supplier, xác nhận QA, quản lý phiên bản và quyền công bố.</p>
+              <span className="relative mt-auto inline-flex items-center gap-2 pt-6 text-sm font-bold">Vào không gian doanh nghiệp <ArrowUpRight size={18} className="transition group-hover:translate-x-1" aria-hidden /></span>
+            </Link>
+            <Link to="/cong-nha-cung-cap" className="group relative flex min-h-[285px] flex-col overflow-hidden rounded-[28px] border border-emerald/20 bg-[#eaf4ec] p-7 text-[#0b473a] shadow-[0_18px_55px_-40px_rgba(11,71,58,.35)] transition duration-300 hover:-translate-y-1 dark:bg-[#143d32] dark:text-white sm:p-9">
+              <span className="absolute -right-20 -top-20 size-64 rounded-full bg-emerald-400/15 blur-3xl" aria-hidden />
+              <span className="relative flex size-12 items-center justify-center rounded-2xl border border-emerald/20 bg-white/70 text-emerald-800 dark:bg-white/10 dark:text-white"><ShieldCheck size={23} aria-hidden /></span>
+              <span className="relative mt-7 text-[11px] font-bold uppercase tracking-[.18em] text-emerald-800 dark:text-emerald-200">Workspace nhà cung cấp</span>
+              <h3 className="relative mt-2 text-[23px] font-bold tracking-tight">Phản hồi chứng từ. Kiểm soát quyền chia sẻ.</h3>
+              <p className="relative mt-3 max-w-[480px] text-sm leading-7 text-emerald-950/70 dark:text-emerald-100/80">Nhận yêu cầu SME, đối chiếu đúng lô, tải báo cáo kiểm nghiệm và cấp quyền truy cập tài liệu.</p>
+              <span className="relative mt-auto inline-flex items-center gap-2 pt-6 text-sm font-bold">Vào không gian nhà cung cấp <ArrowUpRight size={18} className="transition group-hover:translate-x-1" aria-hidden /></span>
+            </Link>
+          </div>
+        </section>
+
         <section className="tp-home-end">
           <div className="tp-home-wrap tp-home-end-inner" data-tp-reveal>
             <div>
