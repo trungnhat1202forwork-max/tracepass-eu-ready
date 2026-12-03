@@ -54,7 +54,6 @@ function Module({ number, icon: Icon, title, description, items, to, cta, tone }
 }
 
 function SmeContent({ ws }: { ws: Workspace }) {
-  const [draft,setDraft] = useState("");
   const activeRequests = ws.requests.filter(r=>!r.exportedAt);
   const flow = workflowSnapshot(ws);
   const approved = ws.requests.filter(r=>Boolean(r.confirmedBy));
@@ -62,22 +61,6 @@ function SmeContent({ ws }: { ws: Workspace }) {
   const pendingEvidence = ws.evidence.filter(e=>!e.attachmentVerified);
   const req = activeRequests[0];
   const product = ws.products.find(p=>p.id===req?.productId);
-  function generateDraft(){
-    if(!req)return;
-    const fileSummary = req.checklist.map(item=>item.label+": "+item.status).join("; ");
-    const next = [
-      "Kính gửi "+req.buyer+",",
-      "Về yêu cầu truy xuất của Quý công ty theo PO "+req.po+", LOT "+req.lots.join(", ")+
-        ", sản phẩm "+(product?.name??"đang rà soát")+", "+ws.org+" xin cập nhật:",
-      "Hạn phản hồi hiện ghi nhận: "+(req.deadline.replace("T"," ")||"chưa có")+".",
-      "Tình trạng hồ sơ theo checklist: "+fileSummary+".",
-      "Bằng chứng còn cần đối chiếu: "+ws.evidence.filter(e=>!e.attachmentVerified).map(e=>e.reportId+" / "+e.lot).join(", ")+".",
-      "Tài liệu và kết quả kiểm nghiệm chỉ được xác nhận sau khi QA kiểm tra tệp gốc theo tiêu chí Buyer.",
-      "Trân trọng.",
-      "[BẢN NHÁP TẠO THEO QUY TẮC TRONG DEMO — CHƯA KẾT NỐI MÔ HÌNH AI TẠO SINH]"
-    ].join("\n\n");
-    setDraft(next);
-  }
   return <div className="mt-6">
     <DemoLabel/>
     <section className="mt-5 flex flex-wrap items-center justify-between gap-5 rounded-[24px] border border-primary/20 bg-gradient-to-r from-[#e8f5f1] to-[#f7fbff] p-5 sm:p-7">
@@ -104,11 +87,17 @@ function SmeContent({ ws }: { ws: Workspace }) {
         items={["DPP nguyên mẫu cho TS-COT-001","Chọn phạm vi công khai có phân quyền","Lưu bản nháp và phiên bản"]} to="/dpp" cta="Mở DPP mẫu" tone="green"/>
     </div>
     <div className="mt-8 grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
-      <section className="rounded-[24px] border border-violet-200 bg-[#faf8ff] p-6 sm:p-7">
-        <div className="flex items-start gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700"><Sparkles size={22}/></span><div><h2 className="text-xl font-bold">Trợ lý AI tạo sinh cho SME</h2><p className="mt-1 text-xs font-semibold text-violet-700">Bản minh họa soạn nháp theo quy tắc — chưa gọi AI thật</p></div></div>
-        <p className="mt-4 text-sm leading-7 text-muted-foreground">Dựa vào PO/LOT và checklist có sẵn, công cụ chuẩn bị bản nháp để nhân sự rà soát. Bản tích hợp AI thật sẽ cần nguồn dữ liệu có quyền, dẫn chứng và người duyệt.</p>
-        <button type="button" onClick={generateDraft} disabled={!req} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-violet-800 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-900 disabled:opacity-50"><Sparkles size={17}/> Tạo bản nháp phản hồi Buyer</button>
-        {draft&&<div className="mt-5 rounded-xl border border-violet-100 bg-white p-4"><div className="flex items-center justify-between gap-3"><h3 className="text-sm font-bold">Nháp phản hồi có căn cứ từ dữ liệu demo</h3><button className="text-xs font-bold text-violet-800 hover:underline" onClick={()=>{void navigator.clipboard.writeText(draft).then(()=>toast.success("Đã sao chép bản nháp")).catch(()=>toast.error("Không sao chép được"));}}>Sao chép</button></div><pre className="mt-3 whitespace-pre-wrap break-words font-sans text-sm leading-7 text-foreground">{draft}</pre><p className="mt-3 text-xs font-semibold text-amber-800">Không tự gửi email, không tự xác nhận tuân thủ EU.</p></div>}
+      <section className="rounded-[24px] border border-violet-200 bg-gradient-to-br from-[#faf8ff] to-[#f4f9ff] p-6 sm:p-7">
+        <div className="flex items-start gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700"><Sparkles size={22}/></span>
+          <div><h2 className="text-xl font-bold">Trợ lý AI TRACEPASS · Hỏi–đáp doanh nghiệp</h2>
+            <p className="mt-1 text-xs font-semibold text-violet-700">Chat trực tiếp về PO/LOT, yêu cầu Buyer, ISO/QA và DPP</p></div>
+        </div>
+        <p className="mt-4 text-sm leading-7 text-muted-foreground">Nhập câu hỏi tự do, nhận hướng dẫn theo tình trạng hồ sơ DEMO hiện tại. Kết quả từ mô hình AI thật khi cổng AI được kích hoạt, không phải bản nháp dựng sẵn.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {["Hồ sơ thiếu gì?","ISO theo ngưỡng Buyer","DPP được chia sẻ thế nào?"].map(item=><span key={item} className="rounded-full border border-violet-100 bg-white px-3 py-1.5 text-xs font-semibold text-violet-800">{item}</span>)}
+        </div>
+        <Link to="/tro-ly-ai" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-800 px-5 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:bg-violet-900"><Sparkles size={17}/> Mở trợ lý AI để đặt câu hỏi <ArrowRight size={17}/></Link>
+        <p className="mt-3 text-xs text-muted-foreground">AI có thể trả lời khi Lovable AI Gateway có khóa máy chủ và credits. Không gửi tệp chứng từ thật từ bản demo.</p>
       </section>
       <section className="rounded-[24px] border border-border bg-card p-6 sm:p-7"><h2 className="text-xl font-bold">Yêu cầu cần xử lý</h2>
         {activeRequests.length? <div className="mt-5 space-y-3">{activeRequests.map(r=><Link key={r.id} to="/yeu-cau" className="block rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/30"><p className="text-sm font-bold">{r.buyer}</p><p className="mt-1 text-xs text-muted-foreground">{r.po} · {r.lots.join(", ")}</p><div className="mt-3 flex justify-between text-xs"><span>{r.checklist.filter(x=>x.status==="Đã nhận"||x.status==="Đã kiểm tra").length}/{r.checklist.length} mục đã tiếp nhận</span><span className="font-bold text-primary">Xem →</span></div></Link>)}</div>
