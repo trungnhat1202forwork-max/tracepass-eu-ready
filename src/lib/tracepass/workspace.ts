@@ -46,6 +46,9 @@ export type ChecklistItem = {
   supplierTask: string;
   status: "Chưa có" | "Đã nhận" | "Đã kiểm tra";
   evidenceId?: string;
+  /** Tên tệp checklist đã lưu tại IndexedDB, riêng trên trình duyệt hiện tại. */
+  documentName?: string;
+  documentSaved?: boolean;
 };
 
 export type HistoryEntry = { at: string; actor: string; action: string };
@@ -161,6 +164,36 @@ export function checkPoLot(r: Pick<TraceRequest, "id" | "po" | "lots">, all: Tra
       });
   }
   return issues;
+}
+
+/**
+ * Bước cuối trước khi QA xác nhận yêu cầu truy xuất.
+ * Đánh dấu select "Đã kiểm tra" không thay thế sự tồn tại của tệp và báo cáo QA.
+ */
+export function requestConfirmationIssues(r: TraceRequest, ws: Workspace): string[] {
+  const errors = checkPoLot(r, ws.requests).filter((i) => i.level === "lỗi").map((i) => i.message);
+  if (r.checklist.length === 0) errors.push("Chưa có hạng mục checklist nào.");
+  if (!r.deadline.trim() || Number.isNaN(new Date(r.deadline).getTime())) errors.push("Hạn phản hồi không hợp lệ.");
+  for (const item of r.checklist) {
+    if (item.status !== "Đã kiểm tra") {
+      errors.push(item.label + ": chưa được đánh dấu đã kiểm tra.");
+      continue;
+    }
+    if (/ISO\s*105\s*[-–]\s*C06/i.test(item.label)) {
+      const evidence = ws.evidence.find((e) => e.id === item.evidenceId);
+      if (!evidence) {
+        errors.push(item.label + ": chưa liên kết báo cáo ISO của LOT.");
+        continue;
+      }
+      const reuse = reuseLevelForRequest(evidence, r, ws.org);
+      if (!reuse.allowed) errors.push(item.label + ": " + reuse.reasons.join(" "));
+      if (evidenceStatus(evidence) !== "Đã đối chiếu với tiêu chí của buyer")
+        errors.push(item.label + ": chưa đạt đối chiếu buyer và xác nhận QA.");
+    } else if (!item.documentSaved || !item.documentName?.trim()) {
+      errors.push(item.label + ": chưa tải tệp chứng từ nguồn để QA kiểm tra.");
+    }
+  }
+  return errors;
 }
 
 export type ReuseResult = { allowed: boolean; level: 1 | 2 | 3; reasons: string[] };
