@@ -375,6 +375,30 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
         </div>
       </section>
 
+      {active && <section className={"tp-workspace-banner tp-workspace-banner-" + active.kind} aria-label="Bảng điều khiển theo vai trò tổ chức">
+        <div className="tp-workspace-banner-heading">
+          <div>
+            <p className="tp-workspace-banner-eyebrow">{active.kind === "sme" ? "WORKSPACE / DOANH NGHIỆP" :
+              active.kind === "supplier" ? "WORKSPACE / NHÀ CUNG CẤP" : "WORKSPACE / BUYER"}</p>
+            <h2>{active.name}</h2>
+            <p>{active.kind === "sme"
+              ? "Điều phối yêu cầu Buyer, xác nhận báo cáo từ Supplier và quản lý phiên bản DPP."
+              : active.kind === "supplier"
+                ? "Chỉ xử lý yêu cầu được giao; gửi báo cáo kiểm nghiệm và cho phép tái sử dụng theo đúng phạm vi."
+                : "Gửi yêu cầu truy xuất theo PO/LOT và theo dõi phản hồi từ doanh nghiệp."}</p>
+          </div>
+          <span className="tp-workspace-role">{kindText[active.kind]} · {member?.role ?? "thành viên"}</span>
+        </div>
+        <div className="tp-workspace-steps">
+          {(active.kind === "sme"
+            ? ["Nhận Buyer & PO/LOT", "Chỉ định Supplier", "QA và quản lý DPP"]
+            : active.kind === "supplier"
+              ? ["Xem yêu cầu được giao", "Đối chiếu LOT & hồ sơ", "Nộp bằng chứng có quyền"]
+              : ["Tạo yêu cầu truy xuất", "Theo dõi hạn phản hồi", "Xem DPP được chia sẻ"]
+          ).map((step, index) => <span key={step}><strong>0{index + 1}</strong>{step}</span>)}
+        </div>
+      </section>}
+
       {!active && !loading && !failure && <div className="mb-5 rounded-2xl border border-emerald/30 bg-emerald/5 p-5">
         <h3 className="font-semibold">Chưa có không gian làm việc được cấp quyền</h3>
         <p className="mt-2 text-sm text-muted-foreground">
