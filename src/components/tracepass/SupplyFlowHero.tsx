@@ -21,6 +21,7 @@ const nodes = [
     name: "Buyer · PO / LOT",
     description: "Hạn phản hồi và tiêu chí hồ sơ",
     foot: "Tiếp nhận yêu cầu",
+    href: "#quy-trinh",
   },
   {
     id: "supplier",
@@ -29,6 +30,7 @@ const nodes = [
     name: "Supplier · chứng từ",
     description: "Tài liệu nguồn đúng lô và phiên bản",
     foot: "Tập hợp bằng chứng",
+    href: "#giai-phap",
   },
   {
     id: "qa",
@@ -37,6 +39,7 @@ const nodes = [
     name: "QA · ISO 105-C06",
     description: "Kiểm tra kết quả theo ngưỡng buyer",
     foot: "Xác nhận thủ công",
+    href: "#iso",
   },
   {
     id: "dpp",
@@ -45,6 +48,7 @@ const nodes = [
     name: "DPP · QR",
     description: "Phiên bản và phạm vi công bố",
     foot: "Chia sẻ có quyền",
+    href: "/hop-tac",
   },
 ] as const;
 
@@ -101,14 +105,14 @@ export function SupplyFlowHero() {
         <FileCheck2 size={14} aria-hidden="true" />
         Quy trình nghiệp vụ minh họa · Không phải dữ liệu đồng bộ trực tiếp
       </p>
-    </div>
+    </a>
   );
 }
 
 function FlowNode({ node, index }: { node: typeof nodes[number]; index: number }) {
   const Icon = node.icon;
   return (
-    <div className={"tp-home-network-card tp-home-network-card-" + index}>
+    <a href={node.href} className={"tp-home-network-card tp-home-network-card-" + index}>
       <div className="tp-home-network-card-top">
         <span className="tp-home-network-icon"><Icon size={20} strokeWidth={1.8} aria-hidden="true" /></span>
         <span className="tp-home-network-card-point" aria-hidden="true" />
