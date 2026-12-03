@@ -35,6 +35,8 @@ test("Tenant SQL migration enables RLS and never grants client update to AI sett
   expect(sql).toContain("tp_private.is_qa(d.org_id)");
   expect(sql).toContain("d.created_by=auth.uid()");
   expect(sql).toContain("Supplier permission revoked");
+  expect(sql).toContain("cardinality(d.source_ids)=0");
+  expect(sql).toContain("cardinality(source_ids) <= 25");
   expect(sql).toContain("status='proposed'");
 });
 
