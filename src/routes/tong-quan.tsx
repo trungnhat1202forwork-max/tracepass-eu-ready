@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { ArrowRight, Plus } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/tracepass/AppShell";
 import { WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
@@ -6,6 +6,7 @@ import { AlertStatusBadge, ReadinessBadge } from "@/components/tracepass/StatusB
 import { Button } from "@/components/ui/button";
 import { alerts, dashboardStats, documentStats, products } from "@/lib/tracepass/data";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/tracepass/auth";
 
 export const Route = createFileRoute("/tong-quan")({
   head: () => ({
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/tong-quan")({
       },
     ],
   }),
-  component: Dashboard,
+  component: DashboardGate,
 });
 
 const statCards = [
@@ -38,6 +39,13 @@ const toneClass = {
   danger: "text-destructive",
   info: "text-info",
 } as const;
+
+function DashboardGate() {
+  const { user, loading } = useAuth();
+  if (loading) return <div role="status" className="p-10 text-sm text-muted-foreground">Đang kiểm tra tài khoản TRACEPASS…</div>;
+  if (user) return <Navigate to="/workspace/doanh-nghiep" replace />;
+  return <Dashboard />;
+}
 
 function Dashboard() {
   return (
