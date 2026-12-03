@@ -37,7 +37,7 @@ function findGrade(text: string, keywords: RegExp, criteria: boolean): number | 
   const marker = criteria
     ? fragment.match(/(?:>=|≥)\s*([1-5](?:[.,]5|\s*[-–]\s*[1-5])?)/)
     : fragment.match(/[:=]\s*([1-5](?:[.,]5|\s*[-–]\s*[1-5])?)/);
-  return marker ? parseIsoGrade(marker[1]) : null;
+  return marker?.[1] ? parseIsoGrade(marker[1]) : null;
 }
 
 export function assessIso105C06(result: string, buyerCriteria: string): IsoAssessment {
