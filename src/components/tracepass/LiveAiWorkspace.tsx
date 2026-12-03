@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { cloudEvidenceHref,parsePdfEvidenceRef } from "@/lib/tracepass/cloud-ai-evidence";
 import {
   ArrowLeft, ArrowRight, Bot, CheckCircle2, CircleAlert, Clock3,
-  FileCheck2, FileSearch, LockKeyhole, MessageCircle, Send, ShieldCheck
+  FileCheck2, FileSearch, LockKeyhole, MessageCircle, Send, ShieldCheck, X, ExternalLink
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/tracepass/auth";
@@ -34,6 +35,21 @@ type Answer = { question:string;content:string;citations:Source[];warnings:strin
 
 export function LiveAiWorkspace({orgId,requestId}:{orgId:string;requestId:string}){
   const {session,user,loading:authLoading}=useAuth();
+  // Dispose all old tenant/request/user React state on identity transition.
+  if(authLoading)return <div className="surface-card p-8">Đang kiểm tra tài khoản Cloud…</div>;
+  if(!session||!user)return <div className="mx-auto max-w-3xl rounded-3xl border bg-card p-8">
+    <LockKeyhole className="text-primary" size={27}/>
+    <h1 className="mt-4 text-2xl font-bold">Trợ lý AI dành cho doanh nghiệp</h1>
+    <p className="mt-3 text-sm text-muted-foreground">Đăng nhập TRACEPASS Cloud để truy cập dữ liệu được cấp quyền; bản demo không dùng để đọc hồ sơ thật.</p>
+    <Link to="/dang-nhap" className="mt-5 inline-flex rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground">Đăng nhập Cloud</Link>
+  </div>;
+  return <AuthorizedAiWorkspace key={user.id+":"+orgId+":"+requestId}
+    orgId={orgId} requestId={requestId} userId={user.id} token={session.access_token}/>;
+}
+
+function AuthorizedAiWorkspace({orgId,requestId,userId,token}:{
+  orgId:string;requestId:string;userId:string;token:string;
+}){
   const [context,setContext]=useState<Context|null>(null);
   const [loadError,setLoadError]=useState("");
   const [loading,setLoading]=useState(true);
@@ -44,8 +60,11 @@ export function LiveAiWorkspace({orgId,requestId}:{orgId:string;requestId:string
   const [readPdf,setReadPdf]=useState(false);
   const [drafts,setDrafts]=useState<Draft[]>([]);
   const [decisionBusy,setDecisionBusy]=useState(false);
-  const [docConsent,setDocConsent]=useState(false);
-  const token=session?.access_token??"";
+  const [preview,setPreview]=useState<{url:string;source:Source;page:number}|null>(null);
+  const [previewLoading,setPreviewLoading]=useState(false);
+  const previewUrl=useRef<string|null>(null);
+  const [draftKind,setDraftKind]=useState("buyer_response");
+  useEffect(()=>()=>{if(previewUrl.current)URL.revokeObjectURL(previewUrl.current)},[]);
   const cloudReturn="/hop-tac?org="+encodeURIComponent(orgId)+"&request="+encodeURIComponent(requestId);
   function returnToCloud(event:React.MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
@@ -64,7 +83,7 @@ export function LiveAiWorkspace({orgId,requestId}:{orgId:string;requestId:string
       const body=await r.json() as Context&{error?:string};
       if(!r.ok)throw new Error(body.error??"Không đọc được ngữ cảnh có quyền.");
       setContext(body);
-      setDocConsent(Boolean(body.settings?.allow_document_text));
+
       const draftsResponse=await supabase.from("tp_ai_drafts").select(
         "id,content,status,draft_kind,source_ids,created_at,reviewed_at"
       ).eq("org_id",orgId).eq("request_id",requestId)
@@ -74,6 +93,9 @@ export function LiveAiWorkspace({orgId,requestId}:{orgId:string;requestId:string
       }
       setDrafts((draftsResponse.data??[]) as Draft[]);
     }catch(e){
+      setContext(null);
+      setAnswers([]);
+      setDrafts([]);
       setLoadError(e instanceof Error?e.message:"Chưa tải được TRACEPASS Cloud.");
     }finally{setLoading(false);}
   },[orgId,requestId,token]);
@@ -128,11 +150,11 @@ export function LiveAiWorkspace({orgId,requestId}:{orgId:string;requestId:string
   }
 
   async function saveDraft(answer:Answer,kind:string){
-    if(!user||working)return;
+    if(!userId||working)return;
     setWorking(true);
     try{
       const {error}=await supabase.from("tp_ai_drafts").insert({
-        org_id:orgId,request_id:requestId,created_by:user.id,
+        org_id:orgId,request_id:requestId,created_by:userId,
         content:answer.content,source_ids:answer.citations.map(s=>s.id),
         draft_kind:kind,status:"proposed",
       });
@@ -155,14 +177,6 @@ export function LiveAiWorkspace({orgId,requestId}:{orgId:string;requestId:string
     }catch(e){toast.error(e instanceof Error?e.message:"Không duyệt được bản nháp.");}
     finally{setDecisionBusy(false);}
   }
-
-  if(authLoading)return <div className="surface-card p-8">Đang kiểm tra tài khoản Cloud…</div>;
-  if(!session||!user)return <div className="mx-auto max-w-3xl rounded-3xl border bg-card p-8">
-    <LockKeyhole className="text-primary" size={27}/>
-    <h1 className="mt-4 text-2xl font-bold">Trợ lý AI dành cho doanh nghiệp</h1>
-    <p className="mt-3 text-sm text-muted-foreground">Đăng nhập vào TRACEPASS Cloud để truy cập dữ liệu được cấp quyền. Không sử dụng chế độ demo để đọc hồ sơ thật.</p>
-    <Link to="/dang-nhap" className="mt-5 inline-flex rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground">Đăng nhập Cloud</Link>
-  </div>;
 
   return <div className="mx-auto max-w-[1340px] space-y-5">
     <header className="rounded-3xl bg-[#0b4154] px-6 py-7 text-white sm:px-9">
