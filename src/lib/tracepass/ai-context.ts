@@ -110,7 +110,7 @@ export function buildAiContextPack(ws: Workspace, focus: AiFocus, referenceId = 
   }
 
   if (iso) {
-    const assessment = assessIso105C06(iso.result, iso.buyerCriteria);
+    const assessment = /^ISO\s*105\s*[-–]\s*C06/i.test(iso.standard) ? assessIso105C06(iso.result, iso.buyerCriteria) : null;
     const reuse = request ? reuseLevelForRequest(iso, request, ws.org) : null;
     refs.push({
       id: "ISO-" + iso.id,
@@ -122,7 +122,7 @@ export function buildAiContextPack(ws: Workspace, focus: AiFocus, referenceId = 
         "; đã QA kiểm tra tệp: " + (iso.attachmentVerified ? "Có (demo)" : "Chưa") +
         "; kết quả tự khai: " + (iso.result || "Thiếu") +
         "; ngưỡng Buyer: " + (iso.buyerCriteria || "Thiếu") +
-        "; đối chiếu dữ liệu: " + assessment.status +
+        "; đối chiếu dữ liệu: " + (assessment?.status ?? "Chưa hỗ trợ tự đánh giá cho tiêu chuẩn này; cần QA đối chiếu") +
         "; chủ dữ liệu cấp quyền: " + (iso.ownerGrant ? "Có" : "Chưa") +
         (reuse ? "; tái sử dụng: " + (reuse.allowed ? "Được phép trong dữ liệu demo" : reuse.reasons.join(", ")) : "") +
         ". Không đọc nội dung tệp gốc.",
