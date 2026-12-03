@@ -78,6 +78,7 @@ jobs:
           done
           BASE_URL=http://127.0.0.1:3789 bun tests/browser-smoke.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/home-layout.mjs
+          BASE_URL=http://127.0.0.1:3789 bun tests/saas-surfaces.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/tracepass-full-flow.mjs
 
       - name: Test preview-like Vite development runtime
@@ -92,6 +93,7 @@ jobs:
           done
           BASE_URL=http://127.0.0.1:3790 bun tests/browser-smoke.mjs || { cat /tmp/tracepass-dev.log; exit 1; }
           BASE_URL=http://127.0.0.1:3790 bun tests/home-layout.mjs || { cat /tmp/tracepass-dev.log; exit 1; }
+          BASE_URL=http://127.0.0.1:3790 bun tests/saas-surfaces.mjs || { cat /tmp/tracepass-dev.log; exit 1; }
           BASE_URL=http://127.0.0.1:3790 bun tests/tracepass-full-flow.mjs || { cat /tmp/tracepass-dev.log; exit 1; }
 
       - name: Save screenshots of revised homepage
