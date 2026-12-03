@@ -7,6 +7,28 @@ const browserErrors = [];
 page.on("pageerror", (e) => browserErrors.push(e.message));
 
 try {
+  const home = await page.goto(base + "/", { waitUntil: "domcontentloaded", timeout: 40000 });
+  if (!home || home.status() !== 200) throw new Error("Preview Homepage HTTP " + home?.status());
+  await page.getByRole("heading", { level: 1, name: /Từ yêu cầu của buyer/ }).waitFor({ timeout: 20000 });
+  const links = page.locator(".tp-home-network-card");
+  if (await links.count() !== 4) throw new Error("Lovable Preview is missing the four-card TRACEPASS motion hero");
+  const styles = await page.evaluate(() => {
+    const flow = document.querySelector(".tp-home-network-path-motion");
+    const pulse = document.querySelector(".tp-home-network-signal");
+    const hub = document.querySelector(".tp-home-network-center");
+    return {
+      dash: flow ? getComputedStyle(flow).animationName : "none",
+      pulse: pulse ? getComputedStyle(pulse).animationName : "none",
+      hub: Boolean(hub),
+    };
+  });
+  if (!styles.hub || !styles.dash.includes("tp-home-network-dash")
+    || !styles.pulse.includes("tp-home-network-signal")) {
+    throw new Error("Lovable Preview has not loaded the connected TRACEPASS motion hero: "
+      + JSON.stringify(styles));
+  }
+  console.log("PASS: real Lovable Preview shows four connected animated TRACEPASS cards");
+
   const res = await page.goto(base + "/hop-tac", { waitUntil: "domcontentloaded", timeout: 40000 });
   if (!res || res.status() !== 200) throw new Error("Preview HTTP " + res?.status());
   await page.getByRole("heading", { name: "Cổng cộng tác trực tuyến" }).waitFor({ timeout: 20000 });
