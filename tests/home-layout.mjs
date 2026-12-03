@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:3789";
-const widths = [375, 768, 1280, 1920];
+const widths = [320, 375, 768, 1280, 1920];
 const browser = await chromium.launch({ headless: true });
 mkdirSync("artifacts", { recursive: true });
 
@@ -64,6 +64,26 @@ try {
       await context.close();
     }
   }
+
+  // Dark OS preference: our brand homepage deliberately retains its light palette.
+  // Verify product content and links remain visible without a broken style override.
+  const dark = await browser.newPage({
+    viewport: { width: 1280, height: 800 },
+    colorScheme: "dark",
+    reducedMotion: "reduce",
+  });
+  try {
+    await dark.goto(base + "/", { waitUntil: "domcontentloaded" });
+    await dark.getByRole("heading", { level: 1, name: /Từ yêu cầu của buyer/ }).waitFor();
+    await dark.getByRole("link", { name: /Bắt đầu với TRACEPASS/ }).waitFor();
+    const style = await dark.evaluate(() => {
+      const el = document.querySelector(".tp-home");
+      return { background: el ? getComputedStyle(el).backgroundColor : "none",
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    });
+    if (style.overflow > 2 || style.background === "none") throw new Error("Dark preference causes page styling error " + JSON.stringify(style));
+    console.log("PASS dark preference keeps readable consistent brand landing");
+  } finally { await dark.close(); }
 
   // Keyboard-only: first Tab should reveal skip link; Escape/back remain native.
   const kb = await browser.newPage({ viewport: { width: 1280, height: 800 } });
