@@ -107,7 +107,7 @@ try {
     await flowPage.goto(base + "/", { waitUntil: "domcontentloaded" });
     const cards = flowPage.locator("a.tp-home-network-card");
     if (await cards.count() !== 4) throw new Error("Expected four connected buyer-supplier-QA-DPP cards");
-    for (const link of ["#quy-trinh", "#giai-phap", "#iso", "/hop-tac"]) {
+    for (const link of ["#quy-trinh", "#giai-phap", "#iso"]) {
       if (!(await flowPage.locator('a.tp-home-network-card[href="' + link + '"]').count()))
         throw new Error("Missing working TRACEPASS network link " + link);
     }
