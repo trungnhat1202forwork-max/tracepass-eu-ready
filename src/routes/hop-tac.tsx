@@ -199,6 +199,8 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
       setReviews(rows<Review>(q)); setPublications(rows<Publication>(p));
       setFailure("");
     } catch (error) {
+      setOrgs([]);setMembers([]);setInquiries([]);setRequests([]);
+      setDocs([]);setReviews([]);setPublications([]);
       setFailure(errMessage(error));
     } finally { setLoading(false); }
   }, []);
@@ -218,6 +220,15 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
   const relevantDocs = docs.filter((d) => d.request_id === selectedRequest?.id);
   const relevantReviews = reviews.filter((r) => r.request_id === selectedRequest?.id);
   const relevantPublications = publications.filter((p) => p.request_id === selectedRequest?.id && !p.revoked_at);
+  useEffect(()=>{
+    if(!selectedRequest?.id || typeof window==="undefined")return;
+    const hash=window.location.hash.slice(1);
+    if(!/^tracepass-(?:doc-[a-f0-9-]{36}|qa|dpp|request|evidence)$/.test(hash))return;
+    requestAnimationFrame(()=>{
+      document.getElementById(hash)?.scrollIntoView({block:"center",behavior:"smooth"});
+    });
+  },[selectedRequest?.id,relevantDocs.length,relevantReviews.length,relevantPublications.length,loading]);
+
   const publicUrl = (token: string) => typeof window === "undefined" ? "" :
     new URL("/dpp/ho-so/" + token, window.location.origin).href;
 
@@ -400,25 +411,15 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
           Không tải được Supabase: {failure}
         </p> : null}
         <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <NativeSelect label="Tổ chức đang làm việc" value={active?.id ?? ""} onChange={(v) => { setOrgId(v); setSelectedReqId(""); setLatestToken(""); }}
+          <NativeSelect label="Tổ chức đang làm việc" value={active?.id ?? ""} onChange={(v) => { setOrgId(v); setSelectedReqId(""); setLatestToken("");
+              setQaConfirmed(false);setFile(null);setGrant(false);setPartnerOrgId("");
+              setBuyerOrgId("");setSupplierOrgId(""); }}
             options={permittedOrgs.map((o) => ({ value: o.id, label: o.name + " — " + kindText[o.kind] }))} />
           <p className="self-end text-[13px] text-muted-foreground">
             {active ? "Quyền thật: " + member?.role : "Chưa gia nhập tổ chức"}
           </p>
         </div>
       </section>
-
-      {active?.kind==="sme" && selectedRequest && <section className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-violet-200 bg-violet-50/70 p-5">
-        <div className="max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-[.14em] text-violet-700">Trợ lý AI dành cho doanh nghiệp thật</p>
-          <h3 className="mt-1 text-lg font-bold">Hỏi AI về {selectedRequest.po} · {selectedRequest.lot}</h3>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">Chỉ đọc hồ sơ có quyền từ Cloud; cần doanh nghiệp cho phép trước khi gửi dữ liệu cho mô hình. Kết quả AI phải được QA duyệt.</p>
-        </div>
-        <a href={"/tro-ly-ai?mode=live&org="+encodeURIComponent(active.id)+"&request="+encodeURIComponent(selectedRequest.id)}
-          className="inline-flex items-center gap-2 rounded-xl bg-violet-800 px-5 py-3 text-sm font-bold text-white hover:bg-violet-900">
-          Mở Trợ lý AI có dẫn nguồn
-        </a>
-      </section>}
 
       {active && <section className={"tp-workspace-banner tp-workspace-banner-" + active.kind} aria-label="Bảng điều khiển theo vai trò tổ chức">
         <div className="tp-workspace-banner-heading">
@@ -551,7 +552,8 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
           <div className="space-y-2">
             <h3 className="text-[15px] font-semibold">Yêu cầu được phép xem</h3>
             {visibleRequests.map((r) => (
-              <button type="button" key={r.id} onClick={() => { setSelectedReqId(r.id); setQaConfirmed(false); }}
+              <button type="button" key={r.id} onClick={() => { setSelectedReqId(r.id);setQaConfirmed(false);setFile(null);
+                setGrant(false);setLatestToken(""); }}
                 className={"block w-full rounded-lg border p-3 text-left text-[14px] " +
                   (selectedRequest?.id === r.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40")}>
                 <strong>{r.po} · {r.lot}</strong>
@@ -561,7 +563,7 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
             ))}
             {!visibleRequests.length ? <p className="text-[13px] text-muted-foreground">Chưa có yêu cầu. Tổ chức phải được mời/tham gia quy trình để nhìn thấy dữ liệu.</p> : null}
           </div>
-          {selectedRequest ? <div className="rounded-lg border border-border p-4">
+          {selectedRequest ? <div id="tracepass-request" className="scroll-mt-24 rounded-lg border border-border p-4">
             <h3 className="text-[17px] font-bold">{selectedRequest.product_name} · {selectedRequest.sku}</h3>
             <p className="mt-1 text-[13px] text-muted-foreground">
               PO {selectedRequest.po} · LOT {selectedRequest.lot} · Hạn theo Buyer: {new Date(selectedRequest.deadline).toLocaleString("vi-VN")}
@@ -570,8 +572,19 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
               ISO 105-C06: màu ≥ {selectedRequest.buyer_color_min}, dây màu ≥ {selectedRequest.buyer_staining_min}.
               Đây là ngưỡng Buyer; ISO chỉ xác định phương pháp thử, không tự chứng nhận sản phẩm đạt chuẩn EU.
             </p>
+            {active?.kind==="sme" && selectedRequest && <section className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-violet-200 bg-violet-50/70 p-5">
+        <div className="max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-[.14em] text-violet-700">Trợ lý AI dành cho doanh nghiệp thật</p>
+          <h3 className="mt-1 text-lg font-bold">Hỏi AI về {selectedRequest.po} · {selectedRequest.lot}</h3>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">Chỉ đọc hồ sơ có quyền từ Cloud; cần doanh nghiệp cho phép trước khi gửi dữ liệu cho mô hình. Kết quả AI phải được QA duyệt.</p>
+        </div>
+        <a href={"/tro-ly-ai?mode=live&org="+encodeURIComponent(active.id)+"&request="+encodeURIComponent(selectedRequest.id)}
+          className="inline-flex items-center gap-2 rounded-xl bg-violet-800 px-5 py-3 text-sm font-bold text-white hover:bg-violet-900">
+          Mở Trợ lý AI có dẫn nguồn
+        </a>
+      </section>}
             <div className="mt-3 space-y-2 text-[13px]">
-              {relevantDocs.map((d) => <div key={d.id} className="rounded-lg border border-border px-3 py-2">
+              {relevantDocs.map((d) => <div key={d.id} id={"tracepass-doc-"+d.id} className="scroll-mt-28 rounded-lg border border-border px-3 py-2 target:border-violet-500 target:bg-violet-50">
                 <p className="font-semibold">Báo cáo {d.report_id} · {d.standard ?? "ISO 105-C06:2010"}</p>
                 <p className="text-muted-foreground">Kết quả màu {d.color_grade} · dây màu {d.staining_grade}</p>
                 {active.kind !== "buyer" ? <p className="text-muted-foreground">Phòng thử: {d.lab} · {d.filename}</p> : null}
