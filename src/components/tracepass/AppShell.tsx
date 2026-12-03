@@ -51,6 +51,7 @@ function useNav() {
       {to:"/tong-quan",label:"Doanh nghiệp SME",icon:Building2},
       {to:"/cong-nha-cung-cap",label:"Nhà cung cấp Supplier",icon:Network},
       {to:"/cong-khach-hang",label:"Khách hàng Buyer",icon:Users},
+      {to:"/tro-ly-ai",label:"Trợ lý AI doanh nghiệp",icon:Sparkles},
       {to:"/yeu-cau",label:"01 · Yêu cầu truy xuất",icon:ClipboardList},
       {to:"/dpp",label:"02 · Hộ chiếu DPP",icon:QrCode},
       {to:"/ho-so",label:"Hồ sơ và đối chiếu ISO",icon:ShieldCheck},
@@ -65,6 +66,7 @@ function useNav() {
     if (pathname === "/tong-quan" || pathname.startsWith("/tong-quan/")) {
       return [
         { to: "/tong-quan", label: "Tổng quan doanh nghiệp", icon: Building2 },
+        { to: "/tro-ly-ai", label: "Trợ lý AI (demo)", icon: Sparkles },
         { to: "/hop-tac", label: "Điều phối truy xuất & DPP", icon: ClipboardList },
         { to: "/cong-nha-cung-cap", label: "Không gian nhà cung cấp", icon: Network },
       ] as const;
@@ -84,6 +86,7 @@ function useNav() {
   }
   const sme = [
     { to: "/tong-quan", label: t.nav.overview, icon: LayoutDashboard },
+    { to: "/tro-ly-ai", label: "Trợ lý AI (demo)", icon: Sparkles },
     { to: "/hop-tac", label: "Workspace trực tuyến", icon: Cloud },
     { to: "/yeu-cau", label: "Yêu cầu truy xuất", icon: ClipboardList },
     { to: "/san-pham", label: t.nav.products, icon: Package },
@@ -124,6 +127,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const demoPage = pathname === "/quy-trinh" ? "Quy trình 6 bước"
+    : pathname.startsWith("/tro-ly-ai") ? "Trợ lý AI doanh nghiệp"
     : pathname.startsWith("/tong-quan") ? "Doanh nghiệp SME"
     : pathname.startsWith("/cong-nha-cung-cap") ? "Nhà cung cấp Supplier"
     : pathname.startsWith("/cong-khach-hang") ? "Khách hàng Buyer"
