@@ -1769,3 +1769,8 @@
   .tp-auth-aside::after { animation: none; }
   .tp-auth-card { transition: none; }
 }
+
+/* Home demo CTA remains in the hero. Avoid duplicate header action overflow on narrow phones. */
+@media (max-width: 560px) {
+  .tp-home-demo-nav { display: none; }
+}

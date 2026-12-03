@@ -11,6 +11,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { Brandmark } from "@/components/tracepass/Brandmark";
+import { DemoEntryLink } from "@/lib/tracepass/demo-mode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -217,6 +218,13 @@ function Login() {
               </form>
             </TabsContent>
           </Tabs>
+          <div className="mt-7 border-t border-border pt-6">
+            <p className="text-center text-sm font-semibold">Muốn trải nghiệm trước khi đăng ký?</p>
+            <p className="mt-1 text-center text-xs leading-6 text-muted-foreground">Mở trực tiếp workspace SME với PO/LOT, Supplier và DPP mẫu. Không cần tài khoản và không ghi vào dữ liệu doanh nghiệp thật.</p>
+            <DemoEntryLink className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-5 py-3 text-sm font-bold text-emerald-900 transition hover:bg-emerald-100">
+              Trải nghiệm SaaS với dữ liệu demo <CheckCircle2 size={16}/>
+            </DemoEntryLink>
+          </div>
         </div>
       </section>
     </div>

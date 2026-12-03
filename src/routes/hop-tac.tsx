@@ -8,14 +8,21 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/tracepass/auth";
 import { checkTracepassCloud, supabase } from "@/integrations/supabase/client";
 import { RealQr } from "@/components/tracepass/RealQr";
+import { useDemoMode } from "@/lib/tracepass/demo-mode";
+import { DemoCollabPortal } from "@/components/tracepass/DemoSaasWorkspaces";
 
 export const Route = createFileRoute("/hop-tac")({
   head: () => ({ meta: [
     { title: "Workspace cộng tác trực tuyến | TRACEPASS" },
     { name: "description", content: "B2B traceability on Supabase Auth, RLS and private Storage." },
   ] }),
-  component: Portal,
+  component: PortalEntry,
 });
+
+function PortalEntry() {
+  const isDemo = useDemoMode();
+  return isDemo ? <DemoCollabPortal /> : <Portal />;
+}
 
 type OrgKind = "sme" | "supplier" | "buyer";
 type Org = { id: string; name: string; kind: OrgKind; owner_id: string; discoverable: boolean };
@@ -75,6 +82,14 @@ const emptyForm = {
   deadline: "", color: "4", staining: "4",
 };
 export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
+  // Deep links select a requested *workspace type*, never a security role.
+  // OnlineConsole still reads membership via tp_members and server-side RLS.
+  const [workspaceIntent, setWorkspaceIntent] = useState<OrgKind | undefined>(preferredKind);
+  useEffect(() => {
+    const kind = new URLSearchParams(window.location.search).get("workspace");
+    if (kind === "sme" || kind === "supplier" || kind === "buyer") setWorkspaceIntent(kind);
+  }, []);
+  const effectiveKind = preferredKind ?? workspaceIntent;
   const { user, loading: authLoading } = useAuth();
   const [cloud, setCloud] = useState<{ ok: boolean; message: string } | null>(null);
   useEffect(() => {
@@ -86,32 +101,33 @@ export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
   return (
     <AppShell>
       <PageHeader
-        title={preferredKind === "sme" ? "Không gian doanh nghiệp" :
-          preferredKind === "supplier" ? "Không gian nhà cung cấp" :
+        title={effectiveKind === "sme" ? "Không gian doanh nghiệp" :
+          effectiveKind === "supplier" ? "Không gian nhà cung cấp" :
           "Cổng cộng tác theo tổ chức"}
-        description={preferredKind === "sme"
+        description={effectiveKind === "sme"
           ? "Tiếp nhận yêu cầu Buyer, giao nhiệm vụ cho Supplier, kiểm tra chứng từ ISO và quản lý DPP theo quyền doanh nghiệp."
-          : preferredKind === "supplier"
+          : effectiveKind === "supplier"
           ? "Tiếp nhận yêu cầu được SME giao, nộp báo cáo đúng PO/LOT và kiểm soát bằng chứng trước khi chia sẻ."
           : "Chọn tổ chức mà bạn thực sự là thành viên để làm việc theo vai trò được Supabase cấp quyền."} />
-      {!cloud || authLoading ? <p role="status" className="surface-card p-6">Đang kiểm tra kết nối Supabase và đăng nhập…</p>
+      {authLoading ? <p role="status" className="surface-card p-6">Đang xác minh phiên đăng nhập…</p>
+        : !user ? <div className="surface-card max-w-3xl p-6">
+            <h2 className="text-xl font-semibold">Đăng nhập để bắt đầu cộng tác</h2>
+            <p className="mt-2 text-[14px] leading-7 text-muted-foreground">
+              Để truy cập workspace, bạn cần đăng nhập và xác nhận email. Tổ chức SME, Supplier và Buyer
+              có quyền truy cập khác nhau, do Supabase kiểm tra trên máy chủ.
+            </p>
+            <p className="mt-2 text-[13px] text-muted-foreground">Bạn có thể đăng ký tài khoản hoặc tham gia tổ chức bằng mã mời sau khi đăng nhập.</p>
+            <Button asChild className="mt-5"><Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link></Button>
+          </div>
+        : !cloud ? <p role="status" className="surface-card p-6">Đang kiểm tra kết nối TRACEPASS Cloud…</p>
         : !cloud.ok ? <div role="alert" className="surface-card max-w-3xl border-l-4 border-l-destructive p-6">
             <h2 className="text-lg font-bold">Chưa kết nối frontend đúng TRACEPASS Cloud</h2>
             <p className="mt-2 text-[14px] text-muted-foreground">{cloud.message}</p>
             <p className="mt-2 text-[13px] text-muted-foreground">
-              Chúng tôi đã bật database nhưng Lovable phải cung cấp đúng public URL và publishable key.
-              Hệ thống sẽ không dùng project Supabase cũ làm đường dẫn dự phòng.
+              Hãy kiểm tra Lovable Cloud được kết nối đúng dự án. TRACEPASS sẽ không dùng project cũ để thay thế.
             </p>
           </div>
-        : !user ? <div className="surface-card max-w-3xl p-6">
-            <h2 className="text-xl font-semibold">Đăng nhập để bắt đầu cộng tác</h2>
-            <p className="mt-2 text-[14px] text-muted-foreground">
-              Bạn có thể tạo tổ chức SME, Supplier hoặc Buyer sau khi xác nhận email.
-              Chỉ người được cấp quyền mới có thể xem yêu cầu, PDF và xác nhận QA.
-            </p>
-            <Button asChild className="mt-5"><Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link></Button>
-          </div>
-        : <OnlineConsole userId={user.id} email={user.email ?? ""} preferredKind={preferredKind} />}
+        : <OnlineConsole userId={user.id} email={user.email ?? ""} preferredKind={effectiveKind} />}
     </AppShell>
   );
 }

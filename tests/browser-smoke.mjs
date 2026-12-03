@@ -11,7 +11,7 @@ try {
   await page.getByRole("heading", { name: /Từ yêu cầu của buyer đến hộ chiếu số sản phẩm/ }).waitFor({ timeout: 15000 });
   if (await page.getByText("This page didn't load").count()) throw new Error("Trang chủ đang hiển thị ErrorComponent");
   console.log("PASS: homepage render, không hiển thị fallback This page didn't load");
-  await page.getByRole("link", { name: /Bắt đầu với TRACEPASS/ }).waitFor();
+  await page.getByRole("link", { name: /Trải nghiệm SaaS với dữ liệu mẫu|Bắt đầu với TRACEPASS/ }).first().waitFor();
   await page.getByRole("link", { name: /Vào workspace/ }).waitFor();
   if (await page.getByText("Thử demo SME").count()) throw new Error("Homepage vẫn còn CTA demo cũ");
   const productLogo = page.getByRole("link", { name: "TRACEPASS – Trang chủ" }).locator("img");
@@ -41,7 +41,8 @@ try {
   const legacySme = page.getByRole("heading", { name: "Tổng quan", exact: true });
   await liveSme.or(legacySme).first().waitFor({ timeout: 15000 });
   if (await liveSme.isVisible()) {
-    await page.getByText("Đăng nhập để bắt đầu cộng tác").or(page.getByRole("heading", { name: "Chưa kết nối frontend đúng TRACEPASS Cloud" })).first().waitFor({ timeout: 20000 });
+    await page.getByRole("heading", { name: "Đăng nhập để mở workspace" })
+      .or(page.getByRole("heading", { name: "Chưa kết nối TRACEPASS Cloud" })).first().waitFor({ timeout: 20000 });
     console.log("PASS: SME route uses organization-scoped Cloud console, not fake statistics");
     await page.goto(base + "/dpp", { waitUntil: "domcontentloaded" });
   } else {

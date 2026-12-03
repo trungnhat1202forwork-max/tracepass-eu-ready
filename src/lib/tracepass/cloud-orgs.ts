@@ -72,12 +72,18 @@ export function useCloudWorkspace(): CloudWorkspace {
   const [state, setState] = useState<CloudWorkspace>({ status: "checking" });
   useEffect(() => {
     if (loading) return;
+    // Unauthenticated visitors should see onboarding immediately. Never block
+    // the sign-in prompt behind an unavailable/slow Cloud health check.
+    if (!user) {
+      setState({ status: "signed-out" });
+      return;
+    }
     let live = true;
+    setState({ status: "checking" });
     void (async () => {
       const cloud = await checkTracepassCloud();
       if (!live) return;
       if (!cloud.ok) return setState({ status: "offline", message: cloud.message });
-      if (!user) return setState({ status: "signed-out" });
       try {
         const [m, o, i, r, d, q, p] = await Promise.all([
           supabase.from("tp_members").select("org_id,role").eq("user_id", user.id),

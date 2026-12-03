@@ -22,7 +22,7 @@ try {
       const response = await page.goto(base + "/", { waitUntil: "domcontentloaded" });
       if (!response || response.status() !== 200) throw new Error("home HTTP " + response?.status());
       await page.getByRole("heading", { level: 1, name: /Từ yêu cầu của buyer đến hộ chiếu số sản phẩm/ }).waitFor();
-      await page.getByRole("link", { name: /Bắt đầu với TRACEPASS/ }).waitFor();
+      await page.getByRole("link", { name: /Trải nghiệm SaaS với dữ liệu mẫu/ }).waitFor();
       await page.getByRole("link", { name: /Vào workspace/ }).waitFor();
       const supplyChain = page.getByRole("img", { name: "Mô phỏng mạng lưới dữ liệu chuỗi cung ứng" });
       if (await supplyChain.count() !== 1) throw new Error("The original five-stage SupplyNetwork must remain on the homepage");
@@ -42,7 +42,7 @@ try {
       const result = await page.evaluate(async () => {
         await document.fonts.ready;
         const h1 = document.querySelector("h1");
-        const cta = document.querySelector('a[href="/dang-nhap"].tp-home-action-primary');
+        const cta = document.querySelector('a[href="/tong-quan?demo=1"].tp-home-action-primary');
         const imgs = Array.from(document.querySelectorAll(".tp-home img"));
         return {
           screenWidth: window.innerWidth,
@@ -60,7 +60,7 @@ try {
         throw new Error("Horizontal overflow at " + width + ": " + JSON.stringify(result));
       if (result.failedImages.length) throw new Error("Images failed: " + result.failedImages.join(", "));
       if (result.oldDemoCta || result.badClaims) throw new Error("Homepage has leftover demo CTA or invented performance metrics");
-      if (result.actionHref !== "/dang-nhap") throw new Error("Primary CTA not linked to real Auth");
+      if (result.actionHref !== "/tong-quan?demo=1") throw new Error("Primary CTA does not open SaaS demo workspace");
       if (width === 1280 && (result.h1Bottom > height || result.ctaBottom > height))
         throw new Error("1280 x 900: hero heading/action below fold: " + JSON.stringify(result));
       if (errors.length) throw new Error("Page JS errors: " + errors.join(" | "));
@@ -87,7 +87,7 @@ try {
   try {
     await dark.goto(base + "/", { waitUntil: "domcontentloaded" });
     await dark.getByRole("heading", { level: 1, name: /Từ yêu cầu của buyer/ }).waitFor();
-    await dark.getByRole("link", { name: /Bắt đầu với TRACEPASS/ }).waitFor();
+    await dark.getByRole("link", { name: /Trải nghiệm SaaS với dữ liệu mẫu/ }).waitFor();
     const style = await dark.evaluate(() => {
       const el = document.querySelector(".tp-home");
       return { background: el ? getComputedStyle(el).backgroundColor : "none",
