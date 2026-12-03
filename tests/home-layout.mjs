@@ -85,6 +85,47 @@ try {
     console.log("PASS dark preference keeps readable consistent brand landing");
   } finally { await dark.close(); }
 
+  // GreenBeauty Compass motion reference translated to TRACEPASS product nouns:
+  // connected feature cards, moving SVG dashes, pulsing source points and hub.
+  const flowPage = await browser.newPage({
+    viewport: { width: 1280, height: 900 },
+    reducedMotion: "no-preference",
+  });
+  try {
+    await flowPage.goto(base + "/", { waitUntil: "domcontentloaded" });
+    const cards = flowPage.locator(".tp-home-network-card");
+    if (await cards.count() !== 4) throw new Error("Expected four connected buyer-supplier-QA-DPP cards");
+    for (const term of ["Buyer · PO / LOT", "Supplier · chứng từ", "QA · ISO 105-C06", "DPP · QR"])
+      await flowPage.getByText(term, { exact: true }).waitFor();
+    const animated = await flowPage.evaluate(() => {
+      const svg = document.querySelector(".tp-home-network-path-motion");
+      const pulse = document.querySelector(".tp-home-network-signal");
+      const card = document.querySelector(".tp-home-network-card");
+      return {
+        path: svg ? getComputedStyle(svg).animationName : "none",
+        signal: pulse ? getComputedStyle(pulse).animationName : "none",
+        card: card ? getComputedStyle(card).animationName : "none",
+        hub: document.querySelectorAll(".tp-home-network-center").length,
+      };
+    });
+    if (!animated.path.includes("tp-home-network-dash")
+      || !animated.signal.includes("tp-home-network-signal")
+      || !animated.card.includes("tp-home-network-float")
+      || animated.hub !== 1)
+      throw new Error("Connected reference-style motion missing: " + JSON.stringify(animated));
+
+    await flowPage.emulateMedia({ reducedMotion: "reduce" });
+    await flowPage.waitForFunction(() => {
+      const card = document.querySelector(".tp-home-network-card");
+      return card && getComputedStyle(card).animationName === "none";
+    });
+    const stopped = await flowPage.evaluate(() =>
+      [...document.querySelectorAll(".tp-home-network-path-motion, .tp-home-network-signal, .tp-home-network-card")]
+      .every((el) => getComputedStyle(el).animationName === "none"));
+    if (!stopped) throw new Error("Connected lines or nodes still animate in reduced-motion mode");
+    console.log("PASS: animated network cards, dashed connectors, pulsing points and reduced-motion");
+  } finally { await flowPage.close(); }
+
   // Default (non-reduced) motion: verify the soft floating product visuals
   // and scroll reveal work without suppressing content permanently.
   const motion = await browser.newPage({
