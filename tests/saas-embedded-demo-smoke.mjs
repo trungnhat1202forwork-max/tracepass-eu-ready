@@ -9,7 +9,7 @@ try {
   const response = await page.goto(base + "/", { waitUntil: "domcontentloaded" });
   if (!response || response.status() !== 200) throw new Error("Original SaaS homepage unavailable");
   await page.getByRole("img", { name: "Mô phỏng mạng lưới dữ liệu chuỗi cung ứng" }).waitFor();
-  const cta = page.locator('a[data-demo-entry][href="/tong-quan"]').first();
+  const cta = page.locator('a[data-demo-entry][href="/tong-quan?demo=1"]').first();
   await cta.waitFor({ timeout: 20000 });
   await cta.click();
   await page.waitForURL(/\/tong-quan$/, { timeout: 20000 });
