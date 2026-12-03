@@ -74,7 +74,7 @@ const emptyForm = {
   product_name: "Áo thun cotton", sku: "TS-COT-001", po: "", lot: "",
   deadline: "", color: "4", staining: "4",
 };
-function Portal() {
+export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
   const { user, loading: authLoading } = useAuth();
   const [cloud, setCloud] = useState<{ ok: boolean; message: string } | null>(null);
   useEffect(() => {
@@ -85,8 +85,15 @@ function Portal() {
 
   return (
     <AppShell>
-      <PageHeader title="Cổng cộng tác trực tuyến"
-        description="Supabase Cloud · SME – Supplier – Buyer. Tài khoản và quyền truy cập do máy chủ kiểm soát." />
+      <PageHeader
+        title={preferredKind === "sme" ? "Không gian doanh nghiệp" :
+          preferredKind === "supplier" ? "Không gian nhà cung cấp" :
+          "Cổng cộng tác theo tổ chức"}
+        description={preferredKind === "sme"
+          ? "Tiếp nhận yêu cầu Buyer, giao nhiệm vụ cho Supplier, kiểm tra chứng từ ISO và quản lý DPP theo quyền doanh nghiệp."
+          : preferredKind === "supplier"
+          ? "Tiếp nhận yêu cầu được SME giao, nộp báo cáo đúng PO/LOT và kiểm soát bằng chứng trước khi chia sẻ."
+          : "Chọn tổ chức mà bạn thực sự là thành viên để làm việc theo vai trò được Supabase cấp quyền."} />
       {!cloud || authLoading ? <p role="status" className="surface-card p-6">Đang kiểm tra kết nối Supabase và đăng nhập…</p>
         : !cloud.ok ? <div role="alert" className="surface-card max-w-3xl border-l-4 border-l-destructive p-6">
             <h2 className="text-lg font-bold">Chưa kết nối frontend đúng TRACEPASS Cloud</h2>
@@ -104,12 +111,12 @@ function Portal() {
             </p>
             <Button asChild className="mt-5"><Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link></Button>
           </div>
-        : <OnlineConsole userId={user.id} email={user.email ?? ""} />}
+        : <OnlineConsole userId={user.id} email={user.email ?? ""} preferredKind={preferredKind} />}
     </AppShell>
   );
 }
 
-function OnlineConsole({ userId, email }: { userId: string; email: string }) {
+function OnlineConsole({ userId, email, preferredKind }: { userId: string; email: string; preferredKind?: OrgKind }) {
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
@@ -122,7 +129,12 @@ function OnlineConsole({ userId, email }: { userId: string; email: string }) {
   const [failure, setFailure] = useState("");
   const [orgId, setOrgId] = useState("");
   const [newOrgName, setNewOrgName] = useState("");
-  const [newOrgKind, setNewOrgKind] = useState<OrgKind>("sme");
+  const [newOrgKind, setNewOrgKind] = useState<OrgKind>(preferredKind ?? "sme");
+  useEffect(() => {
+    if (preferredKind) setNewOrgKind(preferredKind);
+    setOrgId("");
+    setSelectedReqId("");
+  }, [preferredKind]);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("member");
   const [invitation, setInvitation] = useState("");
@@ -172,7 +184,8 @@ function OnlineConsole({ userId, email }: { userId: string; email: string }) {
 
   const membershipOrgIds = useMemo(() => new Set(members.filter((m) => m.user_id === userId).map((m) => m.org_id)), [members, userId]);
   const myOrgs = useMemo(() => orgs.filter((o) => membershipOrgIds.has(o.id)), [orgs, membershipOrgIds]);
-  const active = myOrgs.find((o) => o.id === orgId) ?? myOrgs[0] ?? null;
+  const permittedOrgs = preferredKind ? myOrgs.filter((o) => o.kind === preferredKind) : myOrgs;
+  const active = permittedOrgs.find((o) => o.id === orgId) ?? permittedOrgs[0] ?? null;
   const member = members.find((m) => m.org_id === active?.id && m.user_id === userId);
   const isAdmin = member?.role === "owner" || member?.role === "admin";
   const isQa = isAdmin || member?.role === "qa";
@@ -201,7 +214,7 @@ function OnlineConsole({ userId, email }: { userId: string; email: string }) {
     if (!newOrgName.trim()) return;
     await act(async () => {
       const { data, error } = await supabase.from("tp_orgs")
-        .insert({ name: newOrgName.trim(), kind: newOrgKind, owner_id: userId })
+        .insert({ name: newOrgName.trim(), kind: preferredKind ?? newOrgKind, owner_id: userId })
         .select("id").single();
       if (error) throw error;
       setOrgId(data.id as string);
@@ -342,9 +355,10 @@ function OnlineConsole({ userId, email }: { userId: string; email: string }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[12px] font-bold uppercase tracking-wide text-primary">Đang đăng nhập bằng Supabase Auth</p>
-            <h2 className="mt-1 text-lg font-semibold">{email}</h2>
+            <h2 className="mt-1 text-lg font-semibold">{active ? active.name : "Chưa chọn tổ chức"}</h2>
+            <p className="mt-1 break-all text-[12px] text-muted-foreground">Tài khoản: {email}</p>
             <p className="mt-1 text-[13px] text-muted-foreground">
-              Nhận diện tổ chức và quyền thao tác được kiểm tra bằng RLS, không dựa vào lựa chọn vai trò demo trong sidebar.
+              Dữ liệu và chức năng phụ thuộc vai trò thành viên đã xác thực; không chuyển quyền bằng nút đổi vai trò.
             </p>
           </div>
           <Button variant="outline" onClick={() => void reload()} disabled={loading || busy}>Làm mới từ máy chủ</Button>
@@ -354,25 +368,38 @@ function OnlineConsole({ userId, email }: { userId: string; email: string }) {
         </p> : null}
         <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
           <NativeSelect label="Tổ chức đang làm việc" value={active?.id ?? ""} onChange={(v) => { setOrgId(v); setSelectedReqId(""); setLatestToken(""); }}
-            options={myOrgs.map((o) => ({ value: o.id, label: o.name + " — " + kindText[o.kind] }))} />
+            options={permittedOrgs.map((o) => ({ value: o.id, label: o.name + " — " + kindText[o.kind] }))} />
           <p className="self-end text-[13px] text-muted-foreground">
             {active ? "Quyền thật: " + member?.role : "Chưa gia nhập tổ chức"}
           </p>
         </div>
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <section className="surface-card p-5">
+      {!active && !loading && !failure && <div className="mb-5 rounded-2xl border border-emerald/30 bg-emerald/5 p-5">
+        <h3 className="font-semibold">Chưa có không gian làm việc được cấp quyền</h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {preferredKind === "supplier"
+            ? "Bạn chưa thuộc tổ chức nhà cung cấp. Hãy tạo tổ chức Supplier hoặc nhập mã mời từ người quản trị."
+            : preferredKind === "sme"
+              ? "Bạn chưa thuộc doanh nghiệp SME. Hãy tạo tổ chức SME hoặc nhập mã mời từ doanh nghiệp."
+              : "Hãy tạo tổ chức phù hợp hoặc tham gia tổ chức đã có bằng mã mời."}
+        </p>
+      </div>}
+
+      <details className="surface-card mb-5 p-5" open={!active}>
+        <summary className="cursor-pointer text-[15px] font-semibold">Thiết lập tổ chức và quản lý thành viên</summary>
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <section className="rounded-xl border border-border p-5">
           <p className="text-[12px] font-bold uppercase tracking-wide text-primary">01 / Khởi tạo tổ chức</p>
-          <h2 className="mt-1 text-[19px] font-semibold">SME – Supplier – Buyer</h2>
+          <h2 className="mt-1 text-[19px] font-semibold">{preferredKind ? kindText[preferredKind] : "SME – Supplier – Buyer"}</h2>
           <div className="mt-4 space-y-3">
             <LabelField label="Tên tổ chức" value={newOrgName} onChange={setNewOrgName} placeholder="Tên doanh nghiệp thực hoặc tổ chức thử nghiệm" />
-            <NativeSelect label="Loại tổ chức" value={newOrgKind} onChange={(v) => setNewOrgKind(v as OrgKind)}
-              options={(Object.keys(kindText) as OrgKind[]).map((k) => ({ value: k, label: kindText[k] }))} />
+            {!preferredKind && <NativeSelect label="Loại tổ chức" value={newOrgKind} onChange={(v) => setNewOrgKind(v as OrgKind)}
+              options={(Object.keys(kindText) as OrgKind[]).map((k) => ({ value: k, label: kindText[k] }))} />}
             <Button disabled={!newOrgName.trim() || busy} onClick={() => void createOrg()}>Tạo tổ chức</Button>
           </div>
         </section>
-        <section className="surface-card p-5">
+        <section className="rounded-xl border border-border p-5">
           <p className="text-[12px] font-bold uppercase tracking-wide text-primary">02 / Thành viên & lời mời</p>
           <h2 className="mt-1 text-[19px] font-semibold">Phân quyền người dùng thật</h2>
           <div className="mt-4 space-y-3">
@@ -392,11 +419,13 @@ function OnlineConsole({ userId, email }: { userId: string; email: string }) {
           </div>
         </section>
       </div>
+      </details>
 
       {active && <section className="surface-card mt-5 p-5">
-        <p className="text-[12px] font-bold uppercase tracking-wide text-primary">03 / Yêu cầu truy xuất theo PO–LOT</p>
+        <p className="text-[12px] font-bold uppercase tracking-wide text-primary">01 / {active.kind === "supplier" ? "Bằng chứng được yêu cầu" : "Yêu cầu truy xuất theo PO–LOT"}</p>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="mt-1 text-[21px] font-bold">{kindText[active.kind]}</h2>
+          <h2 className="mt-1 text-[21px] font-bold">{active.kind === "sme" ? "Điều phối & phản hồi Buyer" :
+            active.kind === "supplier" ? "Phản hồi bằng chứng cho SME" : "Yêu cầu từ Buyer"}</h2>
           <span className="rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground">
             {visibleRequests.length} yêu cầu được cấp quyền xem
           </span>
