@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight, Building2, CheckCircle2, ClipboardList,
-  Clock3, FileCheck2, LockKeyhole, PackageCheck, ShieldCheck, Users
+  Clock3, FileCheck2, PackageCheck, Users
 } from "lucide-react";
 import { AppShell } from "@/components/tracepass/AppShell";
 import { WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
@@ -44,7 +44,7 @@ function BuyerDemo({ws}:{ws:Workspace}) {
       <div className="rounded-2xl border border-border bg-card p-5"><FileCheck2 className="text-primary"/><p className="mt-4 text-sm font-semibold text-muted-foreground">Phản hồi doanh nghiệp</p><p className="mt-2 text-xl font-bold">{responseReady?"Đã xuất hồ sơ mẫu":"Đang xử lý"}</p><p className="mt-1 text-xs text-muted-foreground">Chưa có hoạt động gửi/nhận email thật</p></div>
       <div className="rounded-2xl border border-border bg-card p-5"><PackageCheck className="text-primary"/><p className="mt-4 text-sm font-semibold text-muted-foreground">DPP được công bố</p><p className="mt-2 text-xl font-bold">{dppShared?"Có bản nguyên mẫu":"Chưa công bố"}</p><p className="mt-1 text-xs text-muted-foreground">Không phải hộ chiếu đã đăng ký EU</p></div>
     </div>
-    <div className="mt-7 grid gap-5 lg:grid-cols-[1.35fr_.65fr]">
+    <div className="mt-7">
       <section className="rounded-[24px] border border-border bg-card p-6 sm:p-8">
         <h2 className="text-xl font-bold">Tiến độ yêu cầu {r.id}</h2>
         <p className="mt-2 text-sm leading-7 text-muted-foreground">Mã PO/LOT và hạn theo hợp đồng. Buyer chỉ được thấy trạng thái chia sẻ, không được xem hồ sơ làm việc nội bộ.</p>
@@ -61,17 +61,7 @@ function BuyerDemo({ws}:{ws:Workspace}) {
           <Link to="/quy-trinh" className="inline-flex items-center gap-2 rounded-xl border border-border px-5 py-3 text-sm font-bold hover:bg-muted">Quay lại luồng xử lý <ArrowRight size={17}/></Link>
         </div>
       </section>
-      <aside className="rounded-[24px] border border-border bg-[#f3f9f7] p-6 sm:p-8">
-        <LockKeyhole size={26} className="text-emerald-800"/>
-        <h2 className="mt-5 text-xl font-bold">Chia sẻ đúng phạm vi</h2>
-        <p className="mt-4 text-sm leading-7 text-muted-foreground">Buyer thấy những nội dung mà doanh nghiệp chủ động công bố theo yêu cầu. Một chứng từ Supplier không trở thành dữ liệu công khai chỉ vì nó đã được tải lên TRACEPASS.</p>
-        <div className="mt-6 space-y-3 text-sm">
-          <p className="flex items-center gap-2"><CheckCircle2 className="size-4 text-emerald-700"/> Xem trạng thái yêu cầu</p>
-          <p className="flex items-center gap-2"><CheckCircle2 className="size-4 text-emerald-700"/> Nhận bộ hồ sơ được chia sẻ</p>
-          <p className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary"/> Không xem dữ liệu QA riêng tư</p>
-        </div>
-        <p className="mt-7 rounded-xl bg-amber-50 p-3 text-xs leading-6 text-amber-900">Đây là chế độ xem Buyer giả lập. Không phải đăng nhập thật hoặc bằng chứng về cơ chế RLS đang được thực thi trên trang demo.</p>
-      </aside>
+
     </div>
   </div>;
 }
