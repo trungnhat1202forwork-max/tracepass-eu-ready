@@ -54,7 +54,7 @@ jobs:
             if curl -fsS http://127.0.0.1:3789/ >/dev/null; then break; fi
             sleep 1
           done
-          for route in / /tong-quan /yeu-cau /dpp /dpp/qr /hop-tac /dpp/ho-so/not-a-uuid /doi-chieu/ev-c06-001 /dpp/cong-khai/invalid; do
+          for route in / /tong-quan /quy-trinh /cong-khach-hang /yeu-cau /dpp /dpp/qr /hop-tac /dpp/ho-so/not-a-uuid /doi-chieu/ev-c06-001 /dpp/cong-khai/invalid; do
             status=$(curl -sS -o /tmp/tracepass-page.html -w '%{http_code}' "http://127.0.0.1:3789$route")
             if [ "$status" != "200" ]; then
               echo "HTTP $status at $route"
@@ -78,6 +78,7 @@ jobs:
           done
           BASE_URL=http://127.0.0.1:3789 bun tests/jury-demo-smoke.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/saas-embedded-demo-smoke.mjs
+          BASE_URL=http://127.0.0.1:3789 bun tests/guided-workflow-smoke.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/browser-smoke.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/home-layout.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/tracepass-full-flow.mjs
