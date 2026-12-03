@@ -13,6 +13,8 @@ import {
   Gauge,
   Sparkles,
   ChevronsUpDown,
+  ClipboardList,
+  ClipboardCheck,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -33,12 +35,14 @@ function useNav() {
   const { role } = useWorkspaceRole();
   const sme = [
     { to: "/tong-quan", label: t.nav.overview, icon: LayoutDashboard },
+    { to: "/yeu-cau", label: "Quản lý truy xuất", icon: ClipboardList },
+    { to: "/dpp", label: "Tạo & quản lý DPP", icon: QrCode },
     { to: "/san-pham", label: t.nav.products, icon: Package },
     { to: "/nha-cung-cap", label: "Nhà cung cấp", icon: Network },
     { to: "/kho-du-lieu", label: "Kho dữ liệu", icon: Database },
+    { to: "/doi-chieu", label: "Đối chiếu bằng chứng", icon: ClipboardCheck },
     { to: "/ho-so", label: t.nav.profile, icon: FileText },
     { to: "/muc-do-san-sang", label: t.nav.readiness, icon: ShieldCheck },
-    { to: "/dpp", label: t.nav.dpp, icon: QrCode },
     { to: "/theo-doi", label: t.nav.tracking, icon: Bell },
     { to: "/cai-dat", label: t.nav.settings, icon: Settings },
   ] as const;

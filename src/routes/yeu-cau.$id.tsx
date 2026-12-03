@@ -69,7 +69,7 @@ function Body({ ws, r }: { ws: Workspace; r: TraceRequest }) {
                   <td className="px-4 py-3"><span className="font-medium">{c.label}</span><span className="block text-[13px] text-muted-foreground">{c.kind}</span></td>
                   <td className="px-4 py-3">{c.owner}<Input aria-label="Nhiệm vụ nhà cung cấp" placeholder="Nhiệm vụ nhà cung cấp" defaultValue={c.supplierTask} onBlur={(e) => e.target.value !== c.supplierTask && setItem(c.id, { supplierTask: e.target.value }, `Cập nhật nhiệm vụ NCC: ${c.label}`)} className="mt-1 h-9" /></td>
                   <td className="px-4 py-3">
-                    <select aria-label="Gắn bằng chứng" value={c.evidenceId ?? ""} disabled={!!r.confirmedBy} onChange={(e) => setItem(c.id, { evidenceId: e.target.value || undefined }, `Gắn bằng chứng cho ${c.label}`)} className="h-9 w-full rounded-md border border-input bg-background px-2">
+                    <select aria-label="Gắn bằng chứng" value={c.evidenceId ?? ""} disabled={!!r.confirmedBy} onChange={(e) => setItem(c.id, { evidenceId: e.target.value || "" }, `Gắn bằng chứng cho ${c.label}`)} className="h-9 w-full rounded-md border border-input bg-background px-2">
                       <option value="">— Chưa gắn —</option>
                       {evidence.map((e) => { const rc = reuseLevelForRequest(e, r, ws.org); return <option key={e.id} value={e.id} disabled={!rc.allowed}>{e.standard} · {e.lot} · cấp {rc.level}{rc.allowed ? "" : " (không đủ điều kiện)"}</option>; })}
                     </select>

@@ -1,0 +1,26 @@
+name: TRACEPASS build and typecheck
+on:
+  push:
+    branches:
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Production build and generate typed routes
+        run: bun run build
+      - name: Typecheck generated route tree
+        run: bunx tsc --noEmit
+      - name: Unit tests for evidence and reuse rules
+        run: bun test test/workspace.test.ts
