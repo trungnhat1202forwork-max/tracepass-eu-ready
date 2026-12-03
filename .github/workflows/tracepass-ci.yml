@@ -26,6 +26,24 @@ jobs:
         run: bun run build
       - name: Typecheck TypeScript
         run: bunx tsc --noEmit
+      - name: Diagnose homepage with unslop-anything (pinned rule set)
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 --max-time 40 \
+            https://raw.githubusercontent.com/erkamyaman/unslop-anything/3f34aa62182b95a10b159a290d43c0446d472a64/skills/unslop-anything/scripts/detect.js \
+            -o /tmp/unslop-detect.cjs
+          set +e
+          node /tmp/unslop-detect.cjs src/routes/index.tsx src/styles.css --platform web --json > /tmp/unslop-home.json
+          detector_status=$?
+          set -e
+          if [ "$detector_status" = "1" ]; then
+            echo "Unslop detector could not inspect the source"
+            cat /tmp/unslop-home.json
+            exit 1
+          fi
+          node -e 'const fs=require("fs");const v=JSON.parse(fs.readFileSync("/tmp/unslop-home.json","utf8"));const list=Array.isArray(v)?v:(v.findings||v.results||[]);console.log("UNSLOP_FINDINGS",list.length);for (const f of list.slice(0,15))console.log(JSON.stringify(f).slice(0,400));'
+          echo "Static findings require manual context review; exit 2 means findings, not runtime failure."
+
       - name: Smoke test built TRACEPASS routes
         run: |
           set -euo pipefail
