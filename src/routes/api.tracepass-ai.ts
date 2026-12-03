@@ -58,7 +58,7 @@ function safeContext(input: unknown): DemoFacts {
       ? value["checklist"].slice(0, 9).map(item => clean(item, 180))
       : [],
     iso: clean(value["iso"], 220),
-    buyerCriteria: clean(value["buyer"]Criteria, 220),
+    buyerCriteria: clean(value["buyerCriteria"], 220),
     qa: clean(value["qa"]),
     dpp: clean(value["dpp"]),
   };
