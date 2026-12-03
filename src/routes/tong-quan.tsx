@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Plus } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/tracepass/AppShell";
+import { WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
 import { AlertStatusBadge, ReadinessBadge } from "@/components/tracepass/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { alerts, dashboardStats, documentStats, products } from "@/lib/tracepass/data";
@@ -54,6 +55,29 @@ function Dashboard() {
         }
       />
 
+      <div className="mb-6 grid gap-4 lg:grid-cols-2">
+        <Link to="/yeu-cau" className="surface-card block border-l-4 border-l-primary p-6 transition-shadow hover:shadow-md">
+          <p className="text-[12px] font-bold tracking-wide text-primary uppercase">Phân hệ 01 · Giá trị vận hành hiện tại</p>
+          <h2 className="mt-2 text-[21px] font-bold">Quản lý & phản hồi truy xuất</h2>
+          <p className="mt-2 text-[14px] text-muted-foreground">
+            Nhận yêu cầu buyer theo PO/LOT, theo dõi hạn phản hồi, phối hợp nhà cung cấp, đối chiếu ISO và xuất hồ sơ.
+          </p>
+          <WorkspaceGate>{(ws) => <p className="mt-4 text-[13px] font-semibold text-primary">
+            {ws.requests.filter((r) => !r.exportedAt).length} yêu cầu chưa xuất phản hồi · Mở phân hệ →
+          </p>}</WorkspaceGate>
+        </Link>
+        <Link to="/dpp" className="surface-card block border-l-4 border-l-emerald p-6 transition-shadow hover:shadow-md">
+          <p className="text-[12px] font-bold tracking-wide text-emerald uppercase">Phân hệ 02 · Chuẩn bị yêu cầu EU</p>
+          <h2 className="mt-2 text-[21px] font-bold">Tạo & quản lý DPP</h2>
+          <p className="mt-2 text-[14px] text-muted-foreground">
+            Chuẩn hóa thành phần, nguồn gốc, dữ liệu bền vững có bằng chứng, quản lý phiên bản và quyền truy cập DPP.
+          </p>
+          <WorkspaceGate>{(ws) => <p className="mt-4 text-[13px] font-semibold text-emerald">
+            {ws.products.filter((p) => Boolean(p.dpp.publishedSnapshot)).length} DPP minh họa đã công bố · Mở phân hệ →
+          </p>}</WorkspaceGate>
+        </Link>
+      </div>
+      <p className="mb-3 text-[12.5px] text-muted-foreground">Các chỉ số tổng hợp phía dưới sử dụng bộ dữ liệu minh họa của giao diện cũ, chưa phải dữ liệu vận hành thực tế.</p>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {statCards.map((c) => (
           <div key={c.label} className="surface-card p-5">
