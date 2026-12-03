@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import {
   ArrowRight, Building2, CheckCircle2, ClipboardList, Clock3, FileCheck2,
-  FileUp, LockKeyhole, Network, PackageCheck, QrCode, ShieldCheck, Users,
+  FileUp, LockKeyhole, Network, PackageCheck, QrCode, ShieldCheck, Users, Sparkles,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/tracepass/AppShell";
@@ -95,6 +95,18 @@ export function CloudSmeOverview() {
           <a href="/hop-tac?workspace=sme" className="mt-8 inline-flex items-center justify-between gap-2 rounded-xl border border-emerald/25 bg-emerald/5 px-5 py-3 text-sm font-bold text-emerald hover:bg-emerald/10">Vào phân hệ DPP <ArrowRight size={17}/></a>
         </article>
       </div>
+      <section className="mt-6 rounded-[24px] border border-violet-200 bg-[#f8f5ff] p-6 sm:p-7">
+        <div className="flex flex-wrap items-start gap-4">
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><Sparkles size={24}/></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-[.12em] text-violet-700">Năng lực bổ trợ cho doanh nghiệp SME</p>
+            <h3 className="mt-1 text-xl font-bold">Trợ lý AI tạo sinh cho truy xuất & DPP</h3>
+            <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">Định hướng: tổng hợp các dữ liệu đã cấp quyền, tạo bản nháp phản hồi Buyer, chỉ ra chứng từ còn thiếu và gợi ý mô tả DPP. AI không tự phê duyệt QA hoặc kết luận tuân thủ EU.</p>
+            <p className="mt-2 text-xs font-semibold text-violet-800">Hiện có phiên bản minh họa soạn nháp theo quy tắc; mô hình AI tạo sinh thật chưa được kết nối.</p>
+            <Link to="/trai-nghiem" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#543788] px-5 py-3 text-sm font-bold text-white hover:opacity-90">Xem trợ lý trong tình huống demo <ArrowRight size={17}/></Link>
+          </div>
+        </div>
+      </section>
       <OrganizationList orgs={orgs} kind="sme"/>
     </>}
   </PageFrame>;
