@@ -298,26 +298,26 @@ export function decodePayload(s: string): PublicDpp | null {
     const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
     const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
     const v: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    if (!isRecord(v) || v.demo !== true || v.status !== "Đã công bố"
-      || !isText(v.id) || !v.id.trim() || !isText(v.name) || !v.name.trim()
-      || !isText(v.sku) || !isText(v.category) || !isText(v.publishedAt)
-      || !Number.isSafeInteger(v.version) || (v.version as number) < 1
-      || !Array.isArray(v.evidence) || v.evidence.length > 80) return null;
-    if (!v.evidence.every((e: unknown) =>
-      isRecord(e) && isText(e.standard) && isText(e.kind) && isText(e.lot)
-      && isText(e.lab) && isText(e.reportId) && isText(e.testDate)
-      && isText(e.result) && isText(e.status))) return null;
-    if (v.composition !== undefined && (!Array.isArray(v.composition)
-      || v.composition.length > 80 || !v.composition.every((c: unknown) =>
-        isRecord(c) && isText(c.material) && typeof c.percent === "number"
-        && Number.isFinite(c.percent) && c.percent >= 0 && c.percent <= 100
-        && isText(c.origin)))) return null;
-    if (v.sources !== undefined && (!Array.isArray(v.sources)
-      || v.sources.length > 80 || !v.sources.every((x: unknown) =>
-        isRecord(x) && isText(x.stage) && isText(x.supplier) && isText(x.country)))) return null;
-    if (v.environment !== undefined && (!Array.isArray(v.environment)
-      || v.environment.length > 80 || !v.environment.every((x: unknown) =>
-        isRecord(x) && isText(x.label) && isText(x.value)))) return null;
+    if (!isRecord(v) || v["demo"] !== true || v["status"] !== "Đã công bố"
+      || !isText(v["id"]) || !v["id"].trim() || !isText(v["name"]) || !v["name"].trim()
+      || !isText(v["sku"]) || !isText(v["category"]) || !isText(v["publishedAt"])
+      || !Number.isSafeInteger(v["version"]) || (v["version"] as number) < 1
+      || !Array.isArray(v["evidence"]) || v["evidence"].length > 80) return null;
+    if (!v["evidence"].every((e: unknown) =>
+      isRecord(e) && isText(e["standard"]) && isText(e["kind"]) && isText(e["lot"])
+      && isText(e["lab"]) && isText(e["reportId"]) && isText(e["testDate"])
+      && isText(e["result"]) && isText(e["status"]))) return null;
+    if (v["composition"] !== undefined && (!Array.isArray(v["composition"])
+      || v["composition"].length > 80 || !v["composition"].every((c: unknown) =>
+        isRecord(c) && isText(c["material"]) && typeof c["percent"] === "number"
+        && Number.isFinite(c["percent"]) && c["percent"] >= 0 && c["percent"] <= 100
+        && isText(c["origin"])))) return null;
+    if (v["sources"] !== undefined && (!Array.isArray(v["sources"])
+      || v["sources"].length > 80 || !v["sources"].every((x: unknown) =>
+        isRecord(x) && isText(x["stage"]) && isText(x["supplier"]) && isText(x["country"])))) return null;
+    if (v["environment"] !== undefined && (!Array.isArray(v["environment"])
+      || v["environment"].length > 80 || !v["environment"].every((x: unknown) =>
+        isRecord(x) && isText(x["label"]) && isText(x["value"])))) return null;
     return v as PublicDpp;
   } catch {
     return null;
