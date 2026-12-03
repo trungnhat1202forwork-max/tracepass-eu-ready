@@ -74,7 +74,21 @@ const emptyForm = {
   product_name: "Áo thun cotton", sku: "TS-COT-001", po: "", lot: "",
   deadline: "", color: "4", staining: "4",
 };
-function Portal() {
+type ViewKind = OrgKind | "all";
+const viewLabels: Record<ViewKind, { title: string; description: string }> = {
+  all: { title: "Không gian cộng tác TRACEPASS", description: "Quản lý tổ chức, quyền truy cập và hồ sơ trên TRACEPASS Cloud." },
+  sme: { title: "Workspace doanh nghiệp", description: "Tiếp nhận Buyer, điều phối Supplier, QA đối chiếu và công bố DPP." },
+  supplier: { title: "Workspace nhà cung cấp", description: "Nhận yêu cầu theo LOT, nộp chứng từ và quản lý quyền chia sẻ với doanh nghiệp." },
+  buyer: { title: "Workspace khách hàng", description: "Gửi yêu cầu theo PO/LOT, theo dõi hồ sơ trong phạm vi được phép xem." },
+};
+const viewDestinations = [
+  { kind: "sme", label: "Doanh nghiệp", url: "/workspace/doanh-nghiep" },
+  { kind: "supplier", label: "Nhà cung cấp", url: "/workspace/nha-cung-cap" },
+  { kind: "buyer", label: "Khách hàng", url: "/workspace/khach-hang" },
+] as const;
+
+function Portal() { return <CloudPortal preferredKind="all" />; }
+export function CloudPortal({ preferredKind }: { preferredKind: ViewKind }) {
   const { user, loading: authLoading } = useAuth();
   const [cloud, setCloud] = useState<{ ok: boolean; message: string } | null>(null);
   useEffect(() => {
@@ -85,8 +99,8 @@ function Portal() {
 
   return (
     <AppShell>
-      <PageHeader title="Cổng cộng tác trực tuyến"
-        description="Supabase Cloud · SME – Supplier – Buyer. Tài khoản và quyền truy cập do máy chủ kiểm soát." />
+      <PageHeader title={viewLabels[preferredKind].title}
+        description={viewLabels[preferredKind].description} />
       {!cloud || authLoading ? <p role="status" className="surface-card p-6">Đang kiểm tra kết nối Supabase và đăng nhập…</p>
         : !cloud.ok ? <div role="alert" className="surface-card max-w-3xl border-l-4 border-l-destructive p-6">
             <h2 className="text-lg font-bold">Chưa kết nối frontend đúng TRACEPASS Cloud</h2>
@@ -104,12 +118,12 @@ function Portal() {
             </p>
             <Button asChild className="mt-5"><Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link></Button>
           </div>
-        : <OnlineConsole userId={user.id} email={user.email ?? ""} />}
+        : <OnlineConsole userId={user.id} email={user.email ?? ""} preferredKind={preferredKind} />}
     </AppShell>
   );
 }
 
-function OnlineConsole({ userId, email }: { userId: string; email: string }) {
+function OnlineConsole({ userId, email, preferredKind }: { userId: string; email: string; preferredKind: ViewKind }) {
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
@@ -122,7 +136,7 @@ function OnlineConsole({ userId, email }: { userId: string; email: string }) {
   const [failure, setFailure] = useState("");
   const [orgId, setOrgId] = useState("");
   const [newOrgName, setNewOrgName] = useState("");
-  const [newOrgKind, setNewOrgKind] = useState<OrgKind>("sme");
+  const [newOrgKind, setNewOrgKind] = useState<OrgKind>(preferredKind === "all" ? "sme" : preferredKind);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("member");
   const [invitation, setInvitation] = useState("");
@@ -172,7 +186,10 @@ function OnlineConsole({ userId, email }: { userId: string; email: string }) {
 
   const membershipOrgIds = useMemo(() => new Set(members.filter((m) => m.user_id === userId).map((m) => m.org_id)), [members, userId]);
   const myOrgs = useMemo(() => orgs.filter((o) => membershipOrgIds.has(o.id)), [orgs, membershipOrgIds]);
-  const active = myOrgs.find((o) => o.id === orgId) ?? myOrgs[0] ?? null;
+  const filteredOrgs = useMemo(() =>
+    preferredKind === "all" ? myOrgs : myOrgs.filter((o) => o.kind === preferredKind),
+    [myOrgs, preferredKind]);
+  const active = filteredOrgs.find((o) => o.id === orgId) ?? filteredOrgs[0] ?? null;
   const member = members.find((m) => m.org_id === active?.id && m.user_id === userId);
   const isAdmin = member?.role === "owner" || member?.role === "admin";
   const isQa = isAdmin || member?.role === "qa";
@@ -337,15 +354,26 @@ function OnlineConsole({ userId, email }: { userId: string; email: string }) {
     .map((o) => ({ value: o.id, label: o.name + " (" + o.id.slice(0, 8) + ")" }));
 
   return (
-    <>
-      <section className="surface-card mb-5 p-5">
+    <div className="tp-online-workspace">
+      <nav className="tp-online-workspace-switch" aria-label="Không gian theo tổ chức">
+        {viewDestinations.map((view) => (
+          <a key={view.kind} href={view.url}
+            aria-current={preferredKind === view.kind ? "page" : undefined}
+            className={"tp-online-workspace-switch-link" + (preferredKind === view.kind ? " is-current" : "")}>
+            {view.label}
+          </a>
+        ))}
+      </nav>
+      <section className="surface-card mb-5 p-5 tp-online-workspace-intro">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[12px] font-bold uppercase tracking-wide text-primary">Đang đăng nhập bằng Supabase Auth</p>
-            <h2 className="mt-1 text-lg font-semibold">{email}</h2>
+            <p className="text-[12px] font-bold uppercase tracking-wide text-primary">Không gian trực tuyến · {viewLabels[preferredKind].title}</p>
+            <h2 className="mt-1 text-lg font-semibold">{active?.name ?? "Thiết lập tổ chức để bắt đầu"}</h2>
             <p className="mt-1 text-[13px] text-muted-foreground">
-              Nhận diện tổ chức và quyền thao tác được kiểm tra bằng RLS, không dựa vào lựa chọn vai trò demo trong sidebar.
+              {active ? kindText[active.kind] + " · Quyền thành viên: " + (member?.role ?? "Đang kiểm tra")
+                : "Chưa có tổ chức phù hợp với không gian này. Tạo hoặc nhận lời mời để bắt đầu."}
             </p>
+            <p className="mt-1 text-[12px] text-muted-foreground">Tài khoản: {email}</p>
           </div>
           <Button variant="outline" onClick={() => void reload()} disabled={loading || busy}>Làm mới từ máy chủ</Button>
         </div>
@@ -354,7 +382,7 @@ function OnlineConsole({ userId, email }: { userId: string; email: string }) {
         </p> : null}
         <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
           <NativeSelect label="Tổ chức đang làm việc" value={active?.id ?? ""} onChange={(v) => { setOrgId(v); setSelectedReqId(""); setLatestToken(""); }}
-            options={myOrgs.map((o) => ({ value: o.id, label: o.name + " — " + kindText[o.kind] }))} />
+            options={filteredOrgs.map((o) => ({ value: o.id, label: o.name + " — " + kindText[o.kind] }))} />
           <p className="self-end text-[13px] text-muted-foreground">
             {active ? "Quyền thật: " + member?.role : "Chưa gia nhập tổ chức"}
           </p>
@@ -364,11 +392,11 @@ function OnlineConsole({ userId, email }: { userId: string; email: string }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="surface-card p-5">
           <p className="text-[12px] font-bold uppercase tracking-wide text-primary">01 / Khởi tạo tổ chức</p>
-          <h2 className="mt-1 text-[19px] font-semibold">SME – Supplier – Buyer</h2>
+          <h2 className="mt-1 text-[19px] font-semibold">{preferredKind === "all" ? "SME – Supplier – Buyer" : kindText[preferredKind]}</h2>
           <div className="mt-4 space-y-3">
             <LabelField label="Tên tổ chức" value={newOrgName} onChange={setNewOrgName} placeholder="Tên doanh nghiệp thực hoặc tổ chức thử nghiệm" />
             <NativeSelect label="Loại tổ chức" value={newOrgKind} onChange={(v) => setNewOrgKind(v as OrgKind)}
-              options={(Object.keys(kindText) as OrgKind[]).map((k) => ({ value: k, label: kindText[k] }))} />
+              options={(preferredKind === "all" ? (Object.keys(kindText) as OrgKind[]) : [preferredKind]).map((k) => ({ value: k, label: kindText[k] }))} />
             <Button disabled={!newOrgName.trim() || busy} onClick={() => void createOrg()}>Tạo tổ chức</Button>
           </div>
         </section>
@@ -393,7 +421,7 @@ function OnlineConsole({ userId, email }: { userId: string; email: string }) {
         </section>
       </div>
 
-      {active && <section className="surface-card mt-5 p-5">
+      {active && <section className="surface-card mt-5 p-5 tp-online-workspace-task">
         <p className="text-[12px] font-bold uppercase tracking-wide text-primary">03 / Yêu cầu truy xuất theo PO–LOT</p>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="mt-1 text-[21px] font-bold">{kindText[active.kind]}</h2>
@@ -555,6 +583,6 @@ function OnlineConsole({ userId, email }: { userId: string; email: string }) {
         không phải giấy chứng nhận. DPP nguyên mẫu chưa được đăng ký với EU và không hàm ý tuân thủ đầy đủ ESPR.
         Phân hệ demo cũ vẫn lưu cục bộ và không tự chuyển dữ liệu lên Cloud.
       </p>
-    </>
+    </div>
   );
 }
