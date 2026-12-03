@@ -1,3 +1,4 @@
+// Node-only HTTP host for self-hosted demos. Kept outside project root so Lovable Nitro does not bundle it as an SSR route.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -28,7 +29,7 @@ const MIME_TYPES = {
 let ssrModulePromise = null;
 async function getSsrFetch() {
   if (!ssrModulePromise) {
-    ssrModulePromise = import("./dist/server/server.js").then((m) => m.default?.fetch || m.fetch);
+    ssrModulePromise = import("../dist/server/server.js").then((m) => m.default?.fetch || m.fetch);
   }
   return ssrModulePromise;
 }

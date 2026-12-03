@@ -6,8 +6,12 @@ const STORAGE_KEY = "tracepass-lang";
 
 function readInitialLang(): Lang {
   if (typeof window === "undefined") return "vi";
-  const saved = window.localStorage.getItem(STORAGE_KEY);
-  return saved === "en" ? "en" : "vi";
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    return saved === "en" ? "en" : "vi";
+  } catch {
+    return "vi";
+  }
 }
 
 let lang: Lang = readInitialLang();
@@ -20,7 +24,11 @@ function emit() {
 export function setLang(next: Lang) {
   lang = next;
   if (typeof window !== "undefined") {
-    window.localStorage.setItem(STORAGE_KEY, next);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // Embedded preview may deny persistence; language still works in memory.
+    }
   }
   emit();
 }

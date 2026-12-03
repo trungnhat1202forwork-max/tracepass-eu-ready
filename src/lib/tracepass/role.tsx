@@ -15,13 +15,22 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<WorkspaceRole>("sme");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(KEY);
-    if (saved === "supplier" || saved === "sme") setRoleState(saved);
+    try {
+      const saved = window.localStorage.getItem(KEY);
+      if (saved === "supplier" || saved === "sme") setRoleState(saved);
+    } catch {
+      // Lovable embeds the preview in an iframe where third-party storage can
+      // be blocked. Keep the default SME role instead of crashing the app.
+    }
   }, []);
 
   const setRole = (next: WorkspaceRole) => {
     setRoleState(next);
-    window.localStorage.setItem(KEY, next);
+    try {
+      window.localStorage.setItem(KEY, next);
+    } catch {
+      // Role remains usable during this session if persistence is blocked.
+    }
   };
 
   const value = useMemo(

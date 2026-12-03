@@ -6,6 +6,12 @@ const context = await browser.newContext({ locale: "vi-VN" });
 const page = await context.newPage();
 
 try {
+  const homeResponse = await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+  if (!homeResponse || homeResponse.status() !== 200) throw new Error("Homepage HTTP " + (homeResponse?.status() ?? "no response"));
+  await page.getByRole("heading", { name: /Biến dữ liệu rời rạc thành/ }).waitFor({ timeout: 15000 });
+  if (await page.getByText("This page didn't load").count()) throw new Error("Trang chủ đang hiển thị ErrorComponent");
+  console.log("PASS: homepage render, không hiển thị fallback This page didn't load");
+
   await page.goto(base + "/tong-quan", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Tổng quan", exact: true }).waitFor({ timeout: 15000 });
   await page.getByRole("link", { name: /Tạo & quản lý DPP/ }).first().click();
@@ -43,6 +49,26 @@ try {
   await page.goto(base + "/dpp/cong-khai/khong-ton-tai?data=invalid", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Không tìm thấy DPP" }).waitFor();
   console.log("PASS: đường dẫn DPP sai không hiển thị sản phẩm khác");
+
+  // Lovable renders Preview in a third-party iframe. Some browsers can deny
+  // localStorage in that context; the homepage must still render.
+  const restricted = await browser.newContext({ locale: "vi-VN" });
+  await restricted.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() { throw new DOMException("Access denied in embedded preview", "SecurityError"); },
+    });
+  });
+  try {
+    const restrictedPage = await restricted.newPage();
+    const restrictedResponse = await restrictedPage.goto(base + "/", { waitUntil: "domcontentloaded" });
+    if (!restrictedResponse || restrictedResponse.status() !== 200) throw new Error("Restricted homepage status " + restrictedResponse?.status());
+    await restrictedPage.getByRole("heading", { name: /Biến dữ liệu rời rạc thành/ }).waitFor({ timeout: 15000 });
+    if (await restrictedPage.getByText("This page didn't load").count()) throw new Error("Ứng dụng lỗi khi Lovable iframe không cho localStorage");
+    console.log("PASS: homepage survives blocked third-party localStorage");
+  } finally {
+    await restricted.close();
+  }
 } finally {
   await context.close();
   await browser.close();
