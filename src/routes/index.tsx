@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Brandmark } from "@/components/tracepass/Brandmark";
+import { HomeNetwork } from "@/components/tracepass/HomeNetwork";
 import textilePhoto from "@/assets/tshirt-hero.jpg";
 
 export const Route = createFileRoute("/")({
@@ -69,6 +70,65 @@ const plans = [
   { name: "Professional", price: "2,99", description: "Dành cho doanh nghiệp cần phối hợp thường xuyên với đối tác." },
   { name: "Premium", price: "4,59", description: "Dành cho quy trình cần quản trị dữ liệu và quyền chia sẻ sâu hơn." },
 ] as const;
+
+function ProductPreview() {
+  return (
+<div className="tp-home-product-art" aria-label="Cấu trúc không gian làm việc TRACEPASS">
+              <div className="tp-home-data-beam" aria-hidden="true"><span /></div>
+              <div className="tp-home-desktop">
+                <div className="tp-home-desktop-bar">
+                  <span className="tp-home-desktop-brand"><Brandmark className="size-6" /> TRACEPASS</span>
+                  <span className="tp-home-desktop-title">Quản lý dữ liệu chuỗi cung ứng</span>
+                </div>
+                <div className="tp-home-desktop-inner">
+                  <div className="tp-home-desktop-sidebar" aria-hidden="true">
+                    <span className="tp-home-sidebar-title">WORKSPACE</span>
+                    <span className="tp-home-sidebar-item">Tổng quan</span>
+                    <span className="tp-home-sidebar-item tp-home-sidebar-active">Yêu cầu truy xuất</span>
+                    <span className="tp-home-sidebar-item">Nhà cung cấp</span>
+                    <span className="tp-home-sidebar-item">Bằng chứng</span>
+                    <span className="tp-home-sidebar-item">Quản lý DPP</span>
+                  </div>
+                  <div className="tp-home-desktop-content">
+                    <div className="tp-home-desktop-heading">
+                      <div>
+                        <span className="tp-home-desktop-context">Phân hệ 01</span>
+                        <strong>Yêu cầu truy xuất</strong>
+                      </div>
+                      <FileText size={21} strokeWidth={1.8} aria-hidden="true" />
+                    </div>
+                    <div className="tp-home-desktop-meta">
+                      <div><span>Tham chiếu</span><strong>PO / LOT</strong></div>
+                      <div><span>Người yêu cầu</span><strong>Buyer</strong></div>
+                      <div><span>Đơn vị phản hồi</span><strong>SME & Supplier</strong></div>
+                    </div>
+                    <p className="tp-home-desktop-subtitle">Các bước xử lý hồ sơ</p>
+                    <div className="tp-home-desktop-list">
+                      <div><span className="tp-home-dot-number">01</span><span>Ghi nhận yêu cầu & hạn phản hồi</span><Check size={15} aria-hidden="true" /></div>
+                      <div><span className="tp-home-dot-number">02</span><span>Thu thập chứng từ theo LOT</span><ChevronRight size={15} aria-hidden="true" /></div>
+                      <div><span className="tp-home-dot-number">03</span><span>Đối chiếu báo cáo ISO qua QA</span><ChevronRight size={15} aria-hidden="true" /></div>
+                      <div><span className="tp-home-dot-number">04</span><span>Chuẩn bị dữ liệu chia sẻ DPP</span><ChevronRight size={15} aria-hidden="true" /></div>
+                    </div>
+                    <div className="tp-home-desktop-footer">Dữ liệu thuộc quyền kiểm soát của từng tổ chức</div>
+                  </div>
+                </div>
+              </div>
+              <div className="tp-home-phone">
+                <div className="tp-home-phone-top">
+                  <span>TRACEPASS</span>
+                  <QrCode size={18} aria-hidden="true" />
+                </div>
+                <div className="tp-home-phone-photo"><img src={textilePhoto} alt="Sản phẩm áo thun dệt may" /></div>
+                <strong>Hộ chiếu số</strong>
+                <span className="tp-home-phone-caption">Dữ liệu sản phẩm được phép công bố</span>
+                <div className="tp-home-phone-row">Nguồn gốc <ChevronRight size={15} aria-hidden="true" /></div>
+                <div className="tp-home-phone-row">Thành phần <ChevronRight size={15} aria-hidden="true" /></div>
+                <div className="tp-home-phone-row">Bằng chứng <ChevronRight size={15} aria-hidden="true" /></div>
+              </div>
+              <p className="tp-home-product-note">Minh họa cấu trúc giao diện · Dữ liệu nghiệp vụ được truy cập sau đăng nhập</p>
+            </div>
+  );
+}
 
 function Landing() {
   useEffect(() => {
@@ -134,7 +194,9 @@ function Landing() {
 
       <main id="noi-dung">
         <section className="tp-home-hero">
-          <div className="tp-home-wrap tp-home-hero-grid">
+          <div className="tp-home-wrap">
+            <div className="tp-home-hero-panel">
+              <div className="tp-home-hero-grid">
             <div className="tp-home-hero-copy">
               <p className="tp-home-section-label"><span aria-hidden="true" /> Nền tảng SaaS B2B cho ngành dệt may</p>
               <h1>
@@ -158,62 +220,11 @@ function Landing() {
               </p>
             </div>
 
-            <div className="tp-home-product-art" aria-label="Cấu trúc không gian làm việc TRACEPASS">
-              <div className="tp-home-data-beam" aria-hidden="true"><span /></div>
-              <div className="tp-home-desktop">
-                <div className="tp-home-desktop-bar">
-                  <span className="tp-home-desktop-brand"><Brandmark className="size-6" /> TRACEPASS</span>
-                  <span className="tp-home-desktop-title">Quản lý dữ liệu chuỗi cung ứng</span>
-                </div>
-                <div className="tp-home-desktop-inner">
-                  <div className="tp-home-desktop-sidebar" aria-hidden="true">
-                    <span className="tp-home-sidebar-title">WORKSPACE</span>
-                    <span className="tp-home-sidebar-item">Tổng quan</span>
-                    <span className="tp-home-sidebar-item tp-home-sidebar-active">Yêu cầu truy xuất</span>
-                    <span className="tp-home-sidebar-item">Nhà cung cấp</span>
-                    <span className="tp-home-sidebar-item">Bằng chứng</span>
-                    <span className="tp-home-sidebar-item">Quản lý DPP</span>
-                  </div>
-                  <div className="tp-home-desktop-content">
-                    <div className="tp-home-desktop-heading">
-                      <div>
-                        <span className="tp-home-desktop-context">Phân hệ 01</span>
-                        <strong>Yêu cầu truy xuất</strong>
-                      </div>
-                      <FileText size={21} strokeWidth={1.8} aria-hidden="true" />
-                    </div>
-                    <div className="tp-home-desktop-meta">
-                      <div><span>Tham chiếu</span><strong>PO / LOT</strong></div>
-                      <div><span>Người yêu cầu</span><strong>Buyer</strong></div>
-                      <div><span>Đơn vị phản hồi</span><strong>SME & Supplier</strong></div>
-                    </div>
-                    <p className="tp-home-desktop-subtitle">Các bước xử lý hồ sơ</p>
-                    <div className="tp-home-desktop-list">
-                      <div><span className="tp-home-dot-number">01</span><span>Ghi nhận yêu cầu & hạn phản hồi</span><Check size={15} aria-hidden="true" /></div>
-                      <div><span className="tp-home-dot-number">02</span><span>Thu thập chứng từ theo LOT</span><ChevronRight size={15} aria-hidden="true" /></div>
-                      <div><span className="tp-home-dot-number">03</span><span>Đối chiếu báo cáo ISO qua QA</span><ChevronRight size={15} aria-hidden="true" /></div>
-                      <div><span className="tp-home-dot-number">04</span><span>Chuẩn bị dữ liệu chia sẻ DPP</span><ChevronRight size={15} aria-hidden="true" /></div>
-                    </div>
-                    <div className="tp-home-desktop-footer">Dữ liệu thuộc quyền kiểm soát của từng tổ chức</div>
-                  </div>
-                </div>
-              </div>
-              <div className="tp-home-phone">
-                <div className="tp-home-phone-top">
-                  <span>TRACEPASS</span>
-                  <QrCode size={18} aria-hidden="true" />
-                </div>
-                <div className="tp-home-phone-photo"><img src={textilePhoto} alt="Sản phẩm áo thun dệt may" /></div>
-                <strong>Hộ chiếu số</strong>
-                <span className="tp-home-phone-caption">Dữ liệu sản phẩm được phép công bố</span>
-                <div className="tp-home-phone-row">Nguồn gốc <ChevronRight size={15} aria-hidden="true" /></div>
-                <div className="tp-home-phone-row">Thành phần <ChevronRight size={15} aria-hidden="true" /></div>
-                <div className="tp-home-phone-row">Bằng chứng <ChevronRight size={15} aria-hidden="true" /></div>
-              </div>
-              <p className="tp-home-product-note">Minh họa cấu trúc giao diện · Dữ liệu nghiệp vụ được truy cập sau đăng nhập</p>
-            </div>
+            <HomeNetwork />
           </div>
-        </section>
+        </div>
+      </div>
+    </section>
 
         <section className="tp-home-benefits" aria-label="Giá trị của TRACEPASS" data-tp-reveal>
           <div className="tp-home-wrap tp-home-benefit-grid">
@@ -268,6 +279,15 @@ function Landing() {
                 <small>Bản công bố theo phiên bản, có thể thu hồi quyền truy cập</small>
               </div>
             </article>
+          </div>
+          <div className="tp-home-preview-strip" data-tp-reveal>
+            <div className="tp-home-preview-copy">
+              <p className="tp-home-section-label"><span aria-hidden="true" /> Không gian làm việc</p>
+              <h3>Quy trình rõ ràng. Dữ liệu đi cùng từng lô hàng.</h3>
+              <p>Đây là minh họa cách tổ chức hồ sơ trong TRACEPASS. Sau khi đăng nhập, doanh nghiệp sử dụng workspace để quản lý yêu cầu, bằng chứng và quyền truy cập theo vai trò.</p>
+              <Link to="/hop-tac" className="tp-home-text-link">Khám phá workspace <ArrowUpRight size={17} aria-hidden="true" /></Link>
+            </div>
+            <ProductPreview />
           </div>
         </section>
 
