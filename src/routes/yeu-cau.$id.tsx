@@ -1,11 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, PageHeader } from "@/components/tracepass/AppShell";
 import { LocalStorageNote, WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
 import { RequestPill, EvidencePill, fmtDateTime } from "@/components/tracepass/Pill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { checkPoLot, downloadFile, evidenceStatus, isOverdue, mutate, requestStatus, reuseLevelForRequest, type ChecklistItem, type TraceRequest, type Workspace } from "@/lib/tracepass/workspace";
+import { checkPoLot, downloadFile, evidenceStatus, isOverdue, mutate, newId, requestStatus, reuseLevelForRequest, type ChecklistItem, type Evidence, type TraceRequest, type Workspace } from "@/lib/tracepass/workspace";
 
 export const Route = createFileRoute("/yeu-cau/$id")({
   head: ({ params }) => ({
@@ -39,7 +39,9 @@ function Detail() {
 }
 
 function Body({ ws, r }: { ws: Workspace; r: TraceRequest }) {
+  const navigate = useNavigate();
   const [confirmer, setConfirmer] = useState("");
+  const [newEvidenceLot, setNewEvidenceLot] = useState(r.lots[0] ?? "");
   const status = requestStatus(r);
   const issues = checkPoLot(r, ws.requests);
   const update = (patch: Partial<TraceRequest>, action: string) =>
@@ -57,6 +59,34 @@ function Body({ ws, r }: { ws: Workspace; r: TraceRequest }) {
       [c.label + ": chưa được QA xác minh và đối chiếu đạt ngưỡng buyer."];
   });
   const canConfirm = status === "Chờ xác nhận" && !issues.some((x) => x.level === "lỗi") && isoIssues.length === 0;
+  function createIsoEvidence() {
+    const lot = r.lots.includes(newEvidenceLot) ? newEvidenceLot : r.lots[0];
+    const iso = linkedIso[0];
+    const product = ws.products.find((x) => x.id === r.productId);
+    if (!lot || !iso || !product || r.confirmedBy) return;
+    const id = newId("ev-c06");
+    const evidence: Evidence = {
+      id,
+      productId: product.id, sku: product.sku, lot,
+      standard: "ISO 105-C06:2010", standardKind: "Phương pháp thử",
+      sampleCode: "", method: "", lab: "", reportId: "", reportVersion: "",
+      testDate: "", result: "", conditions: "", buyerCriteria: "",
+      attachmentName: "", attachmentSaved: false, attachmentVerified: false,
+      confirmedBy: "", confirmedAt: "", ownerOrg: ws.org,
+      shareScope: "noi-bo", ownerGrant: false, allowedLots: [lot],
+    };
+    mutate((w) => ({
+      ...w,
+      evidence: [...w.evidence, evidence],
+      requests: w.requests.map((item) => item.id === r.id ? {
+        ...item,
+        checklist: item.checklist.map((c) => c.id === iso.id ? { ...c, evidenceId: id, status: "Chưa có" } : c),
+        history: [...item.history, { at: new Date().toISOString(), actor: r.assignee || "Người tạo", action: "Tạo bộ hồ sơ ISO 105-C06 cho LOT " + lot }],
+      } : item),
+    }));
+    void navigate({ to: "/doi-chieu/$id", params: { id } });
+  }
+
   const exportResponse = () => {
     const payload = { request: r.id, buyer: r.buyer, po: r.po, lots: r.lots, confirmedBy: r.confirmedBy, confirmedAt: r.confirmedAt,
       items: r.checklist.map((c) => { const e = ws.evidence.find((x) => x.id === c.evidenceId); return { ...c, evidence: e ? { standard: e.standard, reportId: e.reportId, lab: e.lab, result: e.result, status: evidenceStatus(e) } : null }; }),
@@ -85,6 +115,23 @@ function Body({ ws, r }: { ws: Workspace; r: TraceRequest }) {
         <p className="font-semibold text-amber">Cần đối chiếu trước khi QA xác nhận</p>
         <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">{isoIssues.map((i) => <li key={i}>{i}</li>)}</ul>
       </div> : null}
+      {linkedIso.length > 0 && !r.confirmedBy ? (
+        <section className="surface-card mb-5 flex flex-wrap items-end gap-3 p-4" aria-label="Tạo báo cáo thử nghiệm theo LOT">
+          <div className="min-w-[170px]">
+            <label htmlFor="new-iso-lot" className="text-[13px] font-semibold">LOT cần tạo bằng chứng ISO</label>
+            <select id="new-iso-lot" value={r.lots.includes(newEvidenceLot) ? newEvidenceLot : (r.lots[0] ?? "")}
+              onChange={(e) => setNewEvidenceLot(e.target.value)}
+              className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3">
+              {r.lots.map((lot) => <option key={lot} value={lot}>{lot}</option>)}
+            </select>
+          </div>
+          <Button variant="outline" onClick={createIsoEvidence}>Tạo hồ sơ ISO 105-C06 cho LOT</Button>
+          <p className="max-w-lg text-[12.5px] text-muted-foreground">
+            Tạo hồ sơ chưa có kết quả; cần tải bản báo cáo thật, nhập ngưỡng buyer và xác minh QA.
+            Dữ liệu được lưu trên thiết bị hiện tại, không phải lời phản hồi từ supplier qua hệ thống.
+          </p>
+        </section>
+      ) : null}
       <div className="surface-card overflow-x-auto">
         <table className="w-full min-w-[820px] text-[14px]">
           <thead className="bg-muted/60 text-left text-muted-foreground"><tr><th className="px-4 py-3">Hạng mục</th><th className="px-4 py-3">Phụ trách / NCC</th><th className="px-4 py-3">Bằng chứng</th><th className="px-4 py-3">Trạng thái</th></tr></thead>
