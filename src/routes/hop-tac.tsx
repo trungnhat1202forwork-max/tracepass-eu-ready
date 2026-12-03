@@ -583,7 +583,8 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
           Mở Trợ lý AI có dẫn nguồn
         </a>
       </section>}
-            <div className="mt-3 space-y-2 text-[13px]">
+            <span id="tracepass-qa" className="block scroll-mt-28" aria-hidden="true"/>
+            <div id="tracepass-evidence" className="mt-3 space-y-2 text-[13px]">
               {relevantDocs.map((d) => <div key={d.id} id={"tracepass-doc-"+d.id} className="scroll-mt-28 rounded-lg border border-border px-3 py-2 target:border-violet-500 target:bg-violet-50">
                 <p className="font-semibold">Báo cáo {d.report_id} · {d.standard ?? "ISO 105-C06:2010"}</p>
                 <p className="text-muted-foreground">Kết quả màu {d.color_grade} · dây màu {d.staining_grade}</p>
@@ -636,7 +637,7 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
               <Button className="mt-4" disabled={!file || busy || !grant} onClick={() => void uploadIso()}>Tải PDF lên Storage & phản hồi SME</Button>
             </div>}
 
-            {active.kind === "sme" && isAdmin && <div className="mt-5 border-t border-border pt-4">
+            {active.kind === "sme" && isAdmin && <div id="tracepass-dpp" className="mt-5 scroll-mt-28 border-t border-border pt-4">
               <h4 className="font-semibold">Tạo phiên bản DPP từ kết quả QA</h4>
               <p className="mt-1 text-[13px] text-muted-foreground">
                 Chỉ công bố sau khi có PDF thực, quyền Supplier và QA xác nhận ngưỡng Buyer.
