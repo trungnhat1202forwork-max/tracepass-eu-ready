@@ -52,10 +52,15 @@ try {
 
   await page.goto(base + "/hop-tac", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Cổng cộng tác trực tuyến" }).waitFor();
-  // CI deliberately has no Lovable Cloud keys. It must fail closed, not send
-  // signup/file data to the previously hardcoded unrelated Supabase backend.
-  await page.getByRole("heading", { name: "Chưa kết nối frontend đúng TRACEPASS Cloud" }).waitFor();
-  console.log("PASS: cloud route blocks unverified backend instead of using legacy URL");
+  // CI may inherit Lovable Cloud's public .env after Cloud has been enabled.
+  // Accept either verified login state or an explicit fail-closed error, never a
+  // silent fallback to the unrelated legacy Supabase endpoint.
+  const cloudError = page.getByRole("heading", { name: "Chưa kết nối frontend đúng TRACEPASS Cloud" });
+  const loginPrompt = page.getByRole("heading", { name: "Đăng nhập để bắt đầu cộng tác" });
+  await cloudError.or(loginPrompt).first().waitFor({ timeout: 20000 });
+  console.log((await loginPrompt.isVisible())
+    ? "PASS: Cloud portal verified, requires real Supabase Auth sign-in"
+    : "PASS: Cloud portal safely blocks unverified backend");
 
   await page.goto(base + "/dpp/ho-so/not-a-uuid", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "DPP không khả dụng" }).waitFor();
