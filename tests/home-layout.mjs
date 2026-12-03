@@ -117,10 +117,12 @@ try {
       dash: getComputedStyle(document.querySelector(".tp-home-network-line-flow")).animationName,
       dot: getComputedStyle(document.querySelector(".tp-home-network-pulse-halo")).animationName,
       card: getComputedStyle(document.querySelector(".tp-home-network-card")).animationName,
+      icon: getComputedStyle(document.querySelector(".tp-home-network-card-icon svg")).animationName,
     }));
     if (connectedMotion.paths !== 4 || !connectedMotion.dash.includes("tp-home-eco-dash") ||
         !connectedMotion.dot.includes("tp-home-node-glow") ||
-        !connectedMotion.card.includes("tp-home-eco-float")) {
+        !connectedMotion.card.includes("tp-home-eco-card-glow") ||
+        !connectedMotion.icon.includes("tp-home-eco-float")) {
       throw new Error("Ecosystem animated connections missing: " + JSON.stringify(connectedMotion));
     }
     const supplier = motion.getByRole("link", { name: /Bằng chứng Supplier/ });
@@ -163,7 +165,7 @@ try {
       dash: getComputedStyle(document.querySelector(".tp-home-network-line-flow")).animationName,
       card: getComputedStyle(document.querySelector(".tp-home-network-card")).animationName,
     }));
-    if (networkReduced.dash !== "none" || networkReduced.card !== "none")
+    if (networkReduced.dash !== "none" || networkReduced.card !== "none" || networkReduced.icon !== "none")
       throw new Error("Animated ecosystem ignored reduced-motion preference: " + JSON.stringify(networkReduced));
     if (reduced.animation !== "none" || reduced.opacity !== "1")
       throw new Error("Reduced-motion accessibility fallback failed " + JSON.stringify(reduced));
