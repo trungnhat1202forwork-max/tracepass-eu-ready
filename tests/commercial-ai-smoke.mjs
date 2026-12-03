@@ -50,7 +50,7 @@ try {
     waitUntil:"domcontentloaded"
   });
   await page.getByRole("heading",{name:"Trợ lý AI dành cho doanh nghiệp"}).waitFor({timeout:17000});
-  await page.getByRole("link",{name:"Cổng cộng tác · Buyer / SME / Supplier"}).waitFor({timeout:17000});
+  await page.locator('nav[aria-label="Các phân hệ TRACEPASS"]').getByRole("link",{name:"Cổng cộng tác · Buyer / SME / Supplier"}).waitFor({timeout:17000});
   await page.waitForFunction(()=>sessionStorage.getItem("tracepass.demo.active.v1")===null,{
     timeout:17000
   });
