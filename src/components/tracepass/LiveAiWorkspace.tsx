@@ -361,7 +361,7 @@ function AuthorizedAiWorkspace({orgId,requestId,userId,token}:{
           <strong>Giới hạn thương mại:</strong> Hạn mức và vai trò được kiểm tra trên Cloud. Thanh toán, hóa đơn, lưu trữ lịch sử hội thoại theo hợp đồng và giám sát mức sử dụng còn cần được nghiệm thu trước khi bán rộng rãi.
         </p>
       </aside>
-    </div]}
+    </div>}
     {preview&&<div role="dialog" aria-modal="true" aria-label="Xem chứng từ PDF riêng tư"
       className="fixed inset-0 z-[100] flex flex-col bg-slate-950/85 p-3 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-xl bg-background p-3 sm:px-5">
