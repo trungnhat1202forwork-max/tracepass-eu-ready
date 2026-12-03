@@ -36,6 +36,7 @@ function Editor({ ws }: { ws: Workspace }) {
   const [selectedId, setSelectedId] = useState("");
   const p = ws.products.find((x) => x.id === selectedId) ?? ws.products[0];
   if (!p) return <div className="surface-card p-8">Chưa có sản phẩm. Hãy thêm sản phẩm trước khi tạo DPP.</div>;
+  const productId = p.id;
 
   const d = p.dpp;
   const evidences = ws.evidence.filter((x) => x.productId === p.id);
