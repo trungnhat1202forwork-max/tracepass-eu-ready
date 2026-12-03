@@ -109,7 +109,9 @@ try {
       return {
         desktop: float ? getComputedStyle(float).animationName : "none",
         phone: phone ? getComputedStyle(phone).animationName : "none",
-        headlineGradient: headline ? getComputedStyle(headline).backgroundImage : "none",
+        headlineColor: headline ? getComputedStyle(headline).color : "none",
+        headingColor: document.querySelector(".tp-home-hero h1")
+          ? getComputedStyle(document.querySelector(".tp-home-hero h1")).color : "none",
       };
     });
     const connectedMotion = await motion.evaluate(() => ({
@@ -134,7 +136,7 @@ try {
     console.log("PASS GreanCompass-style animated SVG connectors, pulse, hover highlight and active links");
     if (!visualMotion.desktop.includes("tp-home-levitate") ||
         !visualMotion.phone.includes("tp-home-phone-float") ||
-        visualMotion.headlineGradient === "none") {
+        visualMotion.headlineColor === visualMotion.headingColor) {
       throw new Error("Soft motion or gradient missing: " + JSON.stringify(visualMotion));
     }
     const module = motion.locator(".tp-home-module").first();
