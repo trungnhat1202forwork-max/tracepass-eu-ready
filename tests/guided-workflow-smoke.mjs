@@ -15,7 +15,7 @@ try {
   await page.getByRole("heading",{name:"SME phân công"}).waitFor();
   await page.getByRole("button",{name:/Tạo & đính kèm phiếu MẪU/}).click();
   await page.getByText("Đã tạo tệp hình có dấu DEMO").waitFor();
-  await page.getByRole("button",{name:/Chuyển nhiệm vụ sang Supplier/}).click();
+  await page.getByRole("button",{name:/Tiếp theo: Supplier nộp hồ sơ/}).click();
 
   const lot=page.getByRole("textbox",{name:/LOT trên báo cáo Supplier/});
   await lot.fill("LOT-TEST-WRONG");
