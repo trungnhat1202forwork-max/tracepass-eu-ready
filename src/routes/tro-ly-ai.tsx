@@ -7,15 +7,26 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/tracepass/AppShell";
+import { LiveAiWorkspace } from "@/components/tracepass/LiveAiWorkspace";
 import { WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
-import { DemoEntryLink, useDemoMode } from "@/lib/tracepass/demo-mode";
+import { DemoEntryLink, exitDemo, useDemoMode } from "@/lib/tracepass/demo-mode";
 import type { Workspace } from "@/lib/tracepass/workspace";
 import { buildAiContextPack, parseAiFocus, parseAiRef, type AiFocus, type AiReference } from "@/lib/tracepass/ai-context";
 
+type AssistantSearch={
+  focus:AiFocus;
+  ref:string;
+  mode?:"demo"|"live";
+  org?:string;
+  request?:string;
+};
 export const Route = createFileRoute("/tro-ly-ai")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>):AssistantSearch => ({
     focus: parseAiFocus(search["focus"]),
     ref: parseAiRef(search["ref"]),
+    ...(search["mode"]==="live" ? {mode:"live" as const} : {}),
+    ...(typeof search["org"]==="string" ? {org:parseAiRef(search["org"])} : {}),
+    ...(typeof search["request"]==="string" ? {request:parseAiRef(search["request"])} : {}),
   }),
   head: () => ({ meta: [
     { title: "Trợ lý AI hỏi–đáp | TRACEPASS" },
@@ -31,7 +42,22 @@ type Availability = "checking" | "ready" | "not-configured";
 
 function AssistantPage() {
   const demo = useDemoMode();
-  const { focus, ref } = Route.useSearch();
+  const { focus, ref, mode, org, request } = Route.useSearch();
+  useEffect(()=>{
+    if(mode!=="live"||!demo||typeof window==="undefined")return;
+    // An explicit Cloud route must never inherit the prior browser-demo mode.
+    const url=new URL(window.location.href);
+    url.searchParams.delete("demo");
+    exitDemo(url.pathname+url.search);
+  },[mode,demo]);
+  if (mode==="live" && org && request)
+    return <AppShell><LiveAiWorkspace orgId={org} requestId={request}/></AppShell>;
+  if (mode==="live")
+    return <AppShell><div className="mx-auto max-w-3xl rounded-3xl border border-border bg-card p-7 sm:p-10">
+      <h1 className="text-2xl font-bold">Chọn yêu cầu trong TRACEPASS Cloud</h1>
+      <p className="mt-3 text-sm leading-7 text-muted-foreground">Để AI chỉ đọc dữ liệu đúng tổ chức, vui lòng mở cổng cộng tác, chọn doanh nghiệp SME và một yêu cầu PO/LOT. Sau đó bấm “Mở trợ lý AI” ngay trong hồ sơ.</p>
+      <Link to="/hop-tac" className="mt-5 inline-flex rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground">Về cổng cộng tác Cloud</Link>
+    </div></AppShell>;
   if (!demo) return <AppShell><div className="mx-auto max-w-3xl rounded-3xl border border-border bg-card p-7 sm:p-10">
     <div className="inline-flex size-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><Sparkles/></div>
     <h1 className="mt-5 text-3xl font-bold">Trợ lý AI TRACEPASS</h1>
