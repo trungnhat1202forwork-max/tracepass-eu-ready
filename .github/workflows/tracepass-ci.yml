@@ -57,3 +57,15 @@ jobs:
             sleep 1
           done
           BASE_URL=http://127.0.0.1:3789 bun tests/browser-smoke.mjs
+
+      - name: Test preview-like Vite development runtime
+        run: |
+          set -euo pipefail
+          bunx vite dev --host 127.0.0.1 --port 3790 >/tmp/tracepass-dev.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 25); do
+            if curl -fsS http://127.0.0.1:3790/ >/dev/null; then break; fi
+            sleep 1
+          done
+          BASE_URL=http://127.0.0.1:3790 bun tests/browser-smoke.mjs || { cat /tmp/tracepass-dev.log; exit 1; }
