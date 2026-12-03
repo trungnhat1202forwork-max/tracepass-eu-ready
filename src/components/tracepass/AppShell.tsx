@@ -15,6 +15,7 @@ import {
   Gauge,
   Sparkles,
   ChevronsUpDown,
+  Cloud,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ function useNav() {
   const { role } = useWorkspaceRole();
   const sme = [
     { to: "/tong-quan", label: t.nav.overview, icon: LayoutDashboard },
+    { to: "/hop-tac", label: "Workspace trực tuyến", icon: Cloud },
     { to: "/yeu-cau", label: "Yêu cầu truy xuất", icon: ClipboardList },
     { to: "/san-pham", label: t.nav.products, icon: Package },
     { to: "/nha-cung-cap", label: "Nhà cung cấp", icon: Network },
@@ -47,6 +49,7 @@ function useNav() {
     { to: "/cai-dat", label: t.nav.settings, icon: Settings },
   ] as const;
   const supplier = [
+    { to: "/hop-tac", label: "Workspace trực tuyến", icon: Cloud },
     { to: "/cong-nha-cung-cap", label: "Tổng quan Supplier", icon: Gauge },
     { to: "/nha-cung-cap", label: "Kết nối đối tác", icon: Network },
     { to: "/kho-du-lieu", label: "Dữ liệu đã chia sẻ", icon: Database },
@@ -64,6 +67,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isOnline = pathname === "/hop-tac" || pathname.startsWith("/hop-tac/");
   const t = useTranslations();
   const nav = useNav();
   const { role, setRole, organizationName } = useWorkspaceRole();
@@ -126,7 +130,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="border-t border-sidebar-border p-4">
-          <DropdownMenu>
+          {isOnline ? <div className="rounded-xl border border-border bg-card p-3">
+            <p className="text-[12px] font-bold text-primary">Supabase Cloud · Online</p>
+            <p className="mt-1 text-[12px] text-muted-foreground">Tổ chức và quyền được xác thực trên máy chủ. Chọn tổ chức trong trang Workspace trực tuyến.</p>
+          </div> : (          <DropdownMenu>
             <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-colors hover:bg-muted/50">
               <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
                 {role === "sme" ? "SME" : "SUP"}
@@ -160,6 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
         </div>
       </aside>
 
@@ -211,7 +219,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           </div>
           <nav className="hidden items-center gap-1 lg:flex">
-            {nav.filter((item) => role !== "sme" || ["/tong-quan", "/yeu-cau", "/kho-du-lieu", "/dpp"].includes(item.to)).slice(0, 5).map((item) => (
+            {nav.filter((item) => role !== "sme" || ["/tong-quan", "/hop-tac", "/yeu-cau", "/kho-du-lieu", "/dpp"].includes(item.to)).slice(0, 5).map((item) => (
               <Link
                 key={item.to}
                 to={item.to}

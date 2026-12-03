@@ -1,0 +1,25 @@
+name: TRACEPASS Lovable Cloud Preview check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-cloud-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: |
+          bun install --frozen-lockfile
+          bun add -d playwright
+          bunx playwright install --with-deps chromium
+      - name: Check actual Lovable Preview Cloud ping
+        run: bun tests/cloud-preview-smoke.mjs

@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { supabase } from "@/integrations/supabase/client";
+import { checkTracepassCloud, supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/dang-nhap")({
   head: () => ({ meta: [{ title: "Đăng nhập B2B | TRACEPASS" }] }),
@@ -30,6 +30,8 @@ function Login() {
   const [pending, setPending] = useState(false);
   async function signIn() {
     setPending(true);
+    const cloud = await checkTracepassCloud();
+    if (!cloud.ok) { setPending(false); toast.error(cloud.message); return; }
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setPending(false);
     if (error) {
@@ -37,10 +39,12 @@ function Login() {
       return;
     }
     toast.success("Đăng nhập thành công");
-    void navigate({ to: "/tong-quan" });
+    void navigate({ to: "/hop-tac" });
   }
   async function signUp() {
     setPending(true);
+    const cloud = await checkTracepassCloud();
+    if (!cloud.ok) { setPending(false); toast.error(cloud.message); return; }
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -110,7 +114,7 @@ function Login() {
             </div>
             <h2 className="mt-5 text-3xl font-bold">Truy cập workspace</h2>
             <p className="mt-2 text-muted-foreground">
-              Đăng nhập để gửi yêu cầu, xác nhận dữ liệu và phát hành DPP.
+              Tài khoản Supabase Auth thật. Sau khi đăng nhập, tổ chức sẽ quyết định quyền SME, Supplier, Buyer hoặc QA.
             </p>
           </div>
           <Tabs defaultValue="login">
@@ -178,7 +182,7 @@ function Login() {
               </Button>
               <p className="flex items-start gap-2 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
                 <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald" />
-                Sau khi xác nhận email, quản trị viên sẽ gán bạn vào đúng tổ chức SME hoặc Supplier.
+                Sau khi xác nhận email, bạn có thể tạo tổ chức SME/Supplier/Buyer hoặc nhập mã mời đã nhận. Không tự chọn quyền QA.
               </p>
             </TabsContent>
           </Tabs>
