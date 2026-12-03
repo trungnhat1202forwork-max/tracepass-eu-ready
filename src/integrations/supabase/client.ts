@@ -37,7 +37,14 @@ export async function checkTracepassCloud(): Promise<{ ok: boolean; message: str
         message: "Endpoint Supabase chưa trỏ tới database TRACEPASS Cloud riêng. Không đăng nhập hoặc tải hồ sơ để tránh gửi nhầm dữ liệu.",
       };
     }
-    return { ok: true, message: "Đã xác nhận kết nối Supabase TRACEPASS Cloud." };
+    const version=await supabase.rpc("tp_cloud_security_version");
+    if (version.error || version.data !== "TRACEPASS_CLOUD_V2_RLS") {
+      return {
+        ok: false,
+        message: "TRACEPASS Cloud đang chờ bản vá phân quyền V2 cho Supplier/LOT. Tạm khóa thao tác dữ liệu thật; bản demo vẫn sử dụng được.",
+      };
+    }
+    return { ok: true, message: "Đã xác nhận TRACEPASS Cloud với chính sách RLS phiên bản V2." };
   } catch {
     return { ok: false, message: "Không kết nối được tới Supabase TRACEPASS Cloud." };
   }
