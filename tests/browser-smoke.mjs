@@ -50,6 +50,17 @@ try {
   await page.getByRole("heading", { name: "Không tìm thấy DPP" }).waitFor();
   console.log("PASS: đường dẫn DPP sai không hiển thị sản phẩm khác");
 
+  await page.goto(base + "/hop-tac", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Cổng cộng tác trực tuyến" }).waitFor();
+  // CI deliberately has no Lovable Cloud keys. It must fail closed, not send
+  // signup/file data to the previously hardcoded unrelated Supabase backend.
+  await page.getByRole("heading", { name: "Chưa kết nối frontend đúng TRACEPASS Cloud" }).waitFor();
+  console.log("PASS: cloud route blocks unverified backend instead of using legacy URL");
+
+  await page.goto(base + "/dpp/ho-so/not-a-uuid", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "DPP không khả dụng" }).waitFor();
+  console.log("PASS: public DPP invalid token reveals no data");
+
   // Lovable renders Preview in a third-party iframe. Some browsers can deny
   // localStorage in that context; the homepage must still render.
   const restricted = await browser.newContext({ locale: "vi-VN" });
