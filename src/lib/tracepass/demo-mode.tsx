@@ -6,8 +6,15 @@ const LOCAL_EVENT = "tracepass-demo-mode-changed";
 
 export function demoEnabledInBrowser(): boolean {
   if (typeof window === "undefined") return false;
-  try { return window.sessionStorage.getItem(FLAG) === "1"; }
-  catch { return false; }
+  try {
+    // Native link navigation before hydration must enter the sample workspace too.
+    // The URL is an explicit user-selected demo intent, never a security role.
+    if (new URLSearchParams(window.location.search).get("demo") === "1") {
+      window.sessionStorage.setItem(FLAG, "1");
+      return true;
+    }
+    return window.sessionStorage.getItem(FLAG) === "1";
+  } catch { return new URLSearchParams(window.location.search).get("demo") === "1"; }
 }
 
 function subscribe(callback: () => void) {
@@ -48,6 +55,6 @@ export function resetDemoWorkspace() {
 export function DemoEntryLink({ children, className, destination = "/tong-quan" }: {
   children: ReactNode; className?: string; destination?: string;
 }) {
-  return <a href={destination} className={className} data-demo-entry="true"
+  return <a href={destination + (destination.includes("?") ? "&" : "?") + "demo=1"} className={className} data-demo-entry="true"
     onClick={(event) => { event.preventDefault(); enterDemo(destination); }}>{children}</a>;
 }
