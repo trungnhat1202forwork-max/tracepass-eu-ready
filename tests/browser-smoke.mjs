@@ -8,9 +8,18 @@ const page = await context.newPage();
 try {
   const homeResponse = await page.goto(base + "/", { waitUntil: "domcontentloaded" });
   if (!homeResponse || homeResponse.status() !== 200) throw new Error("Homepage HTTP " + (homeResponse?.status() ?? "no response"));
-  await page.getByRole("heading", { name: /Biến dữ liệu rời rạc thành/ }).waitFor({ timeout: 15000 });
+  await page.getByRole("heading", { name: /Từ yêu cầu của buyer đến hộ chiếu số sản phẩm/ }).waitFor({ timeout: 15000 });
   if (await page.getByText("This page didn't load").count()) throw new Error("Trang chủ đang hiển thị ErrorComponent");
   console.log("PASS: homepage render, không hiển thị fallback This page didn't load");
+  await page.getByRole("link", { name: /Bắt đầu với TRACEPASS/ }).waitFor();
+  await page.getByRole("link", { name: /Vào workspace/ }).waitFor();
+  if (await page.getByText("Thử demo SME").count()) throw new Error("Homepage vẫn còn CTA demo cũ");
+  const productLogo = page.getByRole("link", { name: "TRACEPASS – Trang chủ" }).locator("img");
+  await productLogo.waitFor();
+  if (!(await productLogo.evaluate((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0))) {
+    throw new Error("Logo TRACEPASS không tải được");
+  }
+  console.log("PASS: SaaS homepage product CTA and original brand logo");
 
   await page.goto(base + "/tong-quan", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Tổng quan", exact: true }).waitFor({ timeout: 15000 });
@@ -79,7 +88,7 @@ try {
     const restrictedPage = await restricted.newPage();
     const restrictedResponse = await restrictedPage.goto(base + "/", { waitUntil: "domcontentloaded" });
     if (!restrictedResponse || restrictedResponse.status() !== 200) throw new Error("Restricted homepage status " + restrictedResponse?.status());
-    await restrictedPage.getByRole("heading", { name: /Biến dữ liệu rời rạc thành/ }).waitFor({ timeout: 15000 });
+    await restrictedPage.getByRole("heading", { name: /Từ yêu cầu của buyer đến hộ chiếu số sản phẩm/ }).waitFor({ timeout: 15000 });
     if (await restrictedPage.getByText("This page didn't load").count()) throw new Error("Ứng dụng lỗi khi Lovable iframe không cho localStorage");
     console.log("PASS: homepage survives blocked third-party localStorage");
   } finally {

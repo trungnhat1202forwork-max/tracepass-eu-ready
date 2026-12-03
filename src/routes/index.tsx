@@ -1,168 +1,328 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
-  Bot,
-  Database,
+  ArrowUpRight,
+  Check,
+  ChevronRight,
   FileCheck2,
-  Network,
+  FileText,
+  LockKeyhole,
+  QrCode,
   ShieldCheck,
-  Sparkles,
-  Users,
 } from "lucide-react";
 import { Brandmark } from "@/components/tracepass/Brandmark";
-import { SupplyNetwork } from "@/components/tracepass/SupplyNetwork";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import textilePhoto from "@/assets/tshirt-hero.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "TRACEPASS — Hạ tầng dữ liệu tuân thủ chuỗi cung ứng" },
+      {
+        title: "TRACEPASS | Truy xuất chuỗi cung ứng và quản lý DPP cho ngành dệt may",
+      },
       {
         name: "description",
         content:
-          "Nền tảng B2B kết nối SME và nhà cung cấp, tạo lịch sử dữ liệu truy xuất và DPP cho thị trường EU.",
+          "TRACEPASS giúp doanh nghiệp dệt may xử lý yêu cầu truy xuất theo PO/LOT, cộng tác với nhà cung cấp, đối chiếu ISO 105-C06 và quản lý DPP có phân quyền.",
       },
+      { property: "og:title", content: "TRACEPASS | To local – Go global" },
+      {
+        property: "og:description",
+        content: "Từ yêu cầu của buyer đến hồ sơ DPP: một luồng dữ liệu có bằng chứng, trách nhiệm và quyền chia sẻ.",
+      },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Landing,
 });
 
+const workflow = [
+  {
+    number: "01",
+    title: "Tiếp nhận yêu cầu",
+    desc: "Ghi nhận buyer, PO, LOT, hạn phản hồi và tiêu chí cần chứng minh.",
+  },
+  {
+    number: "02",
+    title: "Thu thập bằng chứng",
+    desc: "Điều phối supplier cung cấp chứng từ và kết quả kiểm nghiệm theo đúng lô.",
+  },
+  {
+    number: "03",
+    title: "Phát hiện phần thiếu",
+    desc: "Rà soát hồ sơ, phiên bản tài liệu và những hạng mục chưa đủ căn cứ.",
+  },
+  {
+    number: "04",
+    title: "QA đối chiếu",
+    desc: "Kiểm tra báo cáo thử nghiệm với ngưỡng riêng do buyer yêu cầu.",
+  },
+  {
+    number: "05",
+    title: "Quản lý DPP",
+    desc: "Công bố dữ liệu được phép chia sẻ theo phiên bản và mở qua QR.",
+  },
+] as const;
+
+const plans = [
+  { name: "Starter", price: "1,45", description: "Bắt đầu quản lý dữ liệu truy xuất trong một không gian làm việc." },
+  { name: "Professional", price: "2,99", description: "Dành cho doanh nghiệp cần phối hợp thường xuyên với đối tác." },
+  { name: "Premium", price: "4,59", description: "Dành cho quy trình cần quản trị dữ liệu và quyền chia sẻ sâu hơn." },
+] as const;
+
 function Landing() {
   return (
-    <div className="min-h-screen overflow-hidden bg-background">
-      <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-        <div className="flex items-center gap-3">
-          <Brandmark className="size-11" />
-          <div>
-            <p className="text-lg font-extrabold tracking-tight">TRACEPASS</p>
-            <p className="text-[11px] font-bold tracking-[.18em] text-emerald uppercase">
-              To local – Go global
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <Badge variant="outline" className="hidden sm:flex">
-            <span className="mr-2 size-2 rounded-full bg-emerald tp-live-dot" />
-            Trải nghiệm sản phẩm minh họa
-          </Badge>
-          <Button asChild variant="ghost">
-            <Link to="/dang-nhap">Đăng nhập</Link>
-          </Button>
-          <Button asChild>
-            <Link to="/hop-tac">
-              Workspace online
-              <ArrowRight className="size-4" />
+    <div className="tp-home min-h-screen bg-background text-foreground">
+      <a href="#noi-dung" className="tp-home-skip">Bỏ qua điều hướng</a>
+      <header className="tp-home-header">
+        <div className="tp-home-wrap tp-home-header-inner">
+          <Link to="/" className="tp-home-logo" aria-label="TRACEPASS – Trang chủ">
+            <Brandmark className="size-11" />
+            <span className="tp-home-logo-type">
+              <strong>TRACEPASS</strong>
+              <span>To local – Go global</span>
+            </span>
+          </Link>
+          <nav aria-label="Điều hướng trang chủ" className="tp-home-nav">
+            <a href="#giai-phap">Giải pháp</a>
+            <a href="#quy-trinh">Quy trình</a>
+            <a href="#iso">Đối chiếu ISO</a>
+            <a href="#goi-dich-vu">Gói dịch vụ</a>
+          </nav>
+          <div className="tp-home-actions">
+            <Link className="tp-home-signin" to="/dang-nhap">Đăng nhập</Link>
+            <Link className="tp-home-action tp-home-action-primary tp-home-header-cta" to="/hop-tac">
+              Vào workspace <ArrowUpRight size={17} aria-hidden="true" />
             </Link>
-          </Button>
+          </div>
         </div>
       </header>
-      <main>
-        <section className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 pt-12 pb-20 lg:grid-cols-[.9fr_1.1fr] lg:pt-20">
-          <div className="relative z-10">
-            <Badge className="mb-5 border border-primary/15 bg-primary-soft text-primary hover:bg-primary-soft">
-              <Sparkles className="mr-1.5 size-3.5" />
-              Hạ tầng dữ liệu tuân thủ B2B
-            </Badge>
-            <h1 className="max-w-3xl text-5xl leading-[1.05] font-extrabold tracking-[-.045em] sm:text-6xl">
-              Biến dữ liệu rời rạc thành{" "}
-              <span className="bg-[image:var(--gradient-brand)] bg-clip-text text-transparent">
-                hộ chiếu số có lịch sử.
-              </span>
-            </h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-muted-foreground">
-              TRACEPASS kết nối doanh nghiệp xuất khẩu và nhà cung cấp trên một luồng dữ liệu có
-              bằng chứng, quyền chia sẻ, phiên bản và dấu vết xác nhận — sẵn sàng cho DPP tại EU.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="h-12 px-7">
-                <Link to="/tong-quan">
-                  Thử demo SME
-                  <ArrowRight className="size-4" />
+
+      <main id="noi-dung">
+        <section className="tp-home-hero">
+          <div className="tp-home-wrap tp-home-hero-grid">
+            <div className="tp-home-hero-copy">
+              <p className="tp-home-section-label"><span aria-hidden="true" /> Nền tảng SaaS B2B cho ngành dệt may</p>
+              <h1>
+                Từ yêu cầu của buyer đến <span>hộ chiếu số sản phẩm.</span>
+              </h1>
+              <p className="tp-home-hero-description">
+                Một luồng công việc để doanh nghiệp xử lý PO/LOT, phối hợp nhà cung cấp,
+                kiểm tra bằng chứng và quản lý DPP — thay cho việc tìm hồ sơ rải rác
+                trong email, Excel và bản giấy.
+              </p>
+              <div className="tp-home-hero-actions">
+                <Link to="/dang-nhap" className="tp-home-action tp-home-action-primary">
+                  Bắt đầu với TRACEPASS <ArrowRight size={18} aria-hidden="true" />
                 </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="h-12 px-7">
-                <Link to="/cong-nha-cung-cap">
-                  Demo Supplier
-                  <Users className="size-4" />
-                </Link>
-              </Button>
-            </div>
-            <p className="mt-4 max-w-xl text-[13px] text-muted-foreground">Chế độ demo sử dụng dữ liệu mẫu cục bộ. Workspace online sử dụng tài khoản Supabase và quyền tổ chức thật; không tự chuyển dữ liệu demo sang Cloud.</p>
-            <div className="mt-9 grid max-w-xl grid-cols-3 gap-3">
-              {[
-                ["02", "Phân hệ nghiệp vụ"],
-                ["03", "Cấp tái sử dụng dữ liệu"],
-                ["01", "Bộ đối chiếu ISO mẫu"],
-              ].map(([v, l]) => (
-                <div key={l} className="rounded-xl border bg-card p-3">
-                  <p className="text-xl font-bold">{v}</p>
-                  <p className="text-xs text-muted-foreground">{l}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="relative">
-            <div className="absolute -inset-16 -z-10 rounded-full bg-primary/5 blur-3xl" />
-            <div className="tp-float rounded-3xl border bg-card p-4 shadow-[var(--shadow-raised)]">
-              <SupplyNetwork compact />
-              <div className="grid grid-cols-3 gap-3 p-2">
-                {[
-                  [FileCheck2, "Đối chiếu ISO", "QA"],
-                  [ShieldCheck, "EU readiness", "Đang chuẩn bị"],
-                  [FileCheck2, "DPP prototype", "Có phiên bản"],
-                ].map(([Icon, l, v]) => {
-                  const I = Icon as typeof Bot;
-                  return (
-                    <div key={String(l)} className="rounded-xl bg-muted/60 p-3">
-                      <I className="mb-2 size-5 text-primary" />
-                      <p className="text-xs text-muted-foreground">{String(l)}</p>
-                      <p className="font-bold">{String(v)}</p>
-                    </div>
-                  );
-                })}
+                <a href="#quy-trinh" className="tp-home-action tp-home-action-secondary">
+                  Xem cách hoạt động <ChevronRight size={18} aria-hidden="true" />
+                </a>
               </div>
+              <p className="tp-home-hero-caption">
+                Dữ liệu theo từng lô hàng <span aria-hidden="true">·</span> Quyền chia sẻ rõ ràng <span aria-hidden="true">·</span> Lịch sử xác nhận
+              </p>
+            </div>
+
+            <div className="tp-home-product-art" aria-label="Cấu trúc không gian làm việc TRACEPASS">
+              <div className="tp-home-desktop">
+                <div className="tp-home-desktop-bar">
+                  <span className="tp-home-desktop-brand"><Brandmark className="size-6" /> TRACEPASS</span>
+                  <span className="tp-home-desktop-title">Quản lý dữ liệu chuỗi cung ứng</span>
+                </div>
+                <div className="tp-home-desktop-inner">
+                  <div className="tp-home-desktop-sidebar" aria-hidden="true">
+                    <span className="tp-home-sidebar-title">WORKSPACE</span>
+                    <span className="tp-home-sidebar-item">Tổng quan</span>
+                    <span className="tp-home-sidebar-item tp-home-sidebar-active">Yêu cầu truy xuất</span>
+                    <span className="tp-home-sidebar-item">Nhà cung cấp</span>
+                    <span className="tp-home-sidebar-item">Bằng chứng</span>
+                    <span className="tp-home-sidebar-item">Quản lý DPP</span>
+                  </div>
+                  <div className="tp-home-desktop-content">
+                    <div className="tp-home-desktop-heading">
+                      <div>
+                        <span className="tp-home-desktop-context">Phân hệ 01</span>
+                        <strong>Yêu cầu truy xuất</strong>
+                      </div>
+                      <FileText size={21} strokeWidth={1.8} aria-hidden="true" />
+                    </div>
+                    <div className="tp-home-desktop-meta">
+                      <div><span>Tham chiếu</span><strong>PO / LOT</strong></div>
+                      <div><span>Người yêu cầu</span><strong>Buyer</strong></div>
+                      <div><span>Đơn vị phản hồi</span><strong>SME & Supplier</strong></div>
+                    </div>
+                    <p className="tp-home-desktop-subtitle">Các bước xử lý hồ sơ</p>
+                    <div className="tp-home-desktop-list">
+                      <div><span className="tp-home-dot-number">01</span><span>Ghi nhận yêu cầu & hạn phản hồi</span><Check size={15} aria-hidden="true" /></div>
+                      <div><span className="tp-home-dot-number">02</span><span>Thu thập chứng từ theo LOT</span><ChevronRight size={15} aria-hidden="true" /></div>
+                      <div><span className="tp-home-dot-number">03</span><span>Đối chiếu báo cáo ISO qua QA</span><ChevronRight size={15} aria-hidden="true" /></div>
+                      <div><span className="tp-home-dot-number">04</span><span>Chuẩn bị dữ liệu chia sẻ DPP</span><ChevronRight size={15} aria-hidden="true" /></div>
+                    </div>
+                    <div className="tp-home-desktop-footer">Dữ liệu thuộc quyền kiểm soát của từng tổ chức</div>
+                  </div>
+                </div>
+              </div>
+              <div className="tp-home-phone">
+                <div className="tp-home-phone-top">
+                  <span>TRACEPASS</span>
+                  <QrCode size={18} aria-hidden="true" />
+                </div>
+                <div className="tp-home-phone-photo"><img src={textilePhoto} alt="Sản phẩm áo thun dệt may" /></div>
+                <strong>Hộ chiếu số</strong>
+                <span className="tp-home-phone-caption">Dữ liệu sản phẩm được phép công bố</span>
+                <div className="tp-home-phone-row">Nguồn gốc <ChevronRight size={15} aria-hidden="true" /></div>
+                <div className="tp-home-phone-row">Thành phần <ChevronRight size={15} aria-hidden="true" /></div>
+                <div className="tp-home-phone-row">Bằng chứng <ChevronRight size={15} aria-hidden="true" /></div>
+              </div>
+              <p className="tp-home-product-note">Minh họa cấu trúc giao diện · Dữ liệu nghiệp vụ được truy cập sau đăng nhập</p>
             </div>
           </div>
         </section>
-        <section className="border-y bg-card">
-          <div className="mx-auto grid max-w-7xl gap-4 px-6 py-12 md:grid-cols-4">
-            {[
-              [
-                Network,
-                "Kết nối hai chiều",
-                "Mô phỏng tiếp nhận yêu cầu buyer và công việc cần phối hợp với supplier.",
-              ],
-              [
-                Database,
-                "Kho dữ liệu lịch sử",
-                "Liên kết dữ liệu theo sản phẩm/LOT. Hiện lưu cục bộ trên trình duyệt.",
-              ],
-              [
-                Bot,
-                "Đối chiếu ISO có QA",
-                "Đối chiếu kết quả ISO 105-C06 với ngưỡng buyer, cần QA kiểm tra báo cáo.",
-              ],
-              [
-                FileCheck2,
-                "DPP có phiên bản",
-                "Đóng gói dữ liệu đã xác nhận thành từng snapshot có thể truy vết.",
-              ],
-            ].map(([Icon, title, desc]) => {
-              const I = Icon as typeof Network;
-              return (
-                <article key={String(title)} className="rounded-2xl border bg-background p-5">
-                  <span className="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary">
-                    <I className="size-5" />
-                  </span>
-                  <h2 className="mt-4 font-bold">{String(title)}</h2>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{String(desc)}</p>
+
+        <section className="tp-home-benefits" aria-label="Giá trị của TRACEPASS">
+          <div className="tp-home-wrap tp-home-benefit-grid">
+            <div><strong>Truy xuất theo ngữ cảnh</strong><span>Yêu cầu, PO, LOT và deadline trên cùng một hồ sơ.</span></div>
+            <div><strong>Phối hợp có kiểm soát</strong><span>SME, Supplier và Buyer xem đúng dữ liệu được cấp quyền.</span></div>
+            <div><strong>Chuẩn bị DPP có căn cứ</strong><span>Đối chiếu QA trước khi lựa chọn thông tin công bố.</span></div>
+          </div>
+        </section>
+
+        <section id="giai-phap" className="tp-home-section tp-home-wrap">
+          <div className="tp-home-section-intro">
+            <p className="tp-home-section-label"><span aria-hidden="true" /> Giải pháp TRACEPASS</p>
+            <h2>Hai phân hệ. Một dòng dữ liệu xuyên suốt.</h2>
+            <p>Không tách việc phản hồi buyer khỏi việc xây dựng DPP. Bằng chứng đã kiểm tra có thể được sử dụng lại trong phạm vi được chủ sở hữu cho phép.</p>
+          </div>
+          <div className="tp-home-module-list">
+            <article className="tp-home-module">
+              <div className="tp-home-module-index">01</div>
+              <div className="tp-home-module-copy">
+                <h3>Quản lý & phản hồi yêu cầu truy xuất</h3>
+                <p>Nhận yêu cầu từ buyer theo PO/LOT, phân công supplier, quản lý hạn phản hồi và đối chiếu những tài liệu còn thiếu.</p>
+                <ul>
+                  <li><Check size={16} aria-hidden="true" /> Yêu cầu theo từng PO và LOT</li>
+                  <li><Check size={16} aria-hidden="true" /> Chứng từ và quyền phản hồi của đối tác</li>
+                  <li><Check size={16} aria-hidden="true" /> Kết quả QA và hồ sơ trả lời buyer</li>
+                </ul>
+                <Link to="/hop-tac" className="tp-home-text-link">Truy cập phân hệ <ArrowUpRight size={17} aria-hidden="true" /></Link>
+              </div>
+              <div className="tp-home-module-aside" aria-hidden="true">
+                <span>Buyer request</span>
+                <div className="tp-home-module-flow">
+                  <span>PO / LOT</span><ChevronRight size={17} /><span>Supplier</span><ChevronRight size={17} /><span>QA</span>
+                </div>
+                <small>Quản lý chứng từ, thời hạn và người xác nhận</small>
+              </div>
+            </article>
+            <article className="tp-home-module">
+              <div className="tp-home-module-index">02</div>
+              <div className="tp-home-module-copy">
+                <h3>Tạo & quản lý hộ chiếu số sản phẩm (DPP)</h3>
+                <p>Tập hợp dữ liệu sản phẩm và bằng chứng đã được kiểm tra; quản lý phiên bản công bố, phạm vi chia sẻ và truy cập bằng QR.</p>
+                <ul>
+                  <li><Check size={16} aria-hidden="true" /> Trường dữ liệu thành phần, nguồn gốc, lô hàng</li>
+                  <li><Check size={16} aria-hidden="true" /> Phiên bản DPP và quyền chia sẻ</li>
+                  <li><Check size={16} aria-hidden="true" /> Liên kết QR đến dữ liệu công khai</li>
+                </ul>
+                <Link to="/hop-tac" className="tp-home-text-link">Quản lý DPP <ArrowUpRight size={17} aria-hidden="true" /></Link>
+              </div>
+              <div className="tp-home-module-aside tp-home-module-dpp" aria-hidden="true">
+                <span>Digital Product Passport</span>
+                <div className="tp-home-dpp-symbol"><FileCheck2 size={37} strokeWidth={1.6} /><QrCode size={37} strokeWidth={1.6} /></div>
+                <small>Bản công bố theo phiên bản, có thể thu hồi quyền truy cập</small>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="quy-trinh" className="tp-home-workflow">
+          <div className="tp-home-wrap">
+            <div className="tp-home-section-intro tp-home-section-intro-light">
+              <p className="tp-home-section-label"><span aria-hidden="true" /> Quy trình nghiệp vụ</p>
+              <h2>Từ dữ liệu rời rạc đến một hồ sơ có thể truy vết.</h2>
+              <p>Mỗi bước gắn với một trách nhiệm rõ ràng — thay vì phụ thuộc vào việc trao đổi chứng từ qua nhiều kênh.</p>
+            </div>
+            <ol className="tp-home-steps">
+              {workflow.map((step) => (
+                <li key={step.number}>
+                  <span className="tp-home-step-number">{step.number}</span>
+                  <h3>{step.title}</h3>
+                  <p>{step.desc}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="iso" className="tp-home-section tp-home-wrap tp-home-iso">
+          <div className="tp-home-iso-copy">
+            <p className="tp-home-section-label"><span aria-hidden="true" /> Ngành dệt may</p>
+            <h2>Đối chiếu ISO trên báo cáo thật, không trên một nhãn “đạt chuẩn”.</h2>
+            <p>
+              Với ISO 105-C06:2010, TRACEPASS ghi nhận phương pháp thử độ bền màu khi giặt,
+              kết quả do supplier cung cấp và ngưỡng đánh giá của buyer. QA kiểm tra báo cáo
+              gốc trước khi dữ liệu được đưa vào hồ sơ chia sẻ.
+            </p>
+            <p className="tp-home-iso-caveat">
+              ISO 105-C06 là phương pháp thử; kết quả đối chiếu theo yêu cầu buyer không đồng nghĩa
+              chứng nhận ISO hay xác nhận tuân thủ pháp luật EU.
+            </p>
+            <Link to="/hop-tac" className="tp-home-text-link">Làm việc với bằng chứng ISO <ArrowUpRight size={17} aria-hidden="true" /></Link>
+          </div>
+          <div className="tp-home-iso-panel" aria-label="Ba điều kiện để xác nhận báo cáo ISO">
+            <div className="tp-home-iso-panel-title">
+              <ShieldCheck size={24} strokeWidth={1.8} aria-hidden="true" />
+              <div><strong>ISO 105-C06:2010</strong><span>Độ bền màu khi giặt</span></div>
+            </div>
+            <div className="tp-home-iso-row"><span>01</span><div><strong>Báo cáo kiểm nghiệm</strong><p>Đúng mẫu, LOT, ngày thử và phương pháp.</p></div></div>
+            <div className="tp-home-iso-row"><span>02</span><div><strong>Ngưỡng do buyer yêu cầu</strong><p>So sánh kết quả màu và dây màu theo từng chỉ tiêu.</p></div></div>
+            <div className="tp-home-iso-row"><span>03</span><div><strong>Xác nhận từ QA</strong><p>Có căn cứ và lưu lịch sử trước khi chia sẻ.</p></div></div>
+          </div>
+        </section>
+
+        <section id="goi-dich-vu" className="tp-home-pricing">
+          <div className="tp-home-wrap">
+            <div className="tp-home-section-intro">
+              <p className="tp-home-section-label"><span aria-hidden="true" /> Gói dịch vụ</p>
+              <h2>Mô hình thuê bao phù hợp với quy mô sử dụng.</h2>
+              <p>TRACEPASS được xây dựng theo mô hình B2B SaaS định kỳ với ba gói dịch vụ.</p>
+            </div>
+            <div className="tp-home-plan-grid">
+              {plans.map((plan) => (
+                <article className="tp-home-plan" key={plan.name}>
+                  <h3>{plan.name}</h3>
+                  <p>{plan.description}</p>
+                  <div className="tp-home-plan-price"><strong>{plan.price}</strong><span>triệu đồng / tháng</span></div>
+                  <Link to="/dang-nhap" className="tp-home-plan-link">Tạo tài khoản <ArrowRight size={17} aria-hidden="true" /></Link>
                 </article>
-              );
-            })}
+              ))}
+            </div>
+            <p className="tp-home-pricing-note">
+              Giá gói theo mô hình TRACEPASS; hệ thống chưa tích hợp thanh toán trực tuyến.
+              Không thu phí triển khai ban đầu, phí vượt hạn mức hoặc dịch vụ chuyên gia riêng.
+            </p>
+          </div>
+        </section>
+
+        <section className="tp-home-end">
+          <div className="tp-home-wrap tp-home-end-inner">
+            <div>
+              <h2>Quản lý dữ liệu từng lô hàng ngay trong TRACEPASS.</h2>
+              <p>Đăng nhập để bắt đầu tạo tổ chức, tiếp nhận yêu cầu và làm việc với đối tác có phân quyền.</p>
+            </div>
+            <Link to="/hop-tac" className="tp-home-action tp-home-action-primary">
+              Mở workspace <ArrowUpRight size={18} aria-hidden="true" />
+            </Link>
           </div>
         </section>
       </main>
+      <footer className="tp-home-footer">
+        <div className="tp-home-wrap tp-home-footer-inner">
+          <div className="tp-home-footer-brand"><Brandmark className="size-8" /><span>TRACEPASS</span></div>
+          <p>To local – Go global · Truy xuất nguồn gốc và quản lý dữ liệu DPP cho ngành dệt may</p>
+          <div><Link to="/dang-nhap">Tài khoản</Link><Link to="/hop-tac">Workspace</Link><a href="#noi-dung">Lên đầu trang</a></div>
+        </div>
+      </footer>
     </div>
   );
 }
