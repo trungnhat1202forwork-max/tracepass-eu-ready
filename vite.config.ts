@@ -6,10 +6,15 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// Lovable's own sandbox needs the wrapper's default SSR build integration.
+// Disabling Nitro globally also disables it in Lovable Preview. Keep the custom
+// Node server workflow only for builds outside the Lovable sandbox.
+const inLovableSandbox =
+  process.env.LOVABLE_SANDBOX === "1" || Boolean(process.env.DEV_SERVER__PROJECT_PATH);
+
 export default defineConfig({
   tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     server: { entry: "server" },
   },
-  nitro: false,
+  ...(inLovableSandbox ? {} : { nitro: false }),
 });
