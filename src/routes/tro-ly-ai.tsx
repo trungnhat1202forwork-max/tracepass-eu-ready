@@ -190,7 +190,7 @@ function AssistantChat({ ws, focus, referenceId }: {ws:Workspace; focus:AiFocus;
         <form className="border-t border-border bg-card p-4 sm:p-5" onSubmit={event=>{event.preventDefault();void ask()}}>
           <label htmlFor="tracepass-ai-question" className="mb-2 block text-xs font-bold text-muted-foreground">Câu hỏi của bạn</label>
           <div className="flex items-end gap-2">
-            <textarea ref={input} id="tracepass-ai-question" rows={2} value={draft} maxLength={1000}
+            <textarea id="tracepass-ai-question" rows={2} value={draft} maxLength={1000}
               onChange={event=>setDraft(event.target.value)}
               onKeyDown={event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();void ask();}}}
               placeholder="Ví dụ: Với PO-45812, tôi cần bổ sung chứng từ nào trước khi phản hồi Buyer?"
