@@ -10,7 +10,7 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 // Disabling Nitro globally also disables it in Lovable Preview. Keep the custom
 // Node server workflow only for builds outside the Lovable sandbox.
 const inLovableSandbox =
-  process.env.LOVABLE_SANDBOX === "1" || Boolean(process.env.DEV_SERVER__PROJECT_PATH);
+  process.env["LOVABLE_SANDBOX"] === "1" || Boolean(process.env["DEV_SERVER__PROJECT_PATH"]);
 
 export default defineConfig({
   tanstackStart: {
