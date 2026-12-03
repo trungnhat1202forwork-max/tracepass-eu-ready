@@ -202,6 +202,20 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
   const relevantPublications = publications.filter((p) => p.request_id === selectedRequest?.id && !p.revoked_at);
   const publicUrl = (token: string) => typeof window === "undefined" ? "" :
     new URL("/dpp/ho-so/" + token, window.location.origin).href;
+  const metrics = !active ? [] : active.kind === "sme" ? [
+    { name: "Yêu cầu đang quản lý", count: visibleRequests.filter((r) => r.owner_org_id === active.id).length, help: "Hồ sơ của doanh nghiệp" },
+    { name: "Chờ bằng chứng", count: visibleRequests.filter((r) => r.owner_org_id === active.id && !docs.some((d) => d.request_id === r.id)).length, help: "Yêu cầu chưa có tài liệu" },
+    { name: "DPP đang công bố", count: publications.filter((p) => !p.revoked_at && visibleRequests.some((r) => r.id === p.request_id)).length, help: "Phiên bản có hiệu lực" },
+  ] : active.kind === "supplier" ? [
+    { name: "Yêu cầu được giao", count: visibleRequests.filter((r) => r.supplier_org_id === active.id).length, help: "Theo đúng tổ chức Supplier" },
+    { name: "Bằng chứng đã nộp", count: docs.filter((d) => d.supplier_org_id === active.id).length, help: "Tài liệu đã lưu trên Cloud" },
+    { name: "Chờ báo cáo", count: visibleRequests.filter((r) => r.supplier_org_id === active.id && !docs.some((d) => d.request_id === r.id && d.supplier_org_id === active.id)).length, help: "Yêu cầu chưa có chứng từ" },
+  ] : [
+    { name: "Yêu cầu Buyer", count: inquiries.filter((i) => i.buyer_org_id === active.id).length, help: "Gửi đến doanh nghiệp SME" },
+    { name: "Hồ sơ theo dõi", count: visibleRequests.length, help: "Yêu cầu được phép xem" },
+    { name: "DPP có thể truy cập", count: publications.filter((p) => !p.revoked_at && visibleRequests.some((r) => r.id === p.request_id)).length, help: "Phiên bản được chia sẻ" },
+  ];
+
 
   async function act(work: () => Promise<void>, success: string) {
     if (busy) return;
@@ -354,7 +368,7 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
     .map((o) => ({ value: o.id, label: o.name + " (" + o.id.slice(0, 8) + ")" }));
 
   return (
-    <div className="tp-online-workspace">
+    <div className={"tp-online-workspace tp-online-workspace--" + preferredKind}>
       <nav className="tp-online-workspace-switch" aria-label="Không gian theo tổ chức">
         {viewDestinations.map((view) => (
           <a key={view.kind} href={view.url}
@@ -389,6 +403,13 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
         </div>
       </section>
 
+      {active ? <div className="tp-online-workspace-metrics" aria-label="Tổng quan dữ liệu thật của tổ chức">
+        {metrics.map((item) => <article key={item.name} className="tp-online-workspace-metric">
+          <p>{item.name}</p><strong>{loading ? "—" : item.count}</strong><span>{item.help}</span>
+        </article>)}
+      </div> : null}
+      <details className="tp-online-workspace-setup" open={!active}>
+        <summary>{active ? "Quản lý tổ chức, thành viên và lời mời" : "Bắt đầu: tạo hoặc tham gia tổ chức"}</summary>
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="surface-card p-5">
           <p className="text-[12px] font-bold uppercase tracking-wide text-primary">01 / Khởi tạo tổ chức</p>
@@ -420,11 +441,12 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
           </div>
         </section>
       </div>
+      </details>
 
       {active && <section className="surface-card mt-5 p-5 tp-online-workspace-task">
-        <p className="text-[12px] font-bold uppercase tracking-wide text-primary">03 / Yêu cầu truy xuất theo PO–LOT</p>
+        <p className="text-[12px] font-bold uppercase tracking-wide text-primary">Công việc · {kindText[active.kind]}</p>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="mt-1 text-[21px] font-bold">{kindText[active.kind]}</h2>
+          <h2 className="mt-1 text-[21px] font-bold">{active.kind === "sme" ? "Phản hồi Buyer và quản lý hồ sơ truy xuất" : active.kind === "supplier" ? "Yêu cầu cần cung cấp bằng chứng" : "Theo dõi yêu cầu truy xuất"}</h2>
           <span className="rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground">
             {visibleRequests.length} yêu cầu được cấp quyền xem
           </span>
