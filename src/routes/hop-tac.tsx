@@ -341,6 +341,17 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
     if (error || !data?.signedUrl) { toast.error(error?.message ?? "Không lấy được tệp có quyền."); return; }
     window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
+  async function changeDocumentPermission(d:IsoDoc,allow:boolean){
+    await act(async()=>{
+      const {data,error}=await supabase.rpc("tp_set_document_review_access",{
+        _document:d.id,_allow:allow,
+      });
+      if(error||data!==true)throw new Error(error?.message??"Chưa thay đổi được quyền chia sẻ.");
+    },allow
+      ? "Supplier đã cấp quyền SME xem báo cáo theo LOT."
+      : "Supplier đã thu hồi quyền. Các DPP công khai liên quan cũng bị thu hồi để tránh lộ dữ liệu.");
+  }
+
   async function reviewIso(d: IsoDoc) {
     if (!qaConfirmed) { toast.error("QA cần xem bản PDF gốc và xác nhận bằng ô chọn."); return; }
     await act(async () => {
@@ -564,6 +575,13 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
                 <p className="font-semibold">Báo cáo {d.report_id} · {d.standard ?? "ISO 105-C06:2010"}</p>
                 <p className="text-muted-foreground">Kết quả màu {d.color_grade} · dây màu {d.staining_grade}</p>
                 {active.kind !== "buyer" ? <p className="text-muted-foreground">Phòng thử: {d.lab} · {d.filename}</p> : null}
+                {active.kind === "supplier" && (d.uploaded_by===userId || isAdmin) ? <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <p className="text-xs font-bold">{d.allow_sme_review?"Đang chia sẻ cho SME":"Đã thu hồi / chưa cấp quyền"}</p>
+                  <Button variant="outline" size="sm" disabled={busy}
+                    onClick={()=>void changeDocumentPermission(d,!d.allow_sme_review)}>
+                    {d.allow_sme_review?"Thu hồi quyền SME và DPP liên quan":"Cấp quyền SME xem báo cáo"}
+                  </Button>
+                </div>:null}
                 {active.kind === "sme" && isQa && !relevantReviews.some((v) => v.document_id === d.id) ? (
                   <div className="mt-2 flex flex-col gap-2">
                     <Button variant="outline" size="sm" onClick={() => void openFile(d)}>Mở PDF gốc (liên kết 60 giây)</Button>
