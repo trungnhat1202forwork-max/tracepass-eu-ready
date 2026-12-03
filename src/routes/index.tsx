@@ -74,8 +74,8 @@ function Landing() {
   useEffect(() => {
     // Scroll reveals only on the public marketing page. The default remains
     // visible for SSR, no-JS, unsupported browsers and reduced-motion users.
-    if (!("IntersectionObserver" in window) ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!("IntersectionObserver" in window) || motionPreference.matches) return;
     const root = document.querySelector<HTMLElement>(".tp-home");
     if (!root) return;
     const targets = root.querySelectorAll<HTMLElement>("[data-tp-reveal]");
@@ -89,7 +89,17 @@ function Landing() {
     }, { threshold: 0.08, rootMargin: "0px 0px 30px 0px" });
     root.classList.add("tp-home-motion-ready");
     targets.forEach((target) => observer.observe(target));
+    const onMotionPreferenceChange = (event: MediaQueryListEvent) => {
+      if (!event.matches) return;
+      // No previously-hidden section may stay hidden if the person switches
+      // their OS setting while the website remains open.
+      targets.forEach((target) => target.classList.add("tp-home-visible"));
+      root.classList.remove("tp-home-motion-ready");
+      observer.disconnect();
+    };
+    motionPreference.addEventListener("change", onMotionPreferenceChange);
     return () => {
+      motionPreference.removeEventListener("change", onMotionPreferenceChange);
       observer.disconnect();
       root.classList.remove("tp-home-motion-ready");
     };
