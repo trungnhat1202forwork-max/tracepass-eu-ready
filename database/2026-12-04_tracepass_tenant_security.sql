@@ -57,4 +57,14 @@ BEGIN
   VALUES(r.owner_org_id,auth.uid(),'iso_qa_review',d.id);
   RETURN verdict;
 END $function$;
+
+-- Version marker ensures clients refuse to operate against the old tenant policy.
+CREATE OR REPLACE FUNCTION public.tp_cloud_security_version()
+RETURNS text LANGUAGE sql STABLE
+SET search_path TO '' AS $f$
+  SELECT 'TRACEPASS_CLOUD_V2_RLS'::text
+$f$;
+REVOKE ALL ON FUNCTION public.tp_cloud_security_version() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.tp_cloud_security_version() TO anon, authenticated, service_role;
+
 COMMIT;
