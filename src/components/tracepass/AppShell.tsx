@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/tracepass/auth";
 import { cloudConfigured } from "@/integrations/supabase/client";
+import { exitDemo, resetDemoWorkspace, useDemoMode } from "@/lib/tracepass/demo-mode";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
@@ -38,6 +39,24 @@ function useNav() {
   const t = useTranslations();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { role } = useWorkspaceRole();
+  const demoMode = useDemoMode();
+  // Demo navigation is distinct from real Cloud membership and uses browser-local records only.
+  if (demoMode) {
+    if (role === "supplier") return [
+      { to: "/cong-nha-cung-cap", label: "Không gian nhà cung cấp", icon: Network },
+      { to: "/hop-tac", label: "Cổng cộng tác mẫu", icon: Cloud },
+      { to: "/trai-nghiem", label: "Kịch bản 5 bước", icon: Sparkles },
+      { to: "/tong-quan", label: "Xem phía doanh nghiệp", icon: Building2 },
+    ] as const;
+    return [
+      { to: "/tong-quan", label: "Tổng quan SME", icon: LayoutDashboard },
+      { to: "/yeu-cau", label: "01 · Yêu cầu Buyer", icon: ClipboardList },
+      { to: "/dpp", label: "02 · Quản lý DPP", icon: QrCode },
+      { to: "/cong-nha-cung-cap", label: "Không gian Supplier", icon: Network },
+      { to: "/hop-tac", label: "Cổng cộng tác mẫu", icon: Cloud },
+      { to: "/trai-nghiem", label: "Kịch bản 5 bước", icon: Sparkles },
+    ] as const;
+  }
   const liveRoute = cloudConfigured && ["/hop-tac", "/tong-quan", "/cong-nha-cung-cap"].some(
     (prefix) => pathname === prefix || pathname.startsWith(prefix + "/")
   );
@@ -96,7 +115,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isOnline = cloudConfigured && ["/hop-tac", "/tong-quan", "/cong-nha-cung-cap"].some(
+  const demoMode = useDemoMode();
+  const isOnline = cloudConfigured && !demoMode && ["/hop-tac", "/tong-quan", "/cong-nha-cung-cap"].some(
     (path) => pathname === path || pathname.startsWith(path + "/")
   );
   const t = useTranslations();
@@ -161,7 +181,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="border-t border-sidebar-border p-4">
-          {isOnline ? <div className="rounded-xl border border-border bg-card p-3">
+          {demoMode ? <div className="rounded-xl border border-emerald-300/50 bg-emerald-50 p-3">
+            <p className="text-[12px] font-bold text-emerald-900">Chế độ demo · Dữ liệu mẫu</p>
+            <p className="mt-1 text-[12px] text-emerald-900/80">Chỉ lưu trên trình duyệt này. Không ghi vào Supabase và không cấp quyền doanh nghiệp thật.</p>
+          </div> : isOnline ? <div className="rounded-xl border border-border bg-card p-3">
             <p className="text-[12px] font-bold text-primary">Supabase Cloud · Online</p>
             <p className="mt-1 text-[12px] text-muted-foreground">Mỗi không gian chỉ hiển thị tổ chức và hồ sơ mà tài khoản có quyền truy cập. SME và Supplier không dùng dữ liệu vai trò giả lập.</p>
           </div> : (          <DropdownMenu>
@@ -233,8 +256,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                   })}
                 </nav>
                 <p className="mt-5 border-t border-border pt-3 text-[12px] text-muted-foreground">
-                  {isOnline
-                    ? "Workspace trực tuyến: tổ chức và quyền do Supabase RLS kiểm soát."
+                  {demoMode ? "Chế độ demo: vai trò và dữ liệu chỉ mô phỏng trên trình duyệt này, không phải quyền Cloud."
+                    : isOnline ? "Workspace trực tuyến: tổ chức và quyền do Supabase RLS kiểm soát."
                     : "Các màn hình cũ có dữ liệu cục bộ. Để cộng tác thật, hãy mở Cổng cộng tác trực tuyến."}
                 </p>
               </SheetContent>
@@ -273,7 +296,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 7
               </span>
             </Link>}
-            {user ? (
+            {user && !demoMode ? (
               <DropdownMenu>
                 <DropdownMenuTrigger className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5">
                   <span className="flex size-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
@@ -291,15 +314,22 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <DropdownMenuItem onClick={() => void signOut()}>Đăng xuất</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+            ) : demoMode ? (
+              <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-extrabold text-amber-800">DEMO · Vision Textile / GreenWeave</span>
             ) : (
-              <Button asChild size="sm">
-                <Link to="/dang-nhap">Đăng nhập B2B</Link>
-              </Button>
+              <Button asChild size="sm"><Link to="/dang-nhap">Đăng nhập B2B</Link></Button>
             )}
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 py-8 lg:px-10">{children}</main>
+        {demoMode ? <div role="status" className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-[#fff9e9] px-4 py-3 text-xs sm:px-6 lg:px-10">
+          <span className="font-semibold text-amber-900">● Đang dùng dữ liệu DEMO có sẵn — tất cả thao tác chỉ mô phỏng, không ghi vào Cloud.</span>
+          <span className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={resetDemoWorkspace} className="font-bold text-amber-950 underline underline-offset-2 hover:text-primary">Khôi phục dữ liệu demo</button>
+            <button type="button" onClick={() => exitDemo("/dang-nhap")} className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-bold text-amber-950 hover:bg-amber-50">Thoát demo · Đăng nhập thật</button>
+          </span>
+        </div> : null}
+        <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-8 sm:px-6 lg:px-10">{children}</main>
       </div>
     </div>
   );
