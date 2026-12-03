@@ -105,7 +105,7 @@ export function SupplyFlowHero() {
         <FileCheck2 size={14} aria-hidden="true" />
         Quy trình nghiệp vụ minh họa · Không phải dữ liệu đồng bộ trực tiếp
       </p>
-    </a>
+    </div>
   );
 }
 
@@ -124,6 +124,6 @@ function FlowNode({ node, index }: { node: typeof nodes[number]; index: number }
         <span>{node.foot}</span>
         <span aria-hidden="true">↗</span>
       </div>
-    </div>
+    </a>
   );
 }
