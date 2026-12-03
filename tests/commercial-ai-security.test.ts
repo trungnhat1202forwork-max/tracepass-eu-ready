@@ -44,6 +44,10 @@ test("Supplier RLS checks actual request org and LOT rather than tautologies",()
   expect(sql).not.toContain("r.supplier_org_id = r.supplier_org_id");
   expect(sql).toContain("tp_private.is_member(supplier_org_id)");
   expect(sql).toContain("ISO[[:space:]]");
+  expect(sql).toContain("tp_set_document_review_access");
+  expect(sql).toContain("d.uploaded_by=auth.uid()");
+  expect(sql).toContain("dpp_revoked_due_to_supplier_permission");
+  expect(sql).toContain("TRACEPASS_CLOUD_V2_RLS");
 });
 
 test("Cloud-only AI endpoint fails closed without organization scope",async()=>{
