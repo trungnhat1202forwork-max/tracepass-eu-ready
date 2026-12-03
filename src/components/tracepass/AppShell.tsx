@@ -190,11 +190,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        <div className="border-t border-sidebar-border p-4">
-          {demoMode ? <div className="rounded-xl border border-emerald-300/50 bg-emerald-50 p-3">
-            <p className="text-[12px] font-bold text-emerald-900">Chế độ demo · Dữ liệu mẫu</p>
-            <p className="mt-1 text-[12px] text-emerald-900/80">Chỉ lưu trên trình duyệt này. Không ghi vào Supabase và không cấp quyền doanh nghiệp thật.</p>
-          </div> : isOnline ? <div className="rounded-xl border border-border bg-card p-3">
+        <div className={cn("border-t border-sidebar-border p-4", demoMode && "hidden")}>
+          {demoMode ? null : isOnline ? <div className="rounded-xl border border-border bg-card p-3">
             <p className="text-[12px] font-bold text-primary">Supabase Cloud · Online</p>
             <p className="mt-1 text-[12px] text-muted-foreground">Mỗi không gian chỉ hiển thị tổ chức và hồ sơ mà tài khoản có quyền truy cập. SME và Supplier không dùng dữ liệu vai trò giả lập.</p>
           </div> : (          <DropdownMenu>
