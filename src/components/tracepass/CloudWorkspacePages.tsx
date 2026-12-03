@@ -24,6 +24,7 @@ function LoadingState({ state, area }: { state: CloudWorkspace; area: "SME" | "S
       <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
       <p className="mx-auto mt-3 max-w-lg text-[15px] leading-7 text-muted-foreground">{desc}</p>
       {state.status === "signed-out" && <Link to="/dang-nhap" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground hover:opacity-90">Đăng nhập / Tạo tài khoản <ArrowRight size={17} /></Link>}
+      <div className="mt-4"><Link to="/trai-nghiem" className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-5 py-3 text-sm font-semibold text-primary hover:bg-primary/10">Trải nghiệm dữ liệu minh họa không cần tài khoản <ArrowRight size={16}/></Link></div>
       {state.status === "offline" && <p className="mt-5 text-sm text-muted-foreground">Không chuyển sang dữ liệu mẫu khi hệ thống Cloud không khả dụng.</p>}
     </div>
   );
