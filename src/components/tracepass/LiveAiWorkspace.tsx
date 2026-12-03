@@ -7,6 +7,7 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/lib/tracepass/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { exitDemo } from "@/lib/tracepass/demo-mode";
 
 type Source = {
   id:string;title:string;kind:string;status:string;detail:string;
@@ -45,6 +46,11 @@ export function LiveAiWorkspace({orgId,requestId}:{orgId:string;requestId:string
   const [decisionBusy,setDecisionBusy]=useState(false);
   const [docConsent,setDocConsent]=useState(false);
   const token=session?.access_token??"";
+  const cloudReturn="/hop-tac?org="+encodeURIComponent(orgId)+"&request="+encodeURIComponent(requestId);
+  function returnToCloud(event:React.MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    exitDemo(cloudReturn);
+  }
 
   const reload=useCallback(async()=>{
     if(!token)return;
@@ -163,7 +169,7 @@ export function LiveAiWorkspace({orgId,requestId}:{orgId:string;requestId:string
       <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider"><LockKeyhole size={15}/> AI CLOUD · DOANH NGHIỆP ĐÃ XÁC THỰC</p>
       <h1 className="mt-3 text-3xl font-extrabold">Trợ lý AI TRACEPASS</h1>
       <p className="mt-3 text-sm text-slate-200">AI hỗ trợ chuẩn bị hồ sơ theo PO/LOT và dẫn nguồn. Kết quả phải được người có thẩm quyền kiểm tra trước khi áp dụng.</p>
-      <a href={"/hop-tac?org="+encodeURIComponent(orgId)+"&request="+encodeURIComponent(requestId)}
+      <a href={cloudReturn} onClick={returnToCloud}
         className="mt-4 inline-flex items-center gap-2 rounded-xl border border-white/30 px-4 py-2.5 text-sm font-semibold hover:bg-white/10">
         <ArrowLeft size={16}/> Quay về đúng hồ sơ Cloud
       </a>
@@ -226,7 +232,7 @@ export function LiveAiWorkspace({orgId,requestId}:{orgId:string;requestId:string
             <p className="mt-1 text-sm font-semibold">{answer.question}</p>
             <div className="mt-4 whitespace-pre-wrap break-words rounded-xl bg-emerald-50/60 p-4 text-sm leading-7">{answer.content}</div>
             {!!answer.citations.length&&<div className="mt-3 flex flex-wrap gap-2">
-              {answer.citations.map(s=><a key={s.id} href={"/hop-tac?org="+encodeURIComponent(orgId)+"&request="+encodeURIComponent(requestId)}
+              {answer.citations.map(s=><a key={s.id} href={cloudReturn} onClick={returnToCloud}
                 className="rounded-lg border border-primary/20 px-2.5 py-1.5 text-xs font-bold text-primary hover:underline">
                 [{s.id}] Xem nguồn</a>)}
             </div>}
