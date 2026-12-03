@@ -1,6 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
+  Building2,
   ClipboardList,
   FileText,
   Home,
@@ -29,11 +30,25 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/tracepass/auth";
+import { cloudConfigured } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 function useNav() {
   const t = useTranslations();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const liveRoute = cloudConfigured && ["/hop-tac", "/tong-quan", "/cong-nha-cung-cap"].some(
+    (prefix) => pathname === prefix || pathname.startsWith(prefix + "/")
+  );
+  // Production workspaces always navigate the same RLS-backed Cloud console.
+  // Legacy browser-local role switching is never used to authorize Cloud data.
+  if (liveRoute) {
+    return [
+      { to: "/tong-quan", label: "Doanh nghiệp SME", icon: Building2 },
+      { to: "/cong-nha-cung-cap", label: "Nhà cung cấp", icon: Network },
+      { to: "/hop-tac", label: "Cổng cộng tác & Buyer", icon: Cloud },
+    ] as const;
+  }
   const { role } = useWorkspaceRole();
   const sme = [
     { to: "/tong-quan", label: t.nav.overview, icon: LayoutDashboard },
@@ -67,7 +82,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isOnline = pathname === "/hop-tac" || pathname.startsWith("/hop-tac/");
+  const isOnline = cloudConfigured && ["/hop-tac", "/tong-quan", "/cong-nha-cung-cap"].some(
+    (path) => pathname === path || pathname.startsWith(path + "/")
+  );
   const t = useTranslations();
   const nav = useNav();
   const { role, setRole, organizationName } = useWorkspaceRole();
@@ -91,7 +108,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {t.shell.backHome}
           </Link>
         </div>
-        <Link to="/tong-quan" className="flex items-center gap-3 px-6 pt-2 pb-6">
+        <Link to={isOnline ? "/hop-tac" : "/tong-quan"} className="flex items-center gap-3 px-6 pt-2 pb-6">
           <Brandmark className="size-10" />
           <span className="leading-tight">
             <span className="block text-[17px] font-bold tracking-tight text-sidebar-foreground">
@@ -105,8 +122,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3" aria-label="Các phân hệ TRACEPASS">
           {nav.map((item) => {
-            const section = role === "sme" && item.to === "/yeu-cau" ? "01 · Quản lý & phản hồi truy xuất" :
-              role === "sme" && item.to === "/dpp" ? "02 · Tạo & quản lý DPP" : null;
+            const section = !isOnline && role === "sme" && item.to === "/yeu-cau" ? "01 · Quản lý & phản hồi truy xuất" :
+              !isOnline && role === "sme" && item.to === "/dpp" ? "02 · Tạo & quản lý DPP" : null;
             const active =
               pathname === item.to || (item.to !== "/tong-quan" && pathname.startsWith(item.to));
             return (
@@ -132,7 +149,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="border-t border-sidebar-border p-4">
           {isOnline ? <div className="rounded-xl border border-border bg-card p-3">
             <p className="text-[12px] font-bold text-primary">Supabase Cloud · Online</p>
-            <p className="mt-1 text-[12px] text-muted-foreground">Tổ chức và quyền được xác thực trên máy chủ. Chọn tổ chức trong trang Workspace trực tuyến.</p>
+            <p className="mt-1 text-[12px] text-muted-foreground">Mỗi không gian chỉ hiển thị tổ chức và hồ sơ mà tài khoản có quyền truy cập. SME và Supplier không dùng dữ liệu vai trò giả lập.</p>
           </div> : (          <DropdownMenu>
             <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-colors hover:bg-muted/50">
               <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
@@ -202,7 +219,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                   })}
                 </nav>
                 <p className="mt-5 border-t border-border pt-3 text-[12px] text-muted-foreground">
-                  Dữ liệu mới đang lưu trên trình duyệt. Phân quyền đa tổ chức chưa được kích hoạt.
+                  {isOnline
+                    ? "Workspace trực tuyến: tổ chức và quyền do Supabase RLS kiểm soát."
+                    : "Các màn hình cũ có dữ liệu cục bộ. Để cộng tác thật, hãy mở Cổng cộng tác trực tuyến."}
                 </p>
               </SheetContent>
             </Sheet>
@@ -219,7 +238,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           </div>
           <nav className="hidden items-center gap-1 lg:flex">
-            {nav.filter((item) => role !== "sme" || ["/tong-quan", "/hop-tac", "/yeu-cau", "/kho-du-lieu", "/dpp"].includes(item.to)).slice(0, 5).map((item) => (
+            {nav.filter((item) => isOnline || role !== "sme" || ["/tong-quan", "/hop-tac", "/yeu-cau", "/kho-du-lieu", "/dpp"].includes(item.to)).slice(0, 5).map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
@@ -230,7 +249,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="flex items-center gap-3">
-            <Link
+            {!isOnline && <Link
               to="/theo-doi"
               className="relative rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:text-foreground"
               aria-label={t.shell.alertsAria}
@@ -239,14 +258,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">
                 7
               </span>
-            </Link>
+            </Link>}
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5">
                   <span className="flex size-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                     {(user.email?.slice(0, 2) ?? "TP").toUpperCase()}
                   </span>
-                  <span className="hidden text-sm font-medium sm:block">{organizationName}</span>
+                  <span className="hidden max-w-[200px] truncate text-sm font-medium sm:block">{isOnline ? user.email : organizationName}</span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <div className="px-2 py-1.5">
