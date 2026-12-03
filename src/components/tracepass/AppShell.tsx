@@ -61,7 +61,7 @@ function useNav() {
       {to:"/tong-quan",label:"Tổng quan SME",icon:LayoutDashboard},
       {to:"/yeu-cau",label:"01 · Yêu cầu truy xuất",icon:ClipboardList},
       {to:"/dpp",label:"02 · Hộ chiếu DPP",icon:QrCode},
-      {to:"/doi-chieu/ev-c06-001",label:"Đối chiếu ISO 105-C06",icon:ShieldCheck},
+      {to:"/ho-so",label:"Kho ISO & chứng từ",icon:ShieldCheck},
       {to:"/cong-nha-cung-cap",label:"Không gian Supplier",icon:Network},
       {to:"/cong-khach-hang",label:"Không gian Buyer",icon:Users},
       {to:"/hop-tac",label:"Cổng cộng tác chung",icon:Cloud},
