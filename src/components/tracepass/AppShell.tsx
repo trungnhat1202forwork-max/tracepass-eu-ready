@@ -5,6 +5,7 @@ import {
   FileText,
   Home,
   LayoutDashboard,
+  Menu,
   Package,
   QrCode,
   Settings,
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/tracepass/auth";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 function useNav() {
   const t = useTranslations();
@@ -158,15 +160,47 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-border bg-card/85 px-6 py-3 backdrop-blur lg:px-10">
-          <div className="flex items-center gap-3 lg:hidden">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border bg-card/85 px-3 py-3 backdrop-blur sm:gap-4 sm:px-6 lg:px-10">
+          <div className="flex min-w-0 items-center gap-2 lg:hidden">
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Mở menu điều hướng" className="shrink-0">
+                  <Menu className="size-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-[290px] overflow-y-auto p-4">
+                <SheetHeader>
+                  <SheetTitle className="flex items-center gap-2 text-left">
+                    <Brandmark className="size-8" /> TRACEPASS
+                  </SheetTitle>
+                </SheetHeader>
+                <nav aria-label="Điều hướng di động" className="mt-6 flex flex-col gap-1">
+                  {nav.map((item) => {
+                    const active = pathname === item.to || (item.to !== "/tong-quan" && pathname.startsWith(item.to));
+                    return (
+                      <SheetClose key={item.to} asChild>
+                        <Link to={item.to}
+                          className={cn("flex items-center gap-3 rounded-lg px-3 py-3 text-[14px] font-medium",
+                            active ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted")}>
+                          <item.icon className="size-[18px]" aria-hidden />
+                          {item.label}
+                        </Link>
+                      </SheetClose>
+                    );
+                  })}
+                </nav>
+                <p className="mt-5 border-t border-border pt-3 text-[12px] text-muted-foreground">
+                  Dữ liệu mới đang lưu trên trình duyệt. Phân quyền đa tổ chức chưa được kích hoạt.
+                </p>
+              </SheetContent>
+            </Sheet>
             <Link to="/" className="shrink-0" aria-label={t.shell.backHome}>
               <Brandmark className="size-8" />
             </Link>
             <span className="text-base font-bold">TRACEPASS</span>
             <Link
               to="/"
-              className="ml-1 flex items-center gap-1 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="ml-1 hidden items-center gap-1 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:flex"
               aria-label={t.shell.backHome}
             >
               <Home className="size-4" />
