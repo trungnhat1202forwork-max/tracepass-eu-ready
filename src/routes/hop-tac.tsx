@@ -86,6 +86,12 @@ const viewDestinations = [
   { kind: "supplier", label: "Nhà cung cấp", url: "/workspace/nha-cung-cap" },
   { kind: "buyer", label: "Khách hàng", url: "/workspace/khach-hang" },
 ] as const;
+const viewActivities: Record<ViewKind, string[]> = {
+  all: ["Thiết lập tổ chức", "Kết nối đối tác có phân quyền", "Theo dõi hồ sơ theo PO/LOT"],
+  sme: ["Tiếp nhận yêu cầu từ Buyer", "Điều phối bằng chứng Supplier & QA", "Tạo và quản lý DPP theo phiên bản"],
+  supplier: ["Xem yêu cầu được SME giao", "Nộp báo cáo ISO và chứng từ theo LOT", "Cho phép SME xem đúng bằng chứng"],
+  buyer: ["Gửi yêu cầu truy xuất tới SME", "Xác định ngưỡng kiểm tra riêng", "Theo dõi thông tin được chia sẻ"],
+};
 
 function Portal() { return <CloudPortal preferredKind="all" />; }
 export function CloudPortal({ preferredKind }: { preferredKind: ViewKind }) {
@@ -110,14 +116,17 @@ export function CloudPortal({ preferredKind }: { preferredKind: ViewKind }) {
               Hệ thống sẽ không dùng project Supabase cũ làm đường dẫn dự phòng.
             </p>
           </div>
-        : !user ? <div className="surface-card max-w-3xl p-6">
-            <h2 className="text-xl font-semibold">Đăng nhập để bắt đầu cộng tác</h2>
-            <p className="mt-2 text-[14px] text-muted-foreground">
-              Bạn có thể tạo tổ chức SME, Supplier hoặc Buyer sau khi xác nhận email.
-              Chỉ người được cấp quyền mới có thể xem yêu cầu, PDF và xác nhận QA.
-            </p>
+        : !user ? <section className={"tp-cloud-entry tp-cloud-entry--" + preferredKind}>
+            <p className="tp-cloud-entry-eyebrow">TRACEPASS CLOUD · XÁC THỰC TỔ CHỨC</p>
+            <h2>{viewLabels[preferredKind].title}</h2>
+            <p>Đăng nhập bằng email công việc đã xác minh để tiếp tục. Mọi quyền thao tác được xác định theo tổ chức thực tế của tài khoản, không phải nút chuyển vai trò.</p>
+            <div className="tp-cloud-entry-steps">
+              {viewActivities[preferredKind].map((activity, index) => (
+                <div key={activity}><span>{String(index + 1).padStart(2, "0")}</span><strong>{activity}</strong></div>
+              ))}
+            </div>
             <Button asChild className="mt-5"><Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link></Button>
-          </div>
+          </section>
         : <OnlineConsole userId={user.id} email={user.email ?? ""} preferredKind={preferredKind} />}
     </AppShell>
   );
