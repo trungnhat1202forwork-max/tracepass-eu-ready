@@ -14,7 +14,7 @@ export const Route = createFileRoute("/trai-nghiem")({
   // Older shared links must not open a second independent 5-step product.
   // Always continue at the canonical 6-step workflow with the same demo seed.
   beforeLoad: () => {
-    throw redirect({ to: "/quy-trinh", search: { demo: "1" }, replace: true });
+    throw redirect({ to: "/quy-trinh", search: { demo: 1 }, replace: true });
   },
   head: () => ({ meta: [
     { title: "Trải nghiệm minh họa TRACEPASS | Buyer · SME · Supplier" },
