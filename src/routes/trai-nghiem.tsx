@@ -64,7 +64,7 @@ function DemoExperience() {
       "Nội dung trên là bản NHÁP MINH HỌA, không phải kết luận về sự phù hợp quy định EU.",
     ].join("\n\n");
     setDraft(text);
-    if (stage < 3) setStage(3);
+    if (stage === 2) setStage(3); // QA remains mandatory before DPP.
   }
 
   function makeDpp() {
