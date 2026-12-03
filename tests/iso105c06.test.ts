@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { assessIso105C06, parseIsoGrade } from "../src/lib/tracepass/iso105c06";
-import { buildPublicDpp, evidenceStatus, reuseCheck, seedWorkspace } from "../src/lib/tracepass/workspace";
+import { buildPublicDpp, evidenceStatus, requestConfirmationIssues, reuseCheck, seedWorkspace } from "../src/lib/tracepass/workspace";
 
 describe("ISO 105-C06 — so sánh ngưỡng buyer, không cấp chứng nhận ISO", () => {
   it("chấp nhận cấp bán nguyên hợp lệ", () => {
@@ -61,5 +61,47 @@ describe("Quyền chia sẻ và công bố DPP", () => {
     const invalid = reuseCheck(e, r, ws.org);
     expect(invalid.allowed).toBe(false);
     expect(invalid.reasons.join(" ")).toContain("chưa");
+  });
+});
+
+describe("Kiểm soát hồ sơ theo PO/LOT", () => {
+  it("khóa xác nhận nếu checklist chỉ được đổi trạng thái nhưng không có tệp nguồn", () => {
+    const ws = seedWorkspace();
+    const r = ws.requests[0];
+    for (const c of r.checklist) c.status = "Đã kiểm tra";
+    const issues = requestConfirmationIssues(r, ws);
+    expect(issues.some((x) => x.includes("ISO"))).toBe(true);
+    expect(issues.some((x) => x.includes("chưa tải tệp"))).toBe(true);
+  });
+
+  it("cho QA xác nhận khi ISO có kiểm nghiệm đạt ngưỡng và mọi tài liệu đã lưu", () => {
+    const ws = seedWorkspace();
+    const r = ws.requests[0];
+    const e = ws.evidence[0];
+    e.attachmentSaved = true;
+    e.attachmentVerified = true;
+    e.confirmedBy = "QA test";
+    e.buyerCriteria = "Thay đổi màu ≥ 4; Dây màu cotton ≥ 4";
+    e.ownerGrant = true;
+    for (const c of r.checklist) {
+      c.status = "Đã kiểm tra";
+      if (!c.label.includes("ISO 105-C06")) {
+        c.documentSaved = true;
+        c.documentName = c.id + ".pdf";
+      }
+    }
+    expect(requestConfirmationIssues(r, ws)).toEqual([]);
+    e.result = "Thay đổi màu: 3; Dây màu cotton: 4";
+    expect(requestConfirmationIssues(r, ws).some((x) => x.includes("không đạt"))).toBe(true);
+  });
+
+  it("không cho tái sử dụng kết quả chưa được QA xác nhận, dù đã cấp quyền", () => {
+    const ws = seedWorkspace();
+    const e = ws.evidence[0];
+    e.attachmentSaved = true;
+    e.ownerGrant = true;
+    const r = ws.requests[0];
+    expect(reuseCheck(e, r, ws.org).allowed).toBe(false);
+    expect(reuseCheck(e, r, ws.org).reasons.join(" ")).toContain("QA");
   });
 });
