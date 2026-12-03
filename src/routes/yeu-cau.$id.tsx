@@ -47,6 +47,16 @@ function Body({ ws, r }: { ws: Workspace; r: TraceRequest }) {
   const setItem = (cid: string, p: Partial<ChecklistItem>, action: string) =>
     update({ checklist: r.checklist.map((c) => (c.id === cid ? { ...c, ...p } : c)) }, action);
   const evidence = ws.evidence.filter((e) => e.productId === r.productId);
+  const linkedIso = r.checklist.filter((c) => /ISO\s*105\s*[-–]\s*C06/i.test(c.label));
+  const isoIssues = linkedIso.flatMap((c) => {
+    const ev = ws.evidence.find((x) => x.id === c.evidenceId);
+    if (!ev) return [c.label + ": chưa gắn báo cáo ISO 105-C06."];
+    const check = reuseLevelForRequest(ev, r, ws.org);
+    if (!check.allowed) return [c.label + ": " + check.reasons.join(" ")];
+    return evidenceStatus(ev) === "Đã đối chiếu với tiêu chí của buyer" ? [] :
+      [c.label + ": chưa được QA xác minh và đối chiếu đạt ngưỡng buyer."];
+  });
+  const canConfirm = status === "Chờ xác nhận" && !issues.some((x) => x.level === "lỗi") && isoIssues.length === 0;
   const exportResponse = () => {
     const payload = { request: r.id, buyer: r.buyer, po: r.po, lots: r.lots, confirmedBy: r.confirmedBy, confirmedAt: r.confirmedAt,
       items: r.checklist.map((c) => { const e = ws.evidence.find((x) => x.id === c.evidenceId); return { ...c, evidence: e ? { standard: e.standard, reportId: e.reportId, lab: e.lab, result: e.result, status: evidenceStatus(e) } : null }; }),
@@ -54,10 +64,27 @@ function Body({ ws, r }: { ws: Workspace; r: TraceRequest }) {
     downloadFile(`${r.id}-phan-hoi.json`, JSON.stringify(payload, null, 2), "application/json");
     update({ exportedAt: new Date().toISOString() }, "Xuất hồ sơ phản hồi (JSON)");
   };
+  const exportCsv = () => {
+    const rows = [
+      ["Yêu cầu", "Buyer", "PO", "LOT", "Hạng mục", "Phụ trách", "Trạng thái", "Report ID", "ISO / Tiêu chuẩn", "Kết quả", "Xác minh QA"],
+      ...r.checklist.map((c) => {
+        const ev = ws.evidence.find((e) => e.id === c.evidenceId);
+        return [r.id, r.buyer, r.po, r.lots.join("; "), c.label, c.owner, c.status,
+          ev?.reportId ?? "", ev?.standard ?? "", ev?.result ?? "", ev ? evidenceStatus(ev) : "Chưa có bằng chứng"];
+      }),
+    ];
+    const csv = "\uFEFF" + rows.map((row) => row.map((cell) => '"' + String(cell).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+    downloadFile(r.id + "-phan-hoi.csv", csv, "text/csv;charset=utf-8");
+    update({ exportedAt: new Date().toISOString() }, "Xuất hồ sơ phản hồi CSV cho buyer");
+  };
   return (
     <>
       <PageHeader title={`${r.id} · ${r.buyer}`} description={`PO ${r.po} · LOT ${r.lots.join(", ")} · Hạn ${fmtDateTime(r.deadline)} (${r.deadlineSource})`} action={<RequestPill status={status} overdue={isOverdue(r)} />} />
       {issues.length ? <ul className="mb-5 space-y-1 text-[14px]">{issues.map((i) => <li key={i.message} className={i.level === "lỗi" ? "text-destructive" : "text-amber"}>{i.message}</li>)}</ul> : null}
+      {isoIssues.length ? <div role="alert" className="mb-5 rounded-lg border border-amber/30 bg-amber-soft p-4 text-[13.5px]">
+        <p className="font-semibold text-amber">Cần đối chiếu trước khi QA xác nhận</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">{isoIssues.map((i) => <li key={i}>{i}</li>)}</ul>
+      </div> : null}
       <div className="surface-card overflow-x-auto">
         <table className="w-full min-w-[820px] text-[14px]">
           <thead className="bg-muted/60 text-left text-muted-foreground"><tr><th className="px-4 py-3">Hạng mục</th><th className="px-4 py-3">Phụ trách / NCC</th><th className="px-4 py-3">Bằng chứng</th><th className="px-4 py-3">Trạng thái</th></tr></thead>
@@ -91,11 +118,12 @@ function Body({ ws, r }: { ws: Workspace; r: TraceRequest }) {
         {r.confirmedBy ? <p className="text-[14px]">Đã xác nhận bởi <strong>{r.confirmedBy}</strong> lúc {fmtDateTime(r.confirmedAt)}.</p> : (
           <>
             <div><label htmlFor="cf" className="text-[14px] font-medium">Người phụ trách xác nhận</label><Input id="cf" value={confirmer} onChange={(e) => setConfirmer(e.target.value)} className="mt-1 h-10 w-64" /></div>
-            <Button disabled={status !== "Chờ xác nhận" || !confirmer.trim() || issues.some((i) => i.level === "lỗi")} onClick={() => update({ confirmedBy: confirmer.trim(), confirmedAt: new Date().toISOString() }, "Xác nhận hồ sơ phản hồi")}>Xác nhận</Button>
+            <Button disabled={!canConfirm || !confirmer.trim()} onClick={() => update({ confirmedBy: confirmer.trim(), confirmedAt: new Date().toISOString() }, "Xác nhận hồ sơ phản hồi")}>Xác nhận</Button>
             {status !== "Chờ xác nhận" ? <p className="text-[13px] text-muted-foreground">Cần đánh dấu “Đã kiểm tra” cho mọi hạng mục trước khi xác nhận.</p> : null}
           </>
         )}
-        <Button variant="outline" disabled={!r.confirmedBy} onClick={exportResponse}>Xuất hồ sơ phản hồi</Button>
+        <Button variant="outline" disabled={!r.confirmedBy} onClick={exportResponse}>Xuất hồ sơ JSON</Button>
+        <Button variant="outline" disabled={!r.confirmedBy} onClick={exportCsv}>Xuất Excel/CSV theo checklist</Button>
       </div>
       <div className="surface-card mt-6 p-6">
         <h2 className="text-[17px] font-semibold">Lịch sử</h2>
