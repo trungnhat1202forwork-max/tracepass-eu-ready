@@ -10,7 +10,7 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Brandmark } from "@/components/tracepass/Brandmark";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,10 @@ function authMessage(message: string): string {
 }
 function Login() {
   const navigate = useNavigate();
+  // Lovable's Vite Preview can display SSR controls before handlers hydrate.
+  // Keep buttons disabled until React is interactive to avoid dropped clicks.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -139,8 +143,8 @@ function Login() {
             {authError ? <p role="alert" className="tp-auth-error">{authError}</p> : null}
             {submittedEmail ? <p role="status" className="tp-auth-success">Đã gửi yêu cầu đăng ký. Hãy kiểm tra hộp thư (kể cả Spam) và xác nhận email trước khi đăng nhập.</p> : null}
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="login">Đăng nhập</TabsTrigger>
-              <TabsTrigger value="signup">Tạo tài khoản</TabsTrigger>
+              <TabsTrigger value="login" disabled={!hydrated}>Đăng nhập</TabsTrigger>
+              <TabsTrigger value="signup" disabled={!hydrated}>Tạo tài khoản</TabsTrigger>
             </TabsList>
             <TabsContent value="login" className="mt-5 space-y-4">
               <div className="grid gap-2">
@@ -167,7 +171,7 @@ function Login() {
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="current-password"
                   />
-                  <button type="button" className="tp-auth-eye" onClick={() => setShowPassword((v) => !v)}
+                  <button type="button" className="tp-auth-eye" disabled={!hydrated} onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}>
                     {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
@@ -176,7 +180,7 @@ function Login() {
               <Button
                 className="h-11 w-full"
                 onClick={signIn}
-                disabled={pending || !email || !password}
+                disabled={!hydrated || pending || !email || !password}
               >
                 {pending ? "Đang đăng nhập..." : "Đăng nhập an toàn"}
               </Button>
@@ -201,7 +205,7 @@ function Login() {
               <Button
                 className="h-11 w-full"
                 onClick={signUp}
-                disabled={pending || !name || !email || password.length < 8}
+                disabled={!hydrated || pending || !name || !email || password.length < 8}
               >
                 Tạo tài khoản B2B
               </Button>
