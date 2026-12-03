@@ -119,6 +119,13 @@ try {
     });
     if (visible.bounds <= 0) throw new Error("Revealed module is not laid out");
     await motion.emulateMedia({ reducedMotion: "reduce" });
+    await motion.waitForFunction(() => {
+      const root = document.querySelector(".tp-home");
+      const section = document.querySelector(".tp-home-module");
+      return root && section
+        && !root.classList.contains("tp-home-motion-ready")
+        && getComputedStyle(section).opacity === "1";
+    }, undefined, { timeout: 5000 });
     const reduced = await motion.evaluate(() => {
       const desktop = document.querySelector(".tp-home-desktop");
       const heading = document.querySelector(".tp-home-module");
