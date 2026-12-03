@@ -33,7 +33,7 @@ try {
   await page.getByText("PO-45812").first().waitFor();
   console.log("PASS Buyer limited view uses same PO/LOT");
 
-  await page.getByRole("button",{name:/Thoát demo · Đăng nhập thật/}).click();
+  await page.getByRole("button",{name:/Thoát demo/}).click();
   await page.waitForURL(/\/dang-nhap$/);
   if(await page.evaluate(()=>sessionStorage.getItem("tracepass.demo.active.v1"))!==null)throw new Error("Exit demo kept sample access active");
   console.log("PASS exit demo returns to true Auth without fake Cloud role");
