@@ -31,7 +31,7 @@ type TraceReq = {
   buyer_color_min: number; buyer_staining_min: number; created_at: string;
 };
 type IsoDoc = {
-  id: string; request_id: string; supplier_org_id: string; lot: string;
+  id: string; request_id: string; supplier_org_id: string; lot: string; standard: string;
   sample_code: string; report_id: string; report_date: string; lab: string;
   method: string; color_grade: number; staining_grade: number; storage_path: string;
   filename: string; allow_sme_review: boolean; uploaded_by: string;
