@@ -50,8 +50,8 @@ function Landing() {
             <Link to="/dang-nhap">Đăng nhập</Link>
           </Button>
           <Button asChild>
-            <Link to="/tong-quan">
-              Vào workspace
+            <Link to="/hop-tac">
+              Workspace online
               <ArrowRight className="size-4" />
             </Link>
           </Button>
@@ -77,17 +77,18 @@ function Landing() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg" className="h-12 px-7">
                 <Link to="/tong-quan">
-                  Workspace SME
+                  Thử demo SME
                   <ArrowRight className="size-4" />
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="h-12 px-7">
                 <Link to="/cong-nha-cung-cap">
-                  Cổng nhà cung cấp
+                  Demo Supplier
                   <Users className="size-4" />
                 </Link>
               </Button>
             </div>
+            <p className="mt-4 max-w-xl text-[13px] text-muted-foreground">Chế độ demo sử dụng dữ liệu mẫu cục bộ. Workspace online sử dụng tài khoản Supabase và quyền tổ chức thật; không tự chuyển dữ liệu demo sang Cloud.</p>
             <div className="mt-9 grid max-w-xl grid-cols-3 gap-3">
               {[
                 ["02", "Phân hệ nghiệp vụ"],
