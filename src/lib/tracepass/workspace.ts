@@ -5,6 +5,7 @@
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { assessIso105C06 } from "./iso105c06";
+import { DEMO_WORKSPACE_KEY, demoEnabledInBrowser } from "./demo-mode";
 
 export type ShareScope = "noi-bo" | "yeu-cau" | "lien-doanh-nghiep";
 export type StandardKind = "Phương pháp thử" | "Hệ thống quản lý" | "Chứng nhận tư nhân" | "Yêu cầu pháp lý";
@@ -113,6 +114,7 @@ export type Workspace = {
 };
 
 const KEY = "tracepass.workspace.v1";
+function activeStorageKey() { return demoEnabledInBrowser() ? DEMO_WORKSPACE_KEY : KEY; }
 
 /* ---------------- Pure rules (được kiểm thử) ---------------- */
 
@@ -429,9 +431,9 @@ const emit = () => listeners.forEach((l) => l());
 function load() {
   if (store.status !== "loading") return;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(activeStorageKey());
     const ws = raw ? (JSON.parse(raw) as Workspace) : seedWorkspace();
-    if (!raw) window.localStorage.setItem(KEY, JSON.stringify(ws));
+    if (!raw) window.localStorage.setItem(activeStorageKey(), JSON.stringify(ws));
     store = { status: "ready", ws };
   } catch (e) {
     store = { status: "error", message: e instanceof Error ? e.message : "Không đọc được dữ liệu trên thiết bị" };
@@ -442,13 +444,13 @@ function load() {
 export function mutate(fn: (ws: Workspace) => Workspace) {
   if (store.status !== "ready") throw new Error("Kho dữ liệu chưa sẵn sàng");
   const next = fn(store.ws);
-  window.localStorage.setItem(KEY, JSON.stringify(next));
+  window.localStorage.setItem(activeStorageKey(), JSON.stringify(next));
   store = { status: "ready", ws: next };
   emit();
 }
 
 export function resetWorkspace() {
-  window.localStorage.removeItem(KEY);
+  window.localStorage.removeItem(activeStorageKey());
   store = { status: "loading" };
   load();
 }
