@@ -29,7 +29,7 @@ try {
       const cards = ecosystem.locator("a.tp-home-network-card");
       if (await cards.count() !== 4) throw new Error("Need four real Buyer/Supplier/QA/DPP navigation cards");
       for (const href of ["#quy-trinh", "#giai-phap", "#iso"]) {
-        if (!(await cards.locator('[href="' + href + '"]').count())) throw new Error("Missing working ecosystem link " + href);
+        if (!(await ecosystem.locator('a.tp-home-network-card[href="' + href + '"]').count())) throw new Error("Missing working ecosystem link " + href);
       }
       for (const id of ["giai-phap", "quy-trinh", "iso", "goi-dich-vu"]) {
         if ((await page.locator("#" + id).count()) !== 1) throw new Error("Missing section anchor #" + id);
