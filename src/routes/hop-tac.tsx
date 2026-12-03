@@ -143,13 +143,18 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState("");
-  const [orgId, setOrgId] = useState("");
+  const [orgId, setOrgId] = useState(() =>
+    typeof window==="undefined" ? "" : new URLSearchParams(window.location.search).get("org") ?? "");
   const [newOrgName, setNewOrgName] = useState("");
   const [newOrgKind, setNewOrgKind] = useState<OrgKind>(preferredKind ?? "sme");
   useEffect(() => {
     if (preferredKind) setNewOrgKind(preferredKind);
-    setOrgId("");
-    setSelectedReqId("");
+    // Respect selected org/request when returning from an authorized AI answer.
+    // RLS and permittedOrgs still determine what can actually be displayed.
+    if (typeof window !== "undefined" && !new URLSearchParams(window.location.search).has("org")) {
+      setOrgId("");
+      setSelectedReqId("");
+    }
   }, [preferredKind]);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("member");
@@ -159,7 +164,8 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
   const [partnerOrgId, setPartnerOrgId] = useState("");
   const [buyerOrgId, setBuyerOrgId] = useState("");
   const [supplierOrgId, setSupplierOrgId] = useState("");
-  const [selectedReqId, setSelectedReqId] = useState("");
+  const [selectedReqId, setSelectedReqId] = useState(() =>
+    typeof window==="undefined" ? "" : new URLSearchParams(window.location.search).get("request") ?? "");
   const [docForm, setDocForm] = useState({
     sample: "", report: "", reportDate: "2026-12-03", lab: "", method: "A1S",
     color: "4", staining: "4",
@@ -390,6 +396,18 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
           </p>
         </div>
       </section>
+
+      {active?.kind==="sme" && selectedRequest && <section className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-violet-200 bg-violet-50/70 p-5">
+        <div className="max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-[.14em] text-violet-700">Trợ lý AI dành cho doanh nghiệp thật</p>
+          <h3 className="mt-1 text-lg font-bold">Hỏi AI về {selectedRequest.po} · {selectedRequest.lot}</h3>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">Chỉ đọc hồ sơ có quyền từ Cloud; cần doanh nghiệp cho phép trước khi gửi dữ liệu cho mô hình. Kết quả AI phải được QA duyệt.</p>
+        </div>
+        <a href={"/tro-ly-ai?mode=live&org="+encodeURIComponent(active.id)+"&request="+encodeURIComponent(selectedRequest.id)}
+          className="inline-flex items-center gap-2 rounded-xl bg-violet-800 px-5 py-3 text-sm font-bold text-white hover:bg-violet-900">
+          Mở Trợ lý AI có dẫn nguồn
+        </a>
+      </section>}
 
       {active && <section className={"tp-workspace-banner tp-workspace-banner-" + active.kind} aria-label="Bảng điều khiển theo vai trò tổ chức">
         <div className="tp-workspace-banner-heading">
