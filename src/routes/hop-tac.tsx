@@ -116,7 +116,7 @@ export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
   );
 }
 
-function OnlineConsole({ userId, email, preferredKind }: { userId: string; email: string; preferredKind?: OrgKind }) {
+function OnlineConsole({ userId, email, preferredKind }: { userId: string; email: string; preferredKind?: OrgKind | undefined }) {
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
