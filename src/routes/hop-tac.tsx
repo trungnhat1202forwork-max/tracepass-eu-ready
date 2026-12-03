@@ -76,7 +76,7 @@ const emptyForm = {
 };
 type ViewKind = OrgKind | "all";
 const viewLabels: Record<ViewKind, { title: string; description: string }> = {
-  all: { title: "Không gian cộng tác TRACEPASS", description: "Quản lý tổ chức, quyền truy cập và hồ sơ trên TRACEPASS Cloud." },
+  all: { title: "Cổng cộng tác trực tuyến", description: "Quản lý tổ chức, quyền truy cập và hồ sơ trên TRACEPASS Cloud." },
   sme: { title: "Workspace doanh nghiệp", description: "Tiếp nhận Buyer, điều phối Supplier, QA đối chiếu và công bố DPP." },
   supplier: { title: "Workspace nhà cung cấp", description: "Nhận yêu cầu theo LOT, nộp chứng từ và quản lý quyền chia sẻ với doanh nghiệp." },
   buyer: { title: "Workspace khách hàng", description: "Gửi yêu cầu theo PO/LOT, theo dõi hồ sơ trong phạm vi được phép xem." },
