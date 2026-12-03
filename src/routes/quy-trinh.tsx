@@ -8,6 +8,7 @@ import {
   TestTubeDiagonal, Users, Workflow
 } from "lucide-react";
 import { AppShell } from "@/components/tracepass/AppShell";
+import { AiContextLink } from "@/components/tracepass/AiContextLink";
 import { ISO_STANDARD_CATALOG, addSupplementaryIsoToDemo } from "@/lib/tracepass/iso-standards";
 import { WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
 import { DemoEntryLink, resetDemoWorkspace, useDemoMode } from "@/lib/tracepass/demo-mode";
@@ -111,6 +112,7 @@ function WorkflowBody({ws}:{ws:Workspace}) {
       </div>
     </header>
 
+    <div className="mt-5"><AiContextLink focus="workflow" referenceId={r.id} label="Hỏi AI về bước xử lý tiếp theo"/></div>
     <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <StatusCell title="Buyer / Đơn hàng" value={r.buyer+" · "+r.po}/>
       <StatusCell title="LOT cần truy xuất" value={r.lots.join(", ")}/>
