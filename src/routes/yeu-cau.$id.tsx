@@ -1,11 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { toast } from "sonner";
 import { AppShell, PageHeader } from "@/components/tracepass/AppShell";
 import { LocalStorageNote, WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
 import { RequestPill, EvidencePill, fmtDateTime } from "@/components/tracepass/Pill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { checkPoLot, downloadFile, evidenceStatus, isOverdue, mutate, requestStatus, reuseLevelForRequest, type ChecklistItem, type TraceRequest, type Workspace } from "@/lib/tracepass/workspace";
+import { getEvidenceFile, saveEvidenceFile } from "@/lib/tracepass/evidence-files";
+import { checkPoLot, downloadFile, evidenceStatus, isOverdue, mutate, newId, requestStatus, requestConfirmationIssues, reuseLevelForRequest, type ChecklistItem, type Evidence, type TraceRequest, type Workspace } from "@/lib/tracepass/workspace";
 
 export const Route = createFileRoute("/yeu-cau/$id")({
   head: ({ params }) => ({
@@ -39,7 +41,10 @@ function Detail() {
 }
 
 function Body({ ws, r }: { ws: Workspace; r: TraceRequest }) {
+  const navigate = useNavigate();
   const [confirmer, setConfirmer] = useState("");
+  const [newEvidenceLot, setNewEvidenceLot] = useState(r.lots[0] ?? "");
+  const [savingItem, setSavingItem] = useState("");
   const status = requestStatus(r);
   const issues = checkPoLot(r, ws.requests);
   const update = (patch: Partial<TraceRequest>, action: string) =>
@@ -56,7 +61,65 @@ function Body({ ws, r }: { ws: Workspace; r: TraceRequest }) {
     return evidenceStatus(ev) === "Đã đối chiếu với tiêu chí của buyer" ? [] :
       [c.label + ": chưa được QA xác minh và đối chiếu đạt ngưỡng buyer."];
   });
-  const canConfirm = status === "Chờ xác nhận" && !issues.some((x) => x.level === "lỗi") && isoIssues.length === 0;
+  const confirmationIssues = requestConfirmationIssues(r, ws);
+  const canConfirm = status === "Chờ xác nhận" && confirmationIssues.length === 0;
+
+  async function uploadChecklistDocument(c: ChecklistItem, file: File | undefined) {
+    if (!file || r.confirmedBy) return;
+    setSavingItem(c.id);
+    try {
+      await saveEvidenceFile("req-" + r.id + "-" + c.id, file);
+      setItem(c.id, { documentName: file.name, documentSaved: true, status: "Đã nhận" }, "Lưu chứng từ cho " + c.label);
+      toast.success("Đã lưu chứng từ trong trình duyệt để QA kiểm tra.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Không lưu được chứng từ.");
+    } finally {
+      setSavingItem("");
+    }
+  }
+
+  async function downloadChecklistDocument(c: ChecklistItem) {
+    try {
+      const blob = await getEvidenceFile("req-" + r.id + "-" + c.id);
+      if (!blob) throw new Error("Tệp không còn trên trình duyệt này; vui lòng tải lại.");
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = c.documentName || "chung-tu.pdf";
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Không đọc được chứng từ.");
+    }
+  }
+  function createIsoEvidence() {
+    const lot = r.lots.includes(newEvidenceLot) ? newEvidenceLot : r.lots[0];
+    const iso = linkedIso[0];
+    const product = ws.products.find((x) => x.id === r.productId);
+    if (!lot || !iso || !product || r.confirmedBy) return;
+    const id = newId("ev-c06");
+    const evidence: Evidence = {
+      id,
+      productId: product.id, sku: product.sku, lot,
+      standard: "ISO 105-C06:2010", standardKind: "Phương pháp thử",
+      sampleCode: "", method: "", lab: "", reportId: "", reportVersion: "",
+      testDate: "", result: "", conditions: "", buyerCriteria: "",
+      attachmentName: "", attachmentSaved: false, attachmentVerified: false,
+      confirmedBy: "", confirmedAt: "", ownerOrg: ws.org,
+      shareScope: "noi-bo", ownerGrant: false, allowedLots: [lot],
+    };
+    mutate((w) => ({
+      ...w,
+      evidence: [...w.evidence, evidence],
+      requests: w.requests.map((item) => item.id === r.id ? {
+        ...item,
+        checklist: item.checklist.map((c) => c.id === iso.id ? { ...c, evidenceId: id, status: "Chưa có" } : c),
+        history: [...item.history, { at: new Date().toISOString(), actor: r.assignee || "Người tạo", action: "Tạo bộ hồ sơ ISO 105-C06 cho LOT " + lot }],
+      } : item),
+    }));
+    void navigate({ to: "/doi-chieu/$id", params: { id } });
+  }
+
   const exportResponse = () => {
     const payload = { request: r.id, buyer: r.buyer, po: r.po, lots: r.lots, confirmedBy: r.confirmedBy, confirmedAt: r.confirmedAt,
       items: r.checklist.map((c) => { const e = ws.evidence.find((x) => x.id === c.evidenceId); return { ...c, evidence: e ? { standard: e.standard, reportId: e.reportId, lab: e.lab, result: e.result, status: evidenceStatus(e) } : null }; }),
@@ -85,6 +148,23 @@ function Body({ ws, r }: { ws: Workspace; r: TraceRequest }) {
         <p className="font-semibold text-amber">Cần đối chiếu trước khi QA xác nhận</p>
         <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">{isoIssues.map((i) => <li key={i}>{i}</li>)}</ul>
       </div> : null}
+      {linkedIso.length > 0 && !r.confirmedBy ? (
+        <section className="surface-card mb-5 flex flex-wrap items-end gap-3 p-4" aria-label="Tạo báo cáo thử nghiệm theo LOT">
+          <div className="min-w-[170px]">
+            <label htmlFor="new-iso-lot" className="text-[13px] font-semibold">LOT cần tạo bằng chứng ISO</label>
+            <select id="new-iso-lot" value={r.lots.includes(newEvidenceLot) ? newEvidenceLot : (r.lots[0] ?? "")}
+              onChange={(e) => setNewEvidenceLot(e.target.value)}
+              className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3">
+              {r.lots.map((lot) => <option key={lot} value={lot}>{lot}</option>)}
+            </select>
+          </div>
+          <Button variant="outline" onClick={createIsoEvidence}>Tạo hồ sơ ISO 105-C06 cho LOT</Button>
+          <p className="max-w-lg text-[12.5px] text-muted-foreground">
+            Tạo hồ sơ chưa có kết quả; cần tải bản báo cáo thật, nhập ngưỡng buyer và xác minh QA.
+            Dữ liệu được lưu trên thiết bị hiện tại, không phải lời phản hồi từ supplier qua hệ thống.
+          </p>
+        </section>
+      ) : null}
       <div className="surface-card overflow-x-auto">
         <table className="w-full min-w-[820px] text-[14px]">
           <thead className="bg-muted/60 text-left text-muted-foreground"><tr><th className="px-4 py-3">Hạng mục</th><th className="px-4 py-3">Phụ trách / NCC</th><th className="px-4 py-3">Bằng chứng</th><th className="px-4 py-3">Trạng thái</th></tr></thead>
@@ -101,10 +181,36 @@ function Body({ ws, r }: { ws: Workspace; r: TraceRequest }) {
                       {evidence.map((e) => { const rc = reuseLevelForRequest(e, r, ws.org); return <option key={e.id} value={e.id} disabled={!rc.allowed}>{e.standard} · {e.lot} · cấp {rc.level}{rc.allowed ? "" : " (không đủ điều kiện)"}</option>; })}
                     </select>
                     {ev ? <div className="mt-1 flex flex-wrap items-center gap-2"><EvidencePill status={evidenceStatus(ev)} /><Link to="/doi-chieu/$id" params={{ id: ev.id }} className="text-[13px] text-primary hover:underline">Đối chiếu</Link></div> : null}
+                    {!/ISO\s*105\s*[-–]\s*C06/i.test(c.label) ? (
+                      <div className="mt-2 rounded-lg border border-border bg-muted/30 p-2">
+                        <label className="block text-[12.5px] font-semibold">
+                          Tệp chứng từ theo LOT
+                          <Input type="file" accept=".pdf,.png,.jpg,.jpeg" className="mt-1 h-9"
+                            disabled={savingItem === c.id || !!r.confirmedBy}
+                            onChange={(event) => void uploadChecklistDocument(c, event.target.files?.[0])} />
+                        </label>
+                        {c.documentSaved ? <div className="mt-1 flex items-center gap-2 text-[12.5px]">
+                          <span className="truncate" title={c.documentName}>Đã lưu: {c.documentName}</span>
+                          <button type="button" className="shrink-0 font-medium text-primary underline"
+                            onClick={() => void downloadChecklistDocument(c)}>Tải lại</button>
+                        </div> : <p className="mt-1 text-[12px] text-muted-foreground">Chưa có tệp PDF/ảnh; không thể xác nhận QA.</p>}
+                      </div>
+                    ) : null}
                     {evidence.map((e) => { const rc = reuseLevelForRequest(e, r, ws.org); return rc.allowed ? null : <p key={e.id} className="mt-1 text-[12.5px] text-muted-foreground">{e.lot}: {rc.reasons.join(" ")}</p>; })}
                   </td>
                   <td className="px-4 py-3">
-                    <select aria-label="Trạng thái hạng mục" value={c.status} disabled={!!r.confirmedBy} onChange={(e) => setItem(c.id, { status: e.target.value as ChecklistItem["status"] }, `${c.label}: ${e.target.value}`)} className="h-9 rounded-md border border-input bg-background px-2">
+                    <select aria-label="Trạng thái hạng mục" value={c.status} disabled={!!r.confirmedBy}
+                      onChange={(event) => {
+                        const next = event.target.value as ChecklistItem["status"];
+                        if (next === "Đã kiểm tra" && (/ISO\s*105\s*[-–]\s*C06/i.test(c.label)
+                          ? !ev || evidenceStatus(ev) !== "Đã đối chiếu với tiêu chí của buyer" || !reuseLevelForRequest(ev, r, ws.org).allowed
+                          : !c.documentSaved)) {
+                          toast.error("Cần tải và xác minh chứng từ trước khi đánh dấu đã kiểm tra.");
+                          return;
+                        }
+                        setItem(c.id, { status: next }, `${c.label}: ${next}`);
+                      }}
+                      className="h-9 rounded-md border border-input bg-background px-2">
                       {(["Chưa có", "Đã nhận", "Đã kiểm tra"] as const).map((s) => <option key={s}>{s}</option>)}
                     </select>
                   </td>
@@ -119,7 +225,10 @@ function Body({ ws, r }: { ws: Workspace; r: TraceRequest }) {
           <>
             <div><label htmlFor="cf" className="text-[14px] font-medium">Người phụ trách xác nhận</label><Input id="cf" value={confirmer} onChange={(e) => setConfirmer(e.target.value)} className="mt-1 h-10 w-64" /></div>
             <Button disabled={!canConfirm || !confirmer.trim()} onClick={() => update({ confirmedBy: confirmer.trim(), confirmedAt: new Date().toISOString() }, "Xác nhận hồ sơ phản hồi")}>Xác nhận</Button>
-            {status !== "Chờ xác nhận" ? <p className="text-[13px] text-muted-foreground">Cần đánh dấu “Đã kiểm tra” cho mọi hạng mục trước khi xác nhận.</p> : null}
+            {confirmationIssues.length ? <div role="status" className="max-w-lg text-[13px] text-muted-foreground">
+              <p className="font-semibold">Chưa thể xác nhận:</p>
+              <ul className="list-disc pl-5">{confirmationIssues.slice(0, 5).map((message) => <li key={message}>{message}</li>)}</ul>
+            </div> : null}
           </>
         )}
         <Button variant="outline" disabled={!r.confirmedBy} onClick={exportResponse}>Xuất hồ sơ JSON</Button>

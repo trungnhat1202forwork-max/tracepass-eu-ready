@@ -69,6 +69,33 @@ try {
   } finally {
     await restricted.close();
   }
+
+  // Mobile: the existing desktop sidebar is hidden below lg. Navigation
+  // must still expose the two business modules via an accessible drawer.
+  const mobile = await browser.newContext({
+    locale: "vi-VN",
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+  });
+  try {
+    const mPage = await mobile.newPage();
+    await mPage.goto(base + "/tong-quan", { waitUntil: "domcontentloaded" });
+    await mPage.getByRole("heading", { name: "Tổng quan", exact: true }).waitFor();
+    await mPage.getByRole("button", { name: "Mở menu điều hướng" }).click();
+    const menu = mPage.getByRole("navigation", { name: "Điều hướng di động" });
+    await menu.getByRole("link", { name: "Yêu cầu truy xuất" }).click();
+    await mPage.getByRole("heading", { name: "Yêu cầu truy xuất", exact: true }).waitFor();
+    await mPage.getByRole("button", { name: "Mở menu điều hướng" }).click();
+    await menu.getByRole("link", { name: "DPP", exact: true }).click();
+    await mPage.getByRole("heading", { name: "Tạo & quản lý DPP", exact: true }).waitFor();
+    const overflow = await mPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
+    if (overflow) throw new Error("DPP page tràn ngang màn hình mobile 390px.");
+    console.log("PASS: mobile 390px mở được cả hai phân hệ, không tràn ngang trang DPP");
+  } finally {
+    await mobile.close();
+  }
 } finally {
   await context.close();
   await browser.close();

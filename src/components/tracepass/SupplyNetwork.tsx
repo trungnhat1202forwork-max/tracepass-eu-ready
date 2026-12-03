@@ -12,7 +12,7 @@ const nodes = [
     tone: "text-primary",
   },
   { x: 665, y: 92, label: "Vận chuyển", sub: "EU Corridor", icon: Ship, tone: "text-amber" },
-  { x: 850, y: 180, label: "DPP EU", sub: "Đã xác minh", icon: PackageCheck, tone: "text-emerald" },
+  { x: 850, y: 180, label: "DPP EU", sub: "Nguyên mẫu", icon: PackageCheck, tone: "text-emerald" },
 ];
 
 export function SupplyNetwork({ compact = false }: { compact?: boolean }) {
@@ -22,7 +22,7 @@ export function SupplyNetwork({ compact = false }: { compact?: boolean }) {
         viewBox="0 0 930 285"
         className={compact ? "h-[230px] w-full" : "h-[300px] w-full"}
         role="img"
-        aria-label="Mạng lưới dữ liệu chuỗi cung ứng"
+        aria-label="Mô phỏng mạng lưới dữ liệu chuỗi cung ứng"
       >
         <defs>
           <linearGradient id="flow" x1="0" x2="1">
@@ -89,7 +89,7 @@ export function SupplyNetwork({ compact = false }: { compact?: boolean }) {
         ))}
       </svg>
       <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full border border-emerald/25 bg-card/90 px-3 py-1.5 text-xs font-semibold text-emerald shadow-sm">
-        <span className="size-2 rounded-full bg-emerald tp-live-dot" />5 mắt xích đang đồng bộ
+        <span className="size-2 rounded-full bg-emerald tp-live-dot" />Sơ đồ minh họa 5 mắt xích
       </div>
     </div>
   );

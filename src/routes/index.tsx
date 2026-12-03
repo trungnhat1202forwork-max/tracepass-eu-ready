@@ -37,14 +37,14 @@ function Landing() {
           <div>
             <p className="text-lg font-extrabold tracking-tight">TRACEPASS</p>
             <p className="text-[11px] font-bold tracking-[.18em] text-emerald uppercase">
-              ToLocal, GoGlobal
+              To local – Go global
             </p>
           </div>
         </div>
         <div className="flex items-center gap-3">
           <Badge variant="outline" className="hidden sm:flex">
             <span className="mr-2 size-2 rounded-full bg-emerald tp-live-dot" />
-            Hệ thống đang hoạt động
+            Trải nghiệm sản phẩm minh họa
           </Badge>
           <Button asChild variant="ghost">
             <Link to="/dang-nhap">Đăng nhập</Link>
@@ -90,9 +90,9 @@ function Landing() {
             </div>
             <div className="mt-9 grid max-w-xl grid-cols-3 gap-3">
               {[
-                ["11+", "Bảng dữ liệu thật"],
-                ["5", "Mắt xích kết nối"],
-                ["100%", "Có audit trail"],
+                ["02", "Phân hệ nghiệp vụ"],
+                ["03", "Cấp tái sử dụng dữ liệu"],
+                ["01", "Bộ đối chiếu ISO mẫu"],
               ].map(([v, l]) => (
                 <div key={l} className="rounded-xl border bg-card p-3">
                   <p className="text-xl font-bold">{v}</p>
@@ -107,9 +107,9 @@ function Landing() {
               <SupplyNetwork compact />
               <div className="grid grid-cols-3 gap-3 p-2">
                 {[
-                  [Bot, "AI kiểm tra", "27 trường"],
-                  [ShieldCheck, "EU readiness", "82%"],
-                  [FileCheck2, "DPP version", "v1.5"],
+                  [FileCheck2, "Đối chiếu ISO", "QA"],
+                  [ShieldCheck, "EU readiness", "Đang chuẩn bị"],
+                  [FileCheck2, "DPP prototype", "Có phiên bản"],
                 ].map(([Icon, l, v]) => {
                   const I = Icon as typeof Bot;
                   return (
@@ -130,17 +130,17 @@ function Landing() {
               [
                 Network,
                 "Kết nối hai chiều",
-                "SME gửi yêu cầu; supplier phản hồi đúng trường dữ liệu.",
+                "Mô phỏng tiếp nhận yêu cầu buyer và công việc cần phối hợp với supplier.",
               ],
               [
                 Database,
                 "Kho dữ liệu lịch sử",
-                "Không ghi đè. Mọi thay đổi tạo phiên bản và audit trail.",
+                "Liên kết dữ liệu theo sản phẩm/LOT. Hiện lưu cục bộ trên trình duyệt.",
               ],
               [
                 Bot,
-                "AI có kiểm chứng",
-                "Trích xuất, phát hiện khoảng trống và luôn yêu cầu con người xác nhận.",
+                "Đối chiếu ISO có QA",
+                "Đối chiếu kết quả ISO 105-C06 với ngưỡng buyer, cần QA kiểm tra báo cáo.",
               ],
               [
                 FileCheck2,

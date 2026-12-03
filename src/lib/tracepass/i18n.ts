@@ -68,13 +68,13 @@ export const dict = {
       settings: "Cài đặt",
     },
     shell: {
-      tagline: "ToLocal, GoGlobal",
+      tagline: "To local – Go global",
       company: "Doanh nghiệp",
       alertsAria: "Theo dõi & cảnh báo",
       backHome: "Về trang chủ",
     },
     splash: {
-      tagline: "ToLocal, GoGlobal",
+      tagline: "To local – Go global",
       subtitle: "Chuẩn hóa dữ liệu. Sẵn sàng cho thị trường EU.",
       cta: "Bắt đầu",
     },
@@ -108,13 +108,13 @@ export const dict = {
       settings: "Settings",
     },
     shell: {
-      tagline: "ToLocal, GoGlobal",
+      tagline: "To local – Go global",
       company: "Company",
       alertsAria: "Alerts & notifications",
       backHome: "Back to home",
     },
     splash: {
-      tagline: "ToLocal, GoGlobal",
+      tagline: "To local – Go global",
       subtitle: "Standardize your data. Get ready for the EU market.",
       cta: "Get started",
     },

@@ -46,6 +46,9 @@ export type ChecklistItem = {
   supplierTask: string;
   status: "Chưa có" | "Đã nhận" | "Đã kiểm tra";
   evidenceId?: string;
+  /** Tên tệp checklist đã lưu tại IndexedDB, riêng trên trình duyệt hiện tại. */
+  documentName?: string;
+  documentSaved?: boolean;
 };
 
 export type HistoryEntry = { at: string; actor: string; action: string };
@@ -163,6 +166,36 @@ export function checkPoLot(r: Pick<TraceRequest, "id" | "po" | "lots">, all: Tra
   return issues;
 }
 
+/**
+ * Bước cuối trước khi QA xác nhận yêu cầu truy xuất.
+ * Đánh dấu select "Đã kiểm tra" không thay thế sự tồn tại của tệp và báo cáo QA.
+ */
+export function requestConfirmationIssues(r: TraceRequest, ws: Workspace): string[] {
+  const errors = checkPoLot(r, ws.requests).filter((i) => i.level === "lỗi").map((i) => i.message);
+  if (r.checklist.length === 0) errors.push("Chưa có hạng mục checklist nào.");
+  if (!r.deadline.trim() || Number.isNaN(new Date(r.deadline).getTime())) errors.push("Hạn phản hồi không hợp lệ.");
+  for (const item of r.checklist) {
+    if (item.status !== "Đã kiểm tra") {
+      errors.push(item.label + ": chưa được đánh dấu đã kiểm tra.");
+      continue;
+    }
+    if (/ISO\s*105\s*[-–]\s*C06/i.test(item.label)) {
+      const evidence = ws.evidence.find((e) => e.id === item.evidenceId);
+      if (!evidence) {
+        errors.push(item.label + ": chưa liên kết báo cáo ISO của LOT.");
+        continue;
+      }
+      const reuse = reuseLevelForRequest(evidence, r, ws.org);
+      if (!reuse.allowed) errors.push(item.label + ": " + reuse.reasons.join(" "));
+      if (evidenceStatus(evidence) !== "Đã đối chiếu với tiêu chí của buyer")
+        errors.push(item.label + ": chưa đạt đối chiếu buyer và xác nhận QA.");
+    } else if (!item.documentSaved || !item.documentName?.trim()) {
+      errors.push(item.label + ": chưa tải tệp chứng từ nguồn để QA kiểm tra.");
+    }
+  }
+  return errors;
+}
+
 export type ReuseResult = { allowed: boolean; level: 1 | 2 | 3; reasons: string[] };
 
 /** Ba cấp tái sử dụng có điều kiện. */
@@ -171,7 +204,12 @@ export function reuseCheck(e: Evidence, r: TraceRequest, requesterOrg: string): 
   const lotOk = r.lots.some((l) => l.trim().toUpperCase() === e.lot.trim().toUpperCase());
   if (!lotOk) reasons.push(`Bằng chứng thuộc LOT ${e.lot}, không nằm trong yêu cầu.`);
   if (e.productId !== r.productId) reasons.push("Bằng chứng gắn với sản phẩm khác.");
-  if (evidenceStatus(e) === "Chưa có bằng chứng") reasons.push("Bằng chứng chưa đủ thông tin báo cáo.");
+  const verified = evidenceStatus(e);
+  if (verified !== "Đã đối chiếu với tiêu chí của buyer") {
+    reasons.push(verified === "Không đạt tiêu chí của buyer"
+      ? "Bằng chứng có chỉ tiêu không đạt ngưỡng buyer."
+      : "Bằng chứng chưa được QA đối chiếu đầy đủ với ngưỡng buyer.");
+  }
   const crossOrg = e.ownerOrg !== requesterOrg;
   if (!crossOrg) {
     return { allowed: reasons.length === 0, level: 1, reasons };
@@ -246,13 +284,41 @@ export function encodePayload(d: PublicDpp): string {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+function isText(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 2000;
+}
+/** URL demo do người dùng mang đến không có chữ ký máy chủ — luôn kiểm tra cấu trúc trước khi render. */
 export function decodePayload(s: string): PublicDpp | null {
+  if (!s || s.length > 12000) return null;
   try {
     const b64 = s.replace(/-/g, "+").replace(/_/g, "/");
     const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
     const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    const v = JSON.parse(new TextDecoder().decode(bytes)) as PublicDpp;
-    return v && v.demo === true && v.status === "Đã công bố" && typeof v.id === "string" && typeof v.name === "string" && typeof v.version === "number" && Array.isArray(v.evidence) ? v : null;
+    const v: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (!isRecord(v) || v["demo"] !== true || v["status"] !== "Đã công bố"
+      || !isText(v["id"]) || !v["id"].trim() || !isText(v["name"]) || !v["name"].trim()
+      || !isText(v["sku"]) || !isText(v["category"]) || !isText(v["publishedAt"])
+      || !Number.isSafeInteger(v["version"]) || (v["version"] as number) < 1
+      || !Array.isArray(v["evidence"]) || v["evidence"].length > 80) return null;
+    if (!v["evidence"].every((e: unknown) =>
+      isRecord(e) && isText(e["standard"]) && isText(e["kind"]) && isText(e["lot"])
+      && isText(e["lab"]) && isText(e["reportId"]) && isText(e["testDate"])
+      && isText(e["result"]) && isText(e["status"]))) return null;
+    if (v["composition"] !== undefined && (!Array.isArray(v["composition"])
+      || v["composition"].length > 80 || !v["composition"].every((c: unknown) =>
+        isRecord(c) && isText(c["material"]) && typeof c["percent"] === "number"
+        && Number.isFinite(c["percent"]) && c["percent"] >= 0 && c["percent"] <= 100
+        && isText(c["origin"])))) return null;
+    if (v["sources"] !== undefined && (!Array.isArray(v["sources"])
+      || v["sources"].length > 80 || !v["sources"].every((x: unknown) =>
+        isRecord(x) && isText(x["stage"]) && isText(x["supplier"]) && isText(x["country"])))) return null;
+    if (v["environment"] !== undefined && (!Array.isArray(v["environment"])
+      || v["environment"].length > 80 || !v["environment"].every((x: unknown) =>
+        isRecord(x) && isText(x["label"]) && isText(x["value"])))) return null;
+    return v as PublicDpp;
   } catch {
     return null;
   }

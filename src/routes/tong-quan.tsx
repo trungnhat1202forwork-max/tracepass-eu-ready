@@ -44,7 +44,7 @@ function Dashboard() {
     <AppShell>
       <PageHeader
         title="Tổng quan"
-        description="Trạng thái dữ liệu tuân thủ của Vision Textile JSC cho thị trường EU."
+        description="Bảng điều khiển mẫu của Vision Textile JSC; các chỉ số tĩnh chưa phản ánh kết quả vận hành thật."
         action={
           <Button asChild size="lg" className="h-11">
             <Link to="/san-pham/moi">
@@ -77,7 +77,7 @@ function Dashboard() {
           </p>}</WorkspaceGate>
         </Link>
       </div>
-      <p className="mb-3 text-[12.5px] text-muted-foreground">Các chỉ số tổng hợp phía dưới sử dụng bộ dữ liệu minh họa của giao diện cũ, chưa phải dữ liệu vận hành thực tế.</p>
+      <p className="mb-3 text-[12.5px] text-muted-foreground">Dữ liệu minh họa — các chỉ số dưới đây là mẫu giao diện, không phải thống kê thời gian thực hay xác nhận tuân thủ EU.</p>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {statCards.map((c) => (
           <div key={c.label} className="surface-card p-5">

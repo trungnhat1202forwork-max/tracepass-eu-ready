@@ -47,7 +47,7 @@ jobs:
       - name: Browser end-to-end smoke (Chromium)
         run: |
           set -euo pipefail
-          bun add -d playwright
+          bun add -d playwright jsqr pngjs
           bunx playwright install --with-deps chromium
           PORT=3789 HOST=127.0.0.1 bun run start >/tmp/tracepass-browser.log 2>&1 &
           server_pid=$!
@@ -57,6 +57,7 @@ jobs:
             sleep 1
           done
           BASE_URL=http://127.0.0.1:3789 bun tests/browser-smoke.mjs
+          BASE_URL=http://127.0.0.1:3789 bun tests/tracepass-full-flow.mjs
 
       - name: Test preview-like Vite development runtime
         run: |
@@ -69,6 +70,7 @@ jobs:
             sleep 1
           done
           BASE_URL=http://127.0.0.1:3790 bun tests/browser-smoke.mjs || { cat /tmp/tracepass-dev.log; exit 1; }
+          BASE_URL=http://127.0.0.1:3790 bun tests/tracepass-full-flow.mjs || { cat /tmp/tracepass-dev.log; exit 1; }
 
       - name: Validate native Lovable sandbox SSR bundle
         run: |

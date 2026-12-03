@@ -43,7 +43,7 @@ function Page() {
       <WorkspaceGate>
         {(ws) => {
           const evidence = ws.evidence.find((x) => x.id === id);
-          return evidence ? <EvidenceEditor e={evidence} /> :
+          return evidence ? <EvidenceEditor e={evidence} requestId={ws.requests.find((r) => r.checklist.some((c) => c.evidenceId === id))?.id} /> :
             <div className="surface-card p-6">Không tìm thấy bằng chứng. <Link to="/yeu-cau" className="text-primary hover:underline">Trở về yêu cầu truy xuất</Link></div>;
         }}
       </WorkspaceGate>
@@ -51,7 +51,7 @@ function Page() {
   );
 }
 
-function EvidenceEditor({ e }: { e: Evidence }) {
+function EvidenceEditor({ e, requestId }: { e: Evidence; requestId: string | undefined }) {
   const [busy, setBusy] = useState(false);
   const assessment = assessIso105C06(e.result, e.buyerCriteria);
   const status = evidenceStatus(e);
@@ -59,7 +59,10 @@ function EvidenceEditor({ e }: { e: Evidence }) {
   function set(patch: Partial<Evidence>) {
     const criticalKeys = ["lot", "sku", "sampleCode", "method", "lab", "reportId", "reportVersion", "testDate", "conditions", "result", "buyerCriteria"];
     const criticalChanged = Object.keys(patch).some((k) => criticalKeys.includes(k));
-    const update: Partial<Evidence> = criticalChanged ? { ...patch, attachmentVerified: false, confirmedBy: "", confirmedAt: "" } : patch;
+    const ownerChanged = "ownerOrg" in patch || "shareScope" in patch;
+    const update: Partial<Evidence> = criticalChanged
+      ? { ...patch, attachmentVerified: false, confirmedBy: "", confirmedAt: "", ...(ownerChanged ? { ownerGrant: false } : {}) }
+      : ownerChanged ? { ...patch, ownerGrant: false } : patch;
     mutate((ws) => ({
       ...ws,
       evidence: ws.evidence.map((x) => x.id === e.id ? {
@@ -107,6 +110,9 @@ function EvidenceEditor({ e }: { e: Evidence }) {
       <PageHeader title={"Đối chiếu · " + e.standard}
         description={e.standardKind + " — thử nghiệm độ bền màu khi giặt, không phải chứng nhận “đạt ISO” hoặc phê duyệt EU."}
         action={<EvidencePill status={status} />} />
+      {requestId ? <div className="mb-4">
+        <Button asChild variant="outline" size="sm"><Link to="/yeu-cau/$id" params={{ id: requestId }}>← Trở lại yêu cầu {requestId}</Link></Button>
+      </div> : null}
       <section className="surface-card max-w-5xl p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -138,6 +144,24 @@ function EvidenceEditor({ e }: { e: Evidence }) {
             </Button>
           </div>
         </div>
+        <div className="mt-4 grid gap-3 rounded-lg border border-border p-4 sm:grid-cols-2">
+          <label className="text-[13.5px] font-medium">Đơn vị sở hữu báo cáo
+            <Input className="mt-1" defaultValue={e.ownerOrg} key={e.id + "-owner-" + e.ownerOrg}
+              onBlur={(event) => event.target.value !== e.ownerOrg && set({ ownerOrg: event.target.value })} />
+          </label>
+          <label className="text-[13.5px] font-medium">Phạm vi chia sẻ được chủ dữ liệu cho phép
+            <select className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3"
+              value={e.shareScope}
+              onChange={(event) => set({ shareScope: event.target.value as Evidence["shareScope"] })}>
+              <option value="noi-bo">Nội bộ doanh nghiệp</option>
+              <option value="yeu-cau">Giữa các yêu cầu thuộc doanh nghiệp</option>
+              <option value="lien-doanh-nghiep">Liên doanh nghiệp (cần xác nhận quyền)</option>
+            </select>
+          </label>
+          <p className="sm:col-span-2 text-[12.5px] text-muted-foreground">
+            Quyền chia sẻ và QA ở bản thử nghiệm là thao tác tự khai báo trên thiết bị, chưa phải xác thực tài khoản Supplier/QA.
+          </p>
+        </div>
         <div className="mt-4 flex flex-wrap gap-6">
           <label className="flex items-start gap-2 text-[13.5px]">
             <input className="mt-1 size-4 accent-primary" type="checkbox" checked={e.attachmentVerified}
@@ -147,7 +171,7 @@ function EvidenceEditor({ e }: { e: Evidence }) {
           </label>
           <label className="flex items-start gap-2 text-[13.5px]">
             <input className="mt-1 size-4 accent-primary" type="checkbox" checked={e.ownerGrant}
-              onChange={(ev) => set({ ownerGrant: ev.target.checked })} />
+              disabled={!e.ownerOrg.trim()} onChange={(ev) => set({ ownerGrant: ev.target.checked })} />
             <span>Chủ dữ liệu ({e.ownerOrg}) đã cấp phép chia sẻ đúng phạm vi sản phẩm/LOT.</span>
           </label>
         </div>
