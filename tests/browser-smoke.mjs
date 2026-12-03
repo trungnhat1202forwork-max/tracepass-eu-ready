@@ -136,7 +136,7 @@ try {
     // determine Cloud-vs-legacy mode BEFORE activating the modal drawer.
     await mPage.getByRole("button", { name: "Mở menu điều hướng" }).click();
     const menu = mPage.getByRole("navigation", { name: "Điều hướng di động" });
-    const cloudSupplierLink = menu.getByRole("link", { name: "Nhà cung cấp", exact: true });
+    const cloudSupplierLink = menu.locator('a[href="/cong-nha-cung-cap"]');
     if (await cloudSupplierLink.count()) {
       await cloudSupplierLink.click();
       await mPage.getByRole("heading", { name: "Không gian nhà cung cấp", exact: true }).waitFor();
