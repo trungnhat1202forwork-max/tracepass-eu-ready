@@ -15,6 +15,7 @@ import { Route as CaiDatRouteImport } from './routes/cai-dat'
 import { Route as CongNhaCungCapRouteImport } from './routes/cong-nha-cung-cap'
 import { Route as DangNhapRouteImport } from './routes/dang-nhap'
 import { Route as HoSoRouteImport } from './routes/ho-so'
+import { Route as HopTacRouteImport } from './routes/hop-tac'
 import { Route as KhoDuLieuRouteImport } from './routes/kho-du-lieu'
 import { Route as MucDoSanSangRouteImport } from './routes/muc-do-san-sang'
 import { Route as NhaCungCapRouteImport } from './routes/nha-cung-cap'
@@ -30,6 +31,7 @@ import { Route as YeuCauIndexRouteImport } from './routes/yeu-cau.index'
 import { Route as YeuCauIdRouteImport } from './routes/yeu-cau.$id'
 import { Route as YeuCauMoiRouteImport } from './routes/yeu-cau.moi'
 import { Route as DppCongKhaiIdRouteImport } from './routes/dpp.cong-khai.$id'
+import { Route as DppHoSoTokenRouteImport } from './routes/dpp.ho-so.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -59,6 +61,11 @@ const DangNhapRoute = DangNhapRouteImport.update({
 const HoSoRoute = HoSoRouteImport.update({
   id: '/ho-so',
   path: '/ho-so',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HopTacRoute = HopTacRouteImport.update({
+  id: '/hop-tac',
+  path: '/hop-tac',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KhoDuLieuRoute = KhoDuLieuRouteImport.update({
@@ -136,6 +143,11 @@ const DppCongKhaiIdRoute = DppCongKhaiIdRouteImport.update({
   path: '/dpp/cong-khai/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DppHoSoTokenRoute = DppHoSoTokenRouteImport.update({
+  id: '/dpp/ho-so/$token',
+  path: '/dpp/ho-so/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -144,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/cong-nha-cung-cap': typeof CongNhaCungCapRoute
   '/dang-nhap': typeof DangNhapRoute
   '/ho-so': typeof HoSoRoute
+  '/hop-tac': typeof HopTacRoute
   '/kho-du-lieu': typeof KhoDuLieuRoute
   '/muc-do-san-sang': typeof MucDoSanSangRoute
   '/nha-cung-cap': typeof NhaCungCapRoute
@@ -159,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/san-pham/': typeof SanPhamIndexRoute
   '/yeu-cau/': typeof YeuCauIndexRoute
   '/dpp/cong-khai/$id': typeof DppCongKhaiIdRoute
+  '/dpp/ho-so/$token': typeof DppHoSoTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -167,6 +181,7 @@ export interface FileRoutesByTo {
   '/cong-nha-cung-cap': typeof CongNhaCungCapRoute
   '/dang-nhap': typeof DangNhapRoute
   '/ho-so': typeof HoSoRoute
+  '/hop-tac': typeof HopTacRoute
   '/kho-du-lieu': typeof KhoDuLieuRoute
   '/muc-do-san-sang': typeof MucDoSanSangRoute
   '/nha-cung-cap': typeof NhaCungCapRoute
@@ -182,6 +197,7 @@ export interface FileRoutesByTo {
   '/san-pham': typeof SanPhamIndexRoute
   '/yeu-cau': typeof YeuCauIndexRoute
   '/dpp/cong-khai/$id': typeof DppCongKhaiIdRoute
+  '/dpp/ho-so/$token': typeof DppHoSoTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -191,6 +207,7 @@ export interface FileRoutesById {
   '/cong-nha-cung-cap': typeof CongNhaCungCapRoute
   '/dang-nhap': typeof DangNhapRoute
   '/ho-so': typeof HoSoRoute
+  '/hop-tac': typeof HopTacRoute
   '/kho-du-lieu': typeof KhoDuLieuRoute
   '/muc-do-san-sang': typeof MucDoSanSangRoute
   '/nha-cung-cap': typeof NhaCungCapRoute
@@ -206,6 +223,7 @@ export interface FileRoutesById {
   '/san-pham/': typeof SanPhamIndexRoute
   '/yeu-cau/': typeof YeuCauIndexRoute
   '/dpp/cong-khai/$id': typeof DppCongKhaiIdRoute
+  '/dpp/ho-so/$token': typeof DppHoSoTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -216,6 +234,7 @@ export interface FileRouteTypes {
     | '/cong-nha-cung-cap'
     | '/dang-nhap'
     | '/ho-so'
+    | '/hop-tac'
     | '/kho-du-lieu'
     | '/muc-do-san-sang'
     | '/nha-cung-cap'
@@ -231,6 +250,7 @@ export interface FileRouteTypes {
     | '/san-pham/'
     | '/yeu-cau/'
     | '/dpp/cong-khai/$id'
+    | '/dpp/ho-so/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -239,6 +259,7 @@ export interface FileRouteTypes {
     | '/cong-nha-cung-cap'
     | '/dang-nhap'
     | '/ho-so'
+    | '/hop-tac'
     | '/kho-du-lieu'
     | '/muc-do-san-sang'
     | '/nha-cung-cap'
@@ -254,6 +275,7 @@ export interface FileRouteTypes {
     | '/san-pham'
     | '/yeu-cau'
     | '/dpp/cong-khai/$id'
+    | '/dpp/ho-so/$token'
   id:
     | '__root__'
     | '/'
@@ -262,6 +284,7 @@ export interface FileRouteTypes {
     | '/cong-nha-cung-cap'
     | '/dang-nhap'
     | '/ho-so'
+    | '/hop-tac'
     | '/kho-du-lieu'
     | '/muc-do-san-sang'
     | '/nha-cung-cap'
@@ -277,6 +300,7 @@ export interface FileRouteTypes {
     | '/san-pham/'
     | '/yeu-cau/'
     | '/dpp/cong-khai/$id'
+    | '/dpp/ho-so/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -286,6 +310,7 @@ export interface RootRouteChildren {
   CongNhaCungCapRoute: typeof CongNhaCungCapRoute
   DangNhapRoute: typeof DangNhapRoute
   HoSoRoute: typeof HoSoRoute
+  HopTacRoute: typeof HopTacRoute
   KhoDuLieuRoute: typeof KhoDuLieuRoute
   MucDoSanSangRoute: typeof MucDoSanSangRoute
   NhaCungCapRoute: typeof NhaCungCapRoute
@@ -301,6 +326,7 @@ export interface RootRouteChildren {
   SanPhamIndexRoute: typeof SanPhamIndexRoute
   YeuCauIndexRoute: typeof YeuCauIndexRoute
   DppCongKhaiIdRoute: typeof DppCongKhaiIdRoute
+  DppHoSoTokenRoute: typeof DppHoSoTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -345,6 +371,13 @@ declare module '@tanstack/react-router' {
       path: '/ho-so'
       fullPath: '/ho-so'
       preLoaderRoute: typeof HoSoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hop-tac': {
+      id: '/hop-tac'
+      path: '/hop-tac'
+      fullPath: '/hop-tac'
+      preLoaderRoute: typeof HopTacRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kho-du-lieu': {
@@ -452,6 +485,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DppCongKhaiIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dpp/ho-so/$token': {
+      id: '/dpp/ho-so/$token'
+      path: '/dpp/ho-so/$token'
+      fullPath: '/dpp/ho-so/$token'
+      preLoaderRoute: typeof DppHoSoTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -462,6 +502,7 @@ const rootRouteChildren: RootRouteChildren = {
   CongNhaCungCapRoute: CongNhaCungCapRoute,
   DangNhapRoute: DangNhapRoute,
   HoSoRoute: HoSoRoute,
+  HopTacRoute: HopTacRoute,
   KhoDuLieuRoute: KhoDuLieuRoute,
   MucDoSanSangRoute: MucDoSanSangRoute,
   NhaCungCapRoute: NhaCungCapRoute,
@@ -477,6 +518,7 @@ const rootRouteChildren: RootRouteChildren = {
   SanPhamIndexRoute: SanPhamIndexRoute,
   YeuCauIndexRoute: YeuCauIndexRoute,
   DppCongKhaiIdRoute: DppCongKhaiIdRoute,
+  DppHoSoTokenRoute: DppHoSoTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
