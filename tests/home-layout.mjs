@@ -24,6 +24,18 @@ try {
       await page.getByRole("heading", { level: 1, name: /Từ yêu cầu của buyer đến hộ chiếu số sản phẩm/ }).waitFor();
       await page.getByRole("link", { name: /Bắt đầu với TRACEPASS/ }).waitFor();
       await page.getByRole("link", { name: /Vào workspace/ }).waitFor();
+      const supplyChain = page.getByRole("img", { name: "Mô phỏng mạng lưới dữ liệu chuỗi cung ứng" });
+      if (await supplyChain.count() !== 1) throw new Error("The original five-stage SupplyNetwork must remain on the homepage");
+      const footer = page.locator("footer.tp-home-footer");
+      if (await footer.count() !== 1) throw new Error("Missing complete SaaS footer");
+      for (const column of ["GIẢI PHÁP", "TÀI NGUYÊN", "NỀN TẢNG"]) {
+        if (await footer.getByRole("heading", { name: column }).count() !== 1)
+          throw new Error("Footer missing " + column);
+      }
+      for (const href of ["/dang-nhap", "/tong-quan", "/cong-nha-cung-cap", "/hop-tac"]) {
+        if (!(await footer.locator('a[href="' + href + '"]').count()))
+          throw new Error("Footer link missing: " + href);
+      }
       for (const id of ["giai-phap", "quy-trinh", "iso", "goi-dich-vu"]) {
         if ((await page.locator("#" + id).count()) !== 1) throw new Error("Missing section anchor #" + id);
       }
