@@ -11,7 +11,7 @@ try {
   await page.getByRole("heading", { name: /Từ yêu cầu của buyer đến hộ chiếu số sản phẩm/ }).waitFor({ timeout: 15000 });
   if (await page.getByText("This page didn't load").count()) throw new Error("Trang chủ đang hiển thị ErrorComponent");
   console.log("PASS: homepage render, không hiển thị fallback This page didn't load");
-  await page.getByRole("link", { name: /Trải nghiệm minh họa|Bắt đầu với TRACEPASS/ }).first().waitFor();
+  await page.getByRole("link", { name: /Trải nghiệm SaaS với dữ liệu mẫu|Bắt đầu với TRACEPASS/ }).first().waitFor();
   await page.getByRole("link", { name: /Vào workspace/ }).waitFor();
   if (await page.getByText("Thử demo SME").count()) throw new Error("Homepage vẫn còn CTA demo cũ");
   const productLogo = page.getByRole("link", { name: "TRACEPASS – Trang chủ" }).locator("img");
