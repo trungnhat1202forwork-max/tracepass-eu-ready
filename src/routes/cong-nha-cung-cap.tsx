@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import {
   BarChart3,
   CheckCircle2,
@@ -35,10 +35,11 @@ import {
   useSubmitSupplierResponse,
 } from "@/lib/tracepass/db";
 import { useWorkspaceRole } from "@/lib/tracepass/role";
+import { useAuth } from "@/lib/tracepass/auth";
 
 export const Route = createFileRoute("/cong-nha-cung-cap")({
   head: () => ({ meta: [{ title: "Supplier Workspace | TRACEPASS" }] }),
-  component: SupplierWorkspace,
+  component: SupplierGate,
 });
 
 const suggested: Record<string, string> = {
@@ -47,6 +48,13 @@ const suggested: Record<string, string> = {
   facility: "GreenWeave Spinning Mill — Ahmedabad",
   certificate: "GRS 4.0 — CU-112233",
 };
+
+function SupplierGate() {
+  const { user, loading } = useAuth();
+  if (loading) return <div role="status" className="p-10 text-sm text-muted-foreground">Đang kiểm tra tài khoản TRACEPASS…</div>;
+  if (user) return <Navigate to="/workspace/nha-cung-cap" replace />;
+  return <SupplierWorkspace />;
+}
 
 function SupplierWorkspace() {
   const { setRole } = useWorkspaceRole();
@@ -114,12 +122,12 @@ function SupplierWorkspace() {
   return (
     <AppShell>
       <PageHeader
-        title={`Xin chào, ${supplierName}`}
-        description="Không gian làm việc dành cho nhà cung cấp: quản lý yêu cầu, bằng chứng và quyền chia sẻ dữ liệu với đối tác SME."
+        title="Không gian minh họa nhà cung cấp"
+        description="Giao diện tham khảo với dữ liệu mẫu; để dùng tài khoản và quyền thực tế, mở Workspace nhà cung cấp trên TRACEPASS Cloud."
         action={
           <Badge className="h-9 bg-emerald-soft px-3 text-emerald hover:bg-emerald-soft">
             <LockKeyhole className="mr-1.5 size-4" />
-            Supplier-secured workspace
+            Dữ liệu minh họa · Không phải quyền Cloud
           </Badge>
         }
       />

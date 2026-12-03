@@ -366,10 +366,42 @@ function Landing() {
         </section>
       </main>
       <footer className="tp-home-footer">
-        <div className="tp-home-wrap tp-home-footer-inner">
-          <div className="tp-home-footer-brand"><Brandmark className="size-8" /><span>TRACEPASS</span></div>
-          <p>To local – Go global · Truy xuất nguồn gốc và quản lý dữ liệu DPP cho ngành dệt may</p>
-          <div><Link to="/dang-nhap">Tài khoản</Link><Link to="/hop-tac">Workspace</Link><a href="#noi-dung">Lên đầu trang</a></div>
+        <div className="tp-home-wrap">
+          <div className="tp-home-footer-columns">
+            <div className="tp-home-footer-about">
+              <Link to="/" className="tp-home-footer-brand" aria-label="TRACEPASS - Trang chủ">
+                <Brandmark className="size-11" />
+                <span><strong>TRACEPASS</strong><small>TO LOCAL · GO GLOBAL</small></span>
+              </Link>
+              <h2>Từ dữ liệu rời rạc đến hồ sơ có thể truy vết.</h2>
+              <p>Nền tảng SaaS B2B hỗ trợ doanh nghiệp dệt may thu thập bằng chứng, phản hồi yêu cầu truy xuất và quản lý dữ liệu hộ chiếu số sản phẩm.</p>
+            </div>
+            <nav aria-label="Giải pháp" className="tp-home-footer-group">
+              <h3>GIẢI PHÁP</h3>
+              <a href="#giai-phap">Quản lý yêu cầu truy xuất</a>
+              <a href="#iso">Báo cáo và đối chiếu ISO</a>
+              <a href="#giai-phap">Tạo & quản lý DPP</a>
+              <a href="#quy-trinh">Luồng công việc</a>
+            </nav>
+            <nav aria-label="Không gian làm việc" className="tp-home-footer-group">
+              <h3>KHÔNG GIAN</h3>
+              <Link to="/workspace/doanh-nghiep">Doanh nghiệp / SME</Link>
+              <Link to="/workspace/nha-cung-cap">Nhà cung cấp / Supplier</Link>
+              <Link to="/workspace/khach-hang">Khách hàng / Buyer</Link>
+              <Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link>
+            </nav>
+            <nav aria-label="Tài nguyên và nền tảng" className="tp-home-footer-group">
+              <h3>NỀN TẢNG</h3>
+              <a href="#goi-dich-vu">Các gói dịch vụ</a>
+              <a href="#quy-trinh">Hướng dẫn quy trình</a>
+              <Link to="/hop-tac">Cổng cộng tác TRACEPASS</Link>
+              <a href="#noi-dung">Về đầu trang</a>
+            </nav>
+          </div>
+          <div className="tp-home-footer-bottom">
+            <span>© 2026 TRACEPASS. To local – Go global.</span>
+            <span>Dữ liệu có bằng chứng · Chia sẻ có quyền · Phiên bản có thể truy vết</span>
+          </div>
         </div>
       </footer>
     </div>

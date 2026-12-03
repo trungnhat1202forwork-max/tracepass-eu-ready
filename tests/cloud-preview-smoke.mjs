@@ -37,7 +37,7 @@ try {
   if (await disconnected.isVisible()) {
     throw new Error("Lovable Preview vẫn chưa inject URL/key của Cloud cho frontend. Không thể xác nhận kết nối thật.");
   }
-  await page.getByRole("heading", { name: "Đăng nhập để bắt đầu cộng tác" }).waitFor({ timeout: 15000 });
+  await page.getByRole("heading", { name: "Cổng cộng tác trực tuyến", level: 2 }).waitFor({ timeout: 15000 });
   console.log("PASS: Lovable Preview route /hop-tac kết nối đúng Cloud và yêu cầu đăng nhập.");
 
   await page.goto(base + "/dpp/ho-so/00000000-0000-0000-0000-000000000000", { waitUntil: "domcontentloaded" });

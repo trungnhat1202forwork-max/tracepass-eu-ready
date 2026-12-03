@@ -16,6 +16,9 @@ import {
   Sparkles,
   ChevronsUpDown,
   Cloud,
+  Building2,
+  Factory,
+  Users,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -67,9 +70,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isOnline = pathname === "/hop-tac" || pathname.startsWith("/hop-tac/");
+  const isOnline = pathname === "/hop-tac" || pathname.startsWith("/workspace/");
   const t = useTranslations();
-  const nav = useNav();
+  const localNav = useNav();
+  const onlineNav = [
+    { to: "/workspace/doanh-nghiep" as const, label: "Doanh nghiệp", icon: Building2 },
+    { to: "/workspace/nha-cung-cap" as const, label: "Nhà cung cấp", icon: Factory },
+    { to: "/workspace/khach-hang" as const, label: "Khách hàng", icon: Users },
+    { to: "/hop-tac" as const, label: "Tất cả tổ chức", icon: Cloud },
+  ];
+  const nav = isOnline ? onlineNav : localNav;
   const { role, setRole, organizationName } = useWorkspaceRole();
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
@@ -79,7 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className={"flex min-h-screen bg-background" + (isOnline ? " tp-saas-shell" : " tp-local-showcase")}>
       <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
         <div className="flex items-center gap-2 px-4 pt-6 pb-2">
           <Link
@@ -91,7 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {t.shell.backHome}
           </Link>
         </div>
-        <Link to="/tong-quan" className="flex items-center gap-3 px-6 pt-2 pb-6">
+        <Link to={isOnline ? "/hop-tac" : "/tong-quan"} className="flex items-center gap-3 px-6 pt-2 pb-6">
           <Brandmark className="size-10" />
           <span className="leading-tight">
             <span className="block text-[17px] font-bold tracking-tight text-sidebar-foreground">
@@ -105,8 +115,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3" aria-label="Các phân hệ TRACEPASS">
           {nav.map((item) => {
-            const section = role === "sme" && item.to === "/yeu-cau" ? "01 · Quản lý & phản hồi truy xuất" :
-              role === "sme" && item.to === "/dpp" ? "02 · Tạo & quản lý DPP" : null;
+            const section = !isOnline && role === "sme" && item.to === "/yeu-cau" ? "01 · Quản lý & phản hồi truy xuất" :
+              !isOnline && role === "sme" && item.to === "/dpp" ? "02 · Tạo & quản lý DPP" : null;
             const active =
               pathname === item.to || (item.to !== "/tong-quan" && pathname.startsWith(item.to));
             return (
@@ -131,9 +141,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="border-t border-sidebar-border p-4">
           {isOnline ? <div className="rounded-xl border border-border bg-card p-3">
-            <p className="text-[12px] font-bold text-primary">Supabase Cloud · Online</p>
-            <p className="mt-1 text-[12px] text-muted-foreground">Tổ chức và quyền được xác thực trên máy chủ. Chọn tổ chức trong trang Workspace trực tuyến.</p>
-          </div> : (          <DropdownMenu>
+            <p className="text-[12px] font-bold text-primary">TRACEPASS Cloud · Dữ liệu trực tuyến</p>
+            <p className="mt-1 text-[12px] text-muted-foreground">Vai trò chỉ được xác định từ tổ chức mà tài khoản đã tạo hoặc tham gia; không có chế độ chuyển vai trò giả.</p>
+          </div> : (<div>
+            <p className="mb-2 rounded-lg bg-amber/10 px-3 py-2 text-[11px] font-bold text-amber">KHÔNG GIAN MINH HỌA · DỮ LIỆU MẪU</p>
+            <DropdownMenu>
             <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-colors hover:bg-muted/50">
               <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
                 {role === "sme" ? "SME" : "SUP"}
@@ -166,7 +178,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </span>
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+            </DropdownMenu>
+            <Link to="/hop-tac" className="mt-3 flex items-center justify-center rounded-lg border border-primary/25 bg-primary/5 p-2 text-xs font-bold text-primary hover:bg-primary/10">
+              Mở workspace trực tuyến →
+            </Link>
+            </div>
           )}
         </div>
       </aside>
@@ -202,7 +218,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                   })}
                 </nav>
                 <p className="mt-5 border-t border-border pt-3 text-[12px] text-muted-foreground">
-                  Dữ liệu mới đang lưu trên trình duyệt. Phân quyền đa tổ chức chưa được kích hoạt.
+                  {isOnline
+                    ? "TRACEPASS Cloud: dữ liệu và quyền được quản lý theo tổ chức trên máy chủ."
+                    : "Không gian minh họa dùng dữ liệu mẫu trong trình duyệt. Chuyển sang Workspace trực tuyến để sử dụng tài khoản thật."}
                 </p>
               </SheetContent>
             </Sheet>
@@ -219,7 +237,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           </div>
           <nav className="hidden items-center gap-1 lg:flex">
-            {nav.filter((item) => role !== "sme" || ["/tong-quan", "/hop-tac", "/yeu-cau", "/kho-du-lieu", "/dpp"].includes(item.to)).slice(0, 5).map((item) => (
+            {(isOnline ? nav : nav.filter((item) => role !== "sme" || ["/tong-quan", "/hop-tac", "/yeu-cau", "/kho-du-lieu", "/dpp"].includes(item.to))).slice(0, 5).map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
@@ -230,23 +248,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="flex items-center gap-3">
-            <Link
+            {!isOnline ? <Link
               to="/theo-doi"
               className="relative rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:text-foreground"
               aria-label={t.shell.alertsAria}
-            >
-              <Bell className="size-[18px]" />
-              <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">
-                7
-              </span>
-            </Link>
+            ><Bell className="size-[18px]" /></Link> : null}
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5">
                   <span className="flex size-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                     {(user.email?.slice(0, 2) ?? "TP").toUpperCase()}
                   </span>
-                  <span className="hidden text-sm font-medium sm:block">{organizationName}</span>
+                  <span className="hidden text-sm font-medium sm:block">{isOnline ? "Tài khoản TRACEPASS" : organizationName + " · Mẫu"}</span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <div className="px-2 py-1.5">
