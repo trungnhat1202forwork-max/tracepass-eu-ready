@@ -24,8 +24,16 @@ try {
   await page.goto(base + "/dang-nhap", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Đăng nhập TRACEPASS" }).waitFor();
   await page.getByRole("button", { name: "Đăng nhập an toàn" }).waitFor();
-  await page.getByRole("tab", { name: "Tạo tài khoản" }).click();
-  await page.getByRole("button", { name: "Tạo tài khoản B2B" }).waitFor();
+  // Vite/Lovable can render server HTML before React hydration attaches the
+  // Tabs handlers. Retry the tab until the real signup form becomes active.
+  const signupTab = page.getByRole("tab", { name: "Tạo tài khoản" });
+  const signupSubmit = page.getByRole("button", { name: "Tạo tài khoản B2B" });
+  for (let attempt = 0; attempt < 12; attempt++) {
+    await signupTab.click();
+    if (await signupSubmit.isVisible()) break;
+    await page.waitForTimeout(500);
+  }
+  await signupSubmit.waitFor({ timeout: 5000 });
   console.log("PASS: account login + signup UI loads and role explanations are clear");
 
   await page.goto(base + "/tong-quan", { waitUntil: "domcontentloaded" });
