@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { RoleProvider } from "@/lib/tracepass/role";
 import { AuthProvider } from "@/lib/tracepass/auth";
+import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
   return (
@@ -124,6 +125,7 @@ function RootComponent() {
       <AuthProvider>
         <RoleProvider>
           <Outlet />
+          <Toaster position="bottom-right" richColors />
         </RoleProvider>
       </AuthProvider>
     </QueryClientProvider>
