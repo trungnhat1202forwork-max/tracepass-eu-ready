@@ -69,3 +69,8 @@ jobs:
             sleep 1
           done
           BASE_URL=http://127.0.0.1:3790 bun tests/browser-smoke.mjs || { cat /tmp/tracepass-dev.log; exit 1; }
+
+      - name: Validate native Lovable sandbox SSR bundle
+        run: |
+          set -euo pipefail
+          LOVABLE_SANDBOX=1 bun run build
