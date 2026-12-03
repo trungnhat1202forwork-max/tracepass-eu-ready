@@ -41,6 +41,22 @@ try {
   await page.getByRole("heading",{name:"Trợ lý AI dành cho doanh nghiệp"}).waitFor({timeout:17000});
   if(await page.getByText("Xem chứng từ PDF riêng tư").count())throw new Error("PDF preview visible without sign-in");
   console.log("PASS: logged-out workspace displays no tenant data or prior answers");
+
+  // Switching from public demo to commercial Cloud must not retain the demo
+  // sidebar or stale workspace state in the same browser tab.
+  await page.goto(base+"/tong-quan?demo=1",{waitUntil:"domcontentloaded"});
+  await page.getByRole("link",{name:"Quy trình chính · 6 bước"}).waitFor({timeout:12000});
+  await page.goto(base+"/tro-ly-ai?mode=live&org="+org+"&request="+requestId,{
+    waitUntil:"domcontentloaded"
+  });
+  await page.getByRole("heading",{name:"Trợ lý AI dành cho doanh nghiệp"}).waitFor({timeout:17000});
+  await page.getByRole("link",{name:"Cổng cộng tác · Buyer / SME / Supplier"}).waitFor({timeout:17000});
+  await page.waitForFunction(()=>sessionStorage.getItem("tracepass.demo.active.v1")===null,{
+    timeout:17000
+  });
+  if(await page.getByRole("link",{name:"Quy trình chính · 6 bước"}).count())
+    throw new Error("Commercial Cloud still displays DEMO navigation");
+  console.log("PASS: live Cloud entry clears prior demo mode and shows stable SaaS navigation");
   await page.goto(base+"/tro-ly-ai?mode=live",{waitUntil:"domcontentloaded"});
   await page.getByRole("heading",{name:/Chọn yêu cầu trong TRACEPASS Cloud/}).waitFor({timeout:17000});
   await page.getByRole("link",{name:/Về cổng cộng tác Cloud/}).waitFor();
