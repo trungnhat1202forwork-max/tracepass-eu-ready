@@ -8,14 +8,21 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/tracepass/auth";
 import { checkTracepassCloud, supabase } from "@/integrations/supabase/client";
 import { RealQr } from "@/components/tracepass/RealQr";
+import { useDemoMode } from "@/lib/tracepass/demo-mode";
+import { DemoCollabPortal } from "@/components/tracepass/DemoSaasWorkspaces";
 
 export const Route = createFileRoute("/hop-tac")({
   head: () => ({ meta: [
     { title: "Workspace cộng tác trực tuyến | TRACEPASS" },
     { name: "description", content: "B2B traceability on Supabase Auth, RLS and private Storage." },
   ] }),
-  component: Portal,
+  component: PortalEntry,
 });
+
+function PortalEntry() {
+  const isDemo = useDemoMode();
+  return isDemo ? <DemoCollabPortal /> : <Portal />;
+}
 
 type OrgKind = "sme" | "supplier" | "buyer";
 type Org = { id: string; name: string; kind: OrgKind; owner_id: string; discoverable: boolean };
