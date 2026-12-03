@@ -28,14 +28,31 @@ function Login() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [pending, setPending] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [authNotice, setAuthNotice] = useState("");
+
+  function readableAuthError(message: string) {
+    const error = message.toLowerCase();
+    if (error.includes("email logins are disabled")) {
+      return "Máy chủ hiện từ chối đăng nhập bằng email/mật khẩu. Đây là vấn đề cấu hình Supabase Auth của môi trường đang mở, không phải lỗi mật khẩu. Hãy kiểm tra cấu hình Email provider trong Lovable Cloud.";
+    }
+    if (error.includes("invalid login credentials")) return "Email hoặc mật khẩu không đúng, hoặc tài khoản chưa được xác nhận. Vui lòng kiểm tra lại.";
+    if (error.includes("email not confirmed")) return "Tài khoản chưa xác nhận email. Vui lòng mở email xác thực trước khi đăng nhập.";
+    if (error.includes("signups not allowed") || error.includes("signup is disabled"))
+      return "Máy chủ chưa cho phép đăng ký tài khoản bằng email trong cấu hình Auth.";
+    if (error.includes("rate limit")) return "Hệ thống đang giới hạn yêu cầu. Vui lòng thử lại sau.";
+    return message;
+  }
   async function signIn() {
     setPending(true);
+    setAuthError("");
+    setAuthNotice("");
     const cloud = await checkTracepassCloud();
-    if (!cloud.ok) { setPending(false); toast.error(cloud.message); return; }
+    if (!cloud.ok) { setPending(false); setAuthError(cloud.message); return; }
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setPending(false);
     if (error) {
-      toast.error(error.message);
+      setAuthError(readableAuthError(error.message));
       return;
     }
     toast.success("Đăng nhập thành công");
@@ -43,6 +60,8 @@ function Login() {
   }
   async function signUp() {
     setPending(true);
+    setAuthError("");
+    setAuthNotice("");
     const cloud = await checkTracepassCloud();
     if (!cloud.ok) { setPending(false); toast.error(cloud.message); return; }
     const { error } = await supabase.auth.signUp({
@@ -55,35 +74,35 @@ function Login() {
     });
     setPending(false);
     if (error) {
-      toast.error(error.message);
+      setAuthError(readableAuthError(error.message));
       return;
     }
+    setAuthNotice("Nếu email chưa tồn tại, hệ thống sẽ gửi hướng dẫn xác nhận tài khoản. Hãy kiểm tra hộp thư và thư rác.");
     toast.success("Kiểm tra email để xác nhận tài khoản");
   }
   return (
-    <div className="grid min-h-screen bg-background lg:grid-cols-[1.05fr_.95fr]">
-      <section className="relative hidden overflow-hidden bg-primary p-12 text-primary-foreground lg:flex lg:flex-col">
+    <div className="grid min-h-screen bg-[#f8faf9] lg:grid-cols-[1.04fr_.96fr]">
+      <section className="tp-auth-aside relative hidden overflow-hidden bg-primary p-12 text-primary-foreground lg:flex lg:flex-col">
         <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_20%_20%,white_0,transparent_32%),radial-gradient(circle_at_80%_75%,var(--emerald)_0,transparent_35%)]" />
         <Link to="/" className="relative flex items-center gap-3">
           <Brandmark className="size-11" />
           <div>
             <p className="font-extrabold">TRACEPASS</p>
-            <p className="text-xs opacity-70">B2B Compliance Network</p>
+            <p className="text-xs opacity-80">To local – Go global</p>
           </div>
         </Link>
         <div className="relative my-auto max-w-lg">
           <h1 className="text-4xl leading-tight font-extrabold">
-            Một tài khoản. Hai phía của chuỗi dữ liệu.
+            Cùng một nền tảng. Rõ quyền từng tổ chức.
           </h1>
           <p className="mt-5 text-lg leading-8 opacity-75">
-            SME và Supplier làm việc trên cùng dữ liệu, nhưng chỉ nhìn thấy đúng phần được cấp
-            quyền.
+            Doanh nghiệp, nhà cung cấp và Buyer cùng xử lý một luồng dữ liệu, nhưng mỗi tổ chức chỉ truy cập những hồ sơ và thao tác được cấp quyền.
           </p>
           <div className="mt-8 space-y-4">
             {[
-              [Building2, "Workspace theo tổ chức"],
-              [Network, "Kết nối đối tác có kiểm soát"],
-              [ShieldCheck, "RLS bảo vệ dữ liệu từng doanh nghiệp"],
+              [Building2, "Doanh nghiệp SME: tiếp nhận yêu cầu và quản lý DPP"],
+              [Network, "Supplier: phản hồi chứng từ và báo cáo kiểm nghiệm"],
+              [ShieldCheck, "Buyer & QA: quyền truy cập theo tổ chức"],
             ].map(([Icon, text]) => {
               const I = Icon as typeof Building2;
               return (
@@ -98,8 +117,8 @@ function Login() {
           </div>
         </div>
       </section>
-      <section className="flex items-center justify-center p-6">
-        <div className="w-full max-w-md">
+      <section className="flex items-center justify-center p-6 sm:p-10">
+        <div className="tp-auth-card w-full max-w-md rounded-[25px] border border-emerald/10 bg-white p-6 shadow-[0_24px_70px_-55px_rgba(12,64,48,.5)] sm:p-9">
           <Link
             to="/"
             className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -112,24 +131,29 @@ function Login() {
               <Brandmark className="size-10" />
               <strong>TRACEPASS</strong>
             </div>
-            <h2 className="mt-5 text-3xl font-bold">Truy cập workspace</h2>
+            <h2 className="mt-5 text-3xl font-bold">Đăng nhập TRACEPASS</h2>
             <p className="mt-2 text-muted-foreground">
-              Tài khoản Supabase Auth thật. Sau khi đăng nhập, tổ chức sẽ quyết định quyền SME, Supplier, Buyer hoặc QA.
+              Sử dụng tài khoản công việc. Sau đăng nhập, TRACEPASS chỉ mở dữ liệu của tổ chức mà bạn có quyền truy cập.
             </p>
           </div>
-          <Tabs defaultValue="login">
+          <Tabs defaultValue="login" onValueChange={() => { setAuthError(""); setAuthNotice(""); }}>
+            {authError && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">{authError}</div>}
+            {authNotice && <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-800">{authNotice}</div>}
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="login">Đăng nhập</TabsTrigger>
               <TabsTrigger value="signup">Tạo tài khoản</TabsTrigger>
             </TabsList>
-            <TabsContent value="login" className="mt-5 space-y-4">
+            <TabsContent value="login" className="mt-5">
+              <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); if (!pending && email && password) void signIn(); }}>
               <div className="grid gap-2">
-                <Label>Email công việc</Label>
+                <Label htmlFor="tp-login-email">Email công việc</Label>
                 <div className="relative">
                   <Mail className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
+                    id="tp-login-email"
                     className="pl-9"
                     type="email"
+                    autoComplete="username"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
@@ -137,12 +161,14 @@ function Login() {
                 </div>
               </div>
               <div className="grid gap-2">
-                <Label>Mật khẩu</Label>
+                <Label htmlFor="tp-login-password">Mật khẩu</Label>
                 <div className="relative">
                   <LockKeyhole className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
+                    id="tp-login-password"
                     className="pl-9"
                     type="password"
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
@@ -150,32 +176,36 @@ function Login() {
               </div>
               <Button
                 className="h-11 w-full"
-                onClick={signIn}
+                type="submit"
                 disabled={pending || !email || !password}
               >
                 {pending ? "Đang đăng nhập..." : "Đăng nhập an toàn"}
               </Button>
+              </form>
             </TabsContent>
-            <TabsContent value="signup" className="mt-5 space-y-4">
+            <TabsContent value="signup" className="mt-5">
+              <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); if (!pending && name && email && password.length >= 8) void signUp(); }}>
               <div className="grid gap-2">
-                <Label>Họ và tên</Label>
-                <Input value={name} onChange={(e) => setName(e.target.value)} />
+                <Label htmlFor="tp-signup-name">Họ và tên</Label>
+                <Input id="tp-signup-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
               </div>
               <div className="grid gap-2">
                 <Label>Email công việc</Label>
-                <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input id="tp-signup-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
               <div className="grid gap-2">
                 <Label>Mật khẩu (tối thiểu 8 ký tự)</Label>
                 <Input
                   type="password"
+                  autoComplete="new-password"
+                  minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
               </div>
               <Button
                 className="h-11 w-full"
-                onClick={signUp}
+                type="submit"
                 disabled={pending || !name || !email || password.length < 8}
               >
                 Tạo tài khoản B2B
@@ -184,6 +214,7 @@ function Login() {
                 <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald" />
                 Sau khi xác nhận email, bạn có thể tạo tổ chức SME/Supplier/Buyer hoặc nhập mã mời đã nhận. Không tự chọn quyền QA.
               </p>
+              </form>
             </TabsContent>
           </Tabs>
         </div>
