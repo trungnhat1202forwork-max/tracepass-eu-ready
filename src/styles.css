@@ -739,3 +739,9 @@
   .tp-home { scroll-behavior: auto; }
   .tp-home-action { transition: none; }
 }
+
+@media (max-width: 360px) {
+  .tp-home-signin { display: none; }
+  .tp-home-header-cta { font-size: 10.5px; }
+  .tp-home-hero h1 { font-size: 32px; }
+}
