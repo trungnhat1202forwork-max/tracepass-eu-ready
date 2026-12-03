@@ -127,11 +127,11 @@ function Landing() {
             <a href="#goi-dich-vu">Gói dịch vụ</a>
           </nav>
           <div className="tp-home-actions">
-            <DemoEntryLink className="tp-home-signin tp-home-demo-nav">Xem demo</DemoEntryLink>
+            <DemoEntryLink destination="/quy-trinh" className="tp-home-signin tp-home-demo-nav">Xem quy trình</DemoEntryLink>
             <Link className="tp-home-signin" to="/dang-nhap">Đăng nhập</Link>
-            <Link className="tp-home-action tp-home-action-primary tp-home-header-cta" to="/hop-tac">
-              Vào workspace <ArrowUpRight size={17} aria-hidden="true" />
-            </Link>
+            <DemoEntryLink destination="/quy-trinh" className="tp-home-action tp-home-action-primary tp-home-header-cta">
+              Thử TRACEPASS <ArrowUpRight size={17} aria-hidden="true" />
+            </DemoEntryLink>
           </div>
         </div>
       </header>
@@ -150,7 +150,7 @@ function Landing() {
                 trong email, Excel và bản giấy.
               </p>
               <div className="tp-home-hero-actions">
-                <DemoEntryLink className="tp-home-action tp-home-action-primary">
+                <DemoEntryLink destination="/quy-trinh" className="tp-home-action tp-home-action-primary">
                   Trải nghiệm SaaS với dữ liệu mẫu <ArrowRight size={18} aria-hidden="true" />
                 </DemoEntryLink>
                 <a href="#quy-trinh" className="tp-home-action tp-home-action-secondary">
@@ -180,7 +180,7 @@ function Landing() {
               <p className="tp-home-section-label"><span aria-hidden="true" /> Workspace TRACEPASS</p>
               <h2>Thực hiện từng yêu cầu trong một không gian làm việc rõ ràng.</h2>
               <p>Đằng sau luồng dữ liệu là hồ sơ PO/LOT, danh sách chứng từ, kết quả QA và DPP có phiên bản. Doanh nghiệp theo dõi công việc và quyền chia sẻ thay vì tìm kiếm qua nhiều kênh rời rạc.</p>
-              <Link to="/trai-nghiem" className="tp-home-text-link">Xem luồng xử lý mẫu <ArrowUpRight size={17} aria-hidden="true" /></Link>
+              <DemoEntryLink destination="/quy-trinh" className="tp-home-text-link">Trải nghiệm quy trình 6 bước <ArrowUpRight size={17} aria-hidden="true" /></DemoEntryLink>
             </div>
             <div className="tp-home-product-art tp-home-product-art-inline" aria-label="Cấu trúc không gian làm việc TRACEPASS">
               <div className="tp-home-data-beam" aria-hidden="true"><span /></div>
@@ -330,7 +330,7 @@ function Landing() {
               ISO 105-C06 là phương pháp thử; kết quả đối chiếu theo yêu cầu buyer không đồng nghĩa
               chứng nhận ISO hay xác nhận tuân thủ pháp luật EU.
             </p>
-            <Link to="/hop-tac" className="tp-home-text-link">Làm việc với bằng chứng ISO <ArrowUpRight size={17} aria-hidden="true" /></Link>
+            <DemoEntryLink destination="/quy-trinh" className="tp-home-text-link">Thử đối chiếu ISO trong quy trình <ArrowUpRight size={17} aria-hidden="true" /></DemoEntryLink>
           </div>
           <div className="tp-home-iso-panel" aria-label="Ba điều kiện để xác nhận báo cáo ISO" data-tp-reveal>
             <div className="tp-home-iso-panel-title">
@@ -401,9 +401,9 @@ function Landing() {
               <h2>Quản lý dữ liệu từng lô hàng ngay trong TRACEPASS.</h2>
               <p>Đăng nhập để bắt đầu tạo tổ chức, tiếp nhận yêu cầu và làm việc với đối tác có phân quyền.</p>
             </div>
-            <Link to="/hop-tac" className="tp-home-action tp-home-action-primary">
-              Mở workspace <ArrowUpRight size={18} aria-hidden="true" />
-            </Link>
+            <DemoEntryLink destination="/quy-trinh" className="tp-home-action tp-home-action-primary">
+              Chạy thử quy trình TRACEPASS <ArrowUpRight size={18} aria-hidden="true" />
+            </DemoEntryLink>
           </div>
         </section>
       </main>

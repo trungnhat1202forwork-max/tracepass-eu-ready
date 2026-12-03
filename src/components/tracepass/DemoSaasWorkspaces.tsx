@@ -9,7 +9,8 @@ import { AppShell } from "@/components/tracepass/AppShell";
 import { WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
 import { SupplyNetwork } from "@/components/tracepass/SupplyNetwork";
 import { useWorkspaceRole } from "@/lib/tracepass/role";
-import { mutate, type Workspace } from "@/lib/tracepass/workspace";
+import { type Workspace } from "@/lib/tracepass/workspace";
+import { DEMO_BUYER_CRITERIA, submitDemoSupplier, workflowSnapshot } from "@/lib/tracepass/demo-workflow";
 import { resetDemoWorkspace } from "@/lib/tracepass/demo-mode";
 import { toast } from "sonner";
 
@@ -55,6 +56,7 @@ function Module({ number, icon: Icon, title, description, items, to, cta, tone }
 function SmeContent({ ws }: { ws: Workspace }) {
   const [draft,setDraft] = useState("");
   const activeRequests = ws.requests.filter(r=>!r.exportedAt);
+  const flow = workflowSnapshot(ws);
   const approved = ws.requests.filter(r=>Boolean(r.confirmedBy));
   const published = ws.products.filter(p=>Boolean(p.dpp.publishedSnapshot));
   const pendingEvidence = ws.evidence.filter(e=>!e.attachmentVerified);
@@ -78,6 +80,14 @@ function SmeContent({ ws }: { ws: Workspace }) {
   }
   return <div className="mt-6">
     <DemoLabel/>
+    <section className="mt-5 flex flex-wrap items-center justify-between gap-5 rounded-[24px] border border-primary/20 bg-gradient-to-r from-[#e8f5f1] to-[#f7fbff] p-5 sm:p-7">
+      <div className="max-w-2xl"><p className="text-xs font-bold uppercase tracking-[.15em] text-emerald-800">Bắt đầu từ một luồng làm việc</p>
+        <h2 className="mt-2 text-xl font-bold">Buyer → SME → Supplier → ISO/QA → DPP</h2>
+        <p className="mt-2 text-sm leading-7 text-muted-foreground">Một tình huống PO/LOT có phân công, bộ chứng từ, ngưỡng ISO và tái sử dụng dữ liệu theo quyền. Thao tác tại đây cập nhật cùng kho demo với các phân hệ.</p>
+        <p className="mt-2 text-xs font-semibold text-emerald-800">{flow?.steps.filter(x=>x.done).length??0}/6 công đoạn đã hoàn thành</p>
+      </div>
+      <Link to="/quy-trinh" className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:-translate-y-0.5">Tiếp tục quy trình mẫu <ArrowRight size={17}/></Link>
+    </section>
     <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <Metric label="Sản phẩm quản lý" value={ws.products.length} hint="Dữ liệu từ kho demo riêng" Icon={Package}/>
       <Metric label="Yêu cầu Buyer" value={activeRequests.length} hint="Theo PO/LOT và deadline" Icon={ClipboardList}/>
@@ -104,7 +114,7 @@ function SmeContent({ ws }: { ws: Workspace }) {
         {activeRequests.length? <div className="mt-5 space-y-3">{activeRequests.map(r=><Link key={r.id} to="/yeu-cau" className="block rounded-xl border border-border p-4 transition hover:border-primary/40 hover:bg-muted/30"><p className="text-sm font-bold">{r.buyer}</p><p className="mt-1 text-xs text-muted-foreground">{r.po} · {r.lots.join(", ")}</p><div className="mt-3 flex justify-between text-xs"><span>{r.checklist.filter(x=>x.status==="Đã nhận"||x.status==="Đã kiểm tra").length}/{r.checklist.length} mục đã tiếp nhận</span><span className="font-bold text-primary">Xem →</span></div></Link>)}</div>
           : <p className="mt-3 text-sm text-muted-foreground">Chưa có yêu cầu cần xử lý trong dữ liệu demo.</p>}
         <Link to="/cong-nha-cung-cap" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline">Chuyển sang vai trò Supplier <ArrowRight size={16}/></Link>
-        <Link to="/trai-nghiem" className="mt-3 flex items-center gap-2 text-sm font-bold text-primary hover:underline">Xem kịch bản diễn tập 5 bước <ArrowRight size={16}/></Link>
+        <Link to="/quy-trinh" className="mt-3 flex items-center gap-2 text-sm font-bold text-primary hover:underline">Xử lý luồng 6 bước có đối chiếu ISO <ArrowRight size={16}/></Link>
       </section>
     </div>
   </div>;
@@ -120,25 +130,26 @@ export function DemoSmeDashboard() {
 }
 
 function SupplierContent({ ws }: {ws:Workspace}) {
-  const [origin,setOrigin]=useState("Cotton — Gujarat, India (khai báo mẫu)");
-  const [report,setReport]=useState("RPT-2611-0412 (metadata mô phỏng)");
-  const supplier="GreenWeave Mill";
+  const [lot,setLot]=useState("LOT-2611-A");
+  const [buyerCriteria,setBuyerCriteria]=useState(DEMO_BUYER_CRITERIA);
+  const [granted,setGranted]=useState(false);
+  const [busy,setBusy]=useState(false);
   const requests=ws.requests.filter(r=>r.checklist.some(c=>c.supplierTask.trim().length>0));
-  const submitted=requests.some(r=>r.history.some(h=>h.action.startsWith("Supplier: đã khai báo dữ liệu mẫu")));
-  function submitEvidence(){
-    if(!origin.trim()||!report.trim()) {toast.error("Cần nhập thông tin nguồn và mã báo cáo mẫu");return;}
-    mutate(current=>({...current,requests:current.requests.map(r=>({...r,
-      checklist:r.checklist.map(c=>c.id==="c3"?{...c,status:"Đã nhận"}:c),
-      history:[...r.history,{at:new Date().toISOString(),actor:supplier,action:"Supplier: đã khai báo dữ liệu mẫu cho LOT "+r.lots.join(", ")+
-      " — "+origin.trim()+"; "+report.trim()+" (chưa tải tệp gốc hoặc QA xác thực)"}],
-    }))}));
-    toast.success("Đã chuyển thông tin minh họa cho SME trên thiết bị này");
+  const flow=workflowSnapshot(ws);
+  const submitted=Boolean(flow?.supplierDone);
+  async function submitEvidence(){
+    setBusy(true);
+    try {
+      await submitDemoSupplier(lot,buyerCriteria,granted);
+      toast.success("Đã lưu chứng từ MẪU theo LOT. SME có thể xem và QA tiếp tục đối chiếu.");
+    }catch(e){toast.error(e instanceof Error?e.message:"Không nộp được chứng từ demo.");}
+    finally{setBusy(false);}
   }
   return <div className="mt-6">
     <DemoLabel/>
     <div className="mt-5 grid gap-4 sm:grid-cols-3">
       <Metric label="Yêu cầu từ SME" value={requests.length} hint="Những yêu cầu có nhiệm vụ Supplier" Icon={ClipboardList}/>
-      <Metric label="Phản hồi mẫu" value={submitted?1:0} hint="Chỉ là metadata, không phải chứng từ hợp lệ" Icon={Send}/>
+      <Metric label="Phản hồi mẫu" value={submitted?1:0} hint="Tệp mẫu có watermark, chờ QA" Icon={Send}/>
       <Metric label="Chờ QA phía SME" value={requests.filter(r=>!r.confirmedBy).length} hint="Supplier không có quyền QA" Icon={ShieldCheck}/>
     </div>
     <div className="mt-8 grid gap-5 xl:grid-cols-[1.3fr_.7fr]">
@@ -150,18 +161,22 @@ function SupplierContent({ ws }: {ws:Workspace}) {
           <div><p className="text-xs text-muted-foreground">Buyer</p><p className="font-bold">{r.buyer}</p></div>
           <div><p className="text-xs text-muted-foreground">Đơn hàng PO</p><p className="font-bold">{r.po}</p></div>
           <div><p className="text-xs text-muted-foreground">Mã LOT</p><p className="font-bold">{r.lots.join(", ")}</p></div></div>)}
-        <div className="mt-5 space-y-4">
-          <label className="block text-sm font-semibold">Khai báo nguồn nguyên liệu (demo)
-            <input className="mt-2 h-11 w-full rounded-xl border border-border bg-background px-4 text-sm" value={origin} onChange={e=>setOrigin(e.target.value)}/>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm font-semibold">LOT trên báo cáo thử
+            <input className="mt-2 h-11 w-full rounded-xl border border-border bg-background px-4 text-sm" value={lot} onChange={e=>setLot(e.target.value)}/>
           </label>
-          <label className="block text-sm font-semibold">Mã tham chiếu báo cáo
-            <input className="mt-2 h-11 w-full rounded-xl border border-border bg-background px-4 text-sm" value={report} onChange={e=>setReport(e.target.value)}/>
+          <label className="block text-sm font-semibold">Tiêu chí Buyer · ISO 105-C06
+            <input className="mt-2 h-11 w-full rounded-xl border border-border bg-background px-4 text-sm" value={buyerCriteria} onChange={e=>setBuyerCriteria(e.target.value)}/>
           </label>
         </div>
-        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-900">Các trường trên là bản khai báo mô phỏng, không có tệp PDF thử nghiệm được chứng thực. Không được dùng chúng làm bằng chứng QA đạt chuẩn.</p>
+        <label className="mt-4 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6">
+          <input type="checkbox" checked={granted} onChange={e=>setGranted(e.target.checked)} className="mt-1 size-4 accent-emerald-700"/>
+          <span>Chủ dữ liệu đồng ý cấp quyền chia sẻ cho SME theo đúng LOT (chỉ mô phỏng, không phải RLS thật).</span>
+        </label>
+        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-900">Các tệp mẫu sẽ có dấu “KHÔNG PHẢI CHỨNG TỪ THẬT” và lưu trên trình duyệt; ISO chỉ được so sánh với ngưỡng Buyer, không phải chứng nhận ISO/EU.</p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <button disabled={!requests.length} onClick={submitEvidence} className="inline-flex items-center gap-2 rounded-xl bg-[#0d6b52] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#07543e] disabled:opacity-50"><Send size={16}/> {submitted?"Cập nhật khai báo demo":"Gửi khai báo demo cho SME"}</button>
-          <Link to="/tong-quan" className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 px-5 py-3 text-sm font-bold text-emerald-900 transition hover:bg-emerald-50">Xem ở phía SME <ArrowRight size={16}/></Link>
+          <button disabled={!requests.length||busy} onClick={submitEvidence} className="inline-flex items-center gap-2 rounded-xl bg-[#0d6b52] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#07543e] disabled:opacity-50"><Send size={16}/> {busy?"Đang lưu...":submitted?"Cập nhật hồ sơ mẫu":"Nộp chứng từ ISO mẫu cho SME"}</button>
+          <Link to="/quy-trinh" className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 px-5 py-3 text-sm font-bold text-emerald-900 transition hover:bg-emerald-50">Xem quy trình & QA <ArrowRight size={16}/></Link>
         </div>
       </section>
       <aside className="flex flex-col rounded-[24px] border border-border bg-[#f1f8f5] p-6 sm:p-8">
@@ -173,7 +188,7 @@ function SupplierContent({ ws }: {ws:Workspace}) {
           <p className="flex items-center gap-2"><CheckCircle2 size={17} className="text-emerald-800"/> Giới hạn theo yêu cầu SME</p>
           <p className="flex items-center gap-2"><CheckCircle2 size={17} className="text-emerald-800"/> QA thuộc phía doanh nghiệp</p>
         </div>
-        <Link to="/trai-nghiem" className="mt-auto inline-flex items-center gap-2 pt-8 text-sm font-bold text-emerald-900 hover:underline">Xem toàn bộ kịch bản 5 bước <ArrowRight size={16}/></Link>
+        <Link to="/quy-trinh" className="mt-auto inline-flex items-center gap-2 pt-8 text-sm font-bold text-emerald-900 hover:underline">Theo dõi quy trình 6 bước có ISO <ArrowRight size={16}/></Link>
       </aside>
     </div>
   </div>;
@@ -195,7 +210,13 @@ export function DemoCollabPortal() {
     <div className="mt-5 grid gap-4 lg:grid-cols-3">
       <Link to="/tong-quan" className="group rounded-2xl border border-border bg-card p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg"><Building2 size={28} className="text-primary"/><h2 className="mt-4 text-xl font-bold">Doanh nghiệp SME</h2><p className="mt-2 text-sm text-muted-foreground">Vision Textile JSC · Điều phối Buyer, Supplier, QA và DPP</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-primary">Mở workspace <ArrowRight size={16}/></span></Link>
       <Link to="/cong-nha-cung-cap" className="group rounded-2xl border border-emerald-200 bg-card p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg"><Network size={28} className="text-emerald-700"/><h2 className="mt-4 text-xl font-bold">Nhà cung cấp</h2><p className="mt-2 text-sm text-muted-foreground">GreenWeave Mill · Khai báo chứng từ theo LOT đã giao</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-emerald-700">Mở workspace <ArrowRight size={16}/></span></Link>
-      <Link to="/trai-nghiem" className="group rounded-2xl border border-border bg-card p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg"><Users size={28} className="text-primary"/><h2 className="mt-4 text-xl font-bold">Khách hàng Buyer</h2><p className="mt-2 text-sm text-muted-foreground">Nordic Apparel AB · Theo dõi yêu cầu và phản hồi được chia sẻ</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-primary">Xem yêu cầu Buyer <ArrowRight size={16}/></span></Link>
+      <Link to="/cong-khach-hang" className="group rounded-2xl border border-border bg-card p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg"><Users size={28} className="text-primary"/><h2 className="mt-4 text-xl font-bold">Khách hàng Buyer</h2><p className="mt-2 text-sm text-muted-foreground">Nordic Apparel AB · Xem PO/LOT, thời hạn và thông tin được công bố</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-primary">Mở không gian Buyer <ArrowRight size={16}/></span></Link>
+    </div>
+    <div className="mt-7 rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
+      <p className="text-xs font-bold uppercase tracking-[.14em] text-primary">Một luồng dữ liệu – hai phân hệ</p>
+      <h2 className="mt-2 text-xl font-bold">Theo dõi quy trình Buyer → SME → Supplier → ISO/QA → DPP</h2>
+      <p className="mt-2 text-sm leading-7 text-muted-foreground">Các không gian ở trên sử dụng cùng một tình huống và kho dữ liệu demo, không phải ba bản trình diễn rời nhau.</p>
+      <Link to="/quy-trinh" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground">Chạy quy trình 6 bước <ArrowRight size={17}/></Link>
     </div>
     <div className="mt-8"><SupplyNetwork/></div>
     <div className="mt-7 flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-5"><ClipboardCheck size={22} className="text-primary"/><div className="min-w-0 flex-1"><p className="font-bold">Chuẩn bị tình huống trình bày</p><p className="mt-1 text-sm text-muted-foreground">Quay về dữ liệu mẫu chuẩn trước mỗi buổi demo. Thao tác chỉ ảnh hưởng bộ dữ liệu trình duyệt đang xem.</p></div><button onClick={resetDemoWorkspace} className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-bold hover:bg-muted"><RotateCcw size={16}/> Đặt lại dữ liệu demo</button></div>

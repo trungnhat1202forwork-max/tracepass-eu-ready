@@ -12,7 +12,7 @@ try {
   if (await page.getByText("This page didn't load").count()) throw new Error("Trang chủ đang hiển thị ErrorComponent");
   console.log("PASS: homepage render, không hiển thị fallback This page didn't load");
   await page.getByRole("link", { name: /Trải nghiệm SaaS với dữ liệu mẫu|Bắt đầu với TRACEPASS/ }).first().waitFor();
-  await page.getByRole("link", { name: /Vào workspace/ }).waitFor();
+  await page.getByRole("link", { name: /Thử TRACEPASS/ }).waitFor();
   if (await page.getByText("Thử demo SME").count()) throw new Error("Homepage vẫn còn CTA demo cũ");
   const productLogo = page.getByRole("link", { name: "TRACEPASS – Trang chủ" }).locator("img");
   await productLogo.waitFor();

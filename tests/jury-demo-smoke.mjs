@@ -43,7 +43,7 @@ try {
 
   // The walkthrough must remain accessible from the public homepage.
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
-  await page.locator('a[href="/trai-nghiem"]').first().waitFor();
+  await page.locator('a[href="/quy-trinh?demo=1"]').first().waitFor();
   console.log("PASS: homepage links to isolated jury demo");
 } finally {
   await page.close();

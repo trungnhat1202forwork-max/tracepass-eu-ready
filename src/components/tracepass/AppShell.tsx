@@ -15,6 +15,8 @@ import {
   Database,
   Gauge,
   Sparkles,
+  Users,
+  Workflow,
   ChevronsUpDown,
   Cloud,
 } from "lucide-react";
@@ -42,19 +44,27 @@ function useNav() {
   const demoMode = useDemoMode();
   // Demo navigation is distinct from real Cloud membership and uses browser-local records only.
   if (demoMode) {
-    if (role === "supplier") return [
-      { to: "/cong-nha-cung-cap", label: "Không gian nhà cung cấp", icon: Network },
-      { to: "/hop-tac", label: "Cổng cộng tác mẫu", icon: Cloud },
-      { to: "/trai-nghiem", label: "Kịch bản 5 bước", icon: Sparkles },
-      { to: "/tong-quan", label: "Xem phía doanh nghiệp", icon: Building2 },
+    if(pathname==="/cong-khach-hang" || pathname.startsWith("/cong-khach-hang/")) return [
+      {to:"/cong-khach-hang",label:"Không gian Buyer",icon:Users},
+      {to:"/quy-trinh",label:"Luồng làm việc 6 bước",icon:Workflow},
+      {to:"/hop-tac",label:"Cổng cộng tác chung",icon:Cloud},
+    ] as const;
+    if(role==="supplier" && pathname!=="/quy-trinh") return [
+      {to:"/cong-nha-cung-cap",label:"Tổng quan Supplier",icon:Network},
+      {to:"/quy-trinh",label:"Nộp hồ sơ · Quy trình",icon:Workflow},
+      {to:"/hop-tac",label:"Cổng cộng tác chung",icon:Cloud},
+      {to:"/tong-quan",label:"Chuyển góc nhìn SME",icon:Building2},
+      {to:"/cong-khach-hang",label:"Chuyển góc nhìn Buyer",icon:Users},
     ] as const;
     return [
-      { to: "/tong-quan", label: "Tổng quan SME", icon: LayoutDashboard },
-      { to: "/yeu-cau", label: "01 · Yêu cầu Buyer", icon: ClipboardList },
-      { to: "/dpp", label: "02 · Quản lý DPP", icon: QrCode },
-      { to: "/cong-nha-cung-cap", label: "Không gian Supplier", icon: Network },
-      { to: "/hop-tac", label: "Cổng cộng tác mẫu", icon: Cloud },
-      { to: "/trai-nghiem", label: "Kịch bản 5 bước", icon: Sparkles },
+      {to:"/quy-trinh",label:"Luồng xử lý 6 bước",icon:Workflow},
+      {to:"/tong-quan",label:"Tổng quan SME",icon:LayoutDashboard},
+      {to:"/yeu-cau",label:"01 · Yêu cầu truy xuất",icon:ClipboardList},
+      {to:"/dpp",label:"02 · Hộ chiếu DPP",icon:QrCode},
+      {to:"/ho-so",label:"Kho ISO & chứng từ",icon:ShieldCheck},
+      {to:"/cong-nha-cung-cap",label:"Không gian Supplier",icon:Network},
+      {to:"/cong-khach-hang",label:"Không gian Buyer",icon:Users},
+      {to:"/hop-tac",label:"Cổng cộng tác chung",icon:Cloud},
     ] as const;
   }
   const liveRoute = cloudConfigured && ["/hop-tac", "/tong-quan", "/cong-nha-cung-cap"].some(
