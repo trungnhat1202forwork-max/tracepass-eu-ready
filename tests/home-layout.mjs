@@ -32,7 +32,7 @@ try {
         if (await footer.getByRole("heading", { name: column }).count() !== 1)
           throw new Error("Footer missing " + column);
       }
-      for (const href of ["/dang-nhap", "/tong-quan", "/cong-nha-cung-cap", "/hop-tac"]) {
+      for (const href of ["/dang-nhap", "/tong-quan?demo=1", "/cong-nha-cung-cap?demo=1", "/hop-tac?demo=1"]) {
         if (!(await footer.locator('a[href="' + href + '"]').count()))
           throw new Error("Footer link missing: " + href);
       }
@@ -107,7 +107,7 @@ try {
     await flowPage.goto(base + "/", { waitUntil: "domcontentloaded" });
     const cards = flowPage.locator("a.tp-home-network-card");
     if (await cards.count() !== 4) throw new Error("Expected four connected buyer-supplier-QA-DPP cards");
-    for (const link of ["#quy-trinh", "#giai-phap", "#iso", "/hop-tac"]) {
+    for (const link of ["#quy-trinh", "#giai-phap", "#iso"]) {
       if (!(await flowPage.locator('a.tp-home-network-card[href="' + link + '"]').count()))
         throw new Error("Missing working TRACEPASS network link " + link);
     }

@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
   ArrowLeft, ArrowRight, Building2, CheckCircle2, ClipboardCheck,
@@ -11,6 +11,11 @@ import { RealQr } from "@/components/tracepass/RealQr";
 import { seedWorkspace, buildPublicDpp, encodePayload } from "@/lib/tracepass/workspace";
 
 export const Route = createFileRoute("/trai-nghiem")({
+  // Older shared links must not open a second independent 5-step product.
+  // Always continue at the canonical 6-step workflow with the same demo seed.
+  beforeLoad: () => {
+    throw redirect({ to: "/quy-trinh", search: { demo: 1 }, replace: true });
+  },
   head: () => ({ meta: [
     { title: "Trải nghiệm minh họa TRACEPASS | Buyer · SME · Supplier" },
     { name: "description", content: "Tình huống mô phỏng luồng PO/LOT, nhà cung cấp, QA, phản hồi Buyer và DPP; không sử dụng dữ liệu thật." },

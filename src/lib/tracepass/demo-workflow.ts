@@ -38,7 +38,7 @@ export function workflowSnapshot(ws: Workspace) {
   const reuse = reuseLevelForRequest(iso, request, ws.org);
   const steps = [
     { title: "Tiếp nhận Buyer", owner: "Buyer → SME", done: true },
-    { title: "Giao việc PO/LOT", owner: "SME / RACI", done: supplierDone || warehouseDone },
+    { title: "Giao việc PO/LOT", owner: "SME / RACI", done: warehouseDone },
     { title: "Nhận chứng từ Supplier", owner: "Supplier", done: supplierDone },
     { title: "Đối chiếu ISO & QA", owner: "QA / SME", done: Boolean(request.confirmedBy) },
     { title: "Xuất phản hồi Buyer", owner: "SME → Buyer", done: Boolean(request.exportedAt) },

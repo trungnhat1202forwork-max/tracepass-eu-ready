@@ -44,27 +44,16 @@ function useNav() {
   const demoMode = useDemoMode();
   // Demo navigation is distinct from real Cloud membership and uses browser-local records only.
   if (demoMode) {
-    if(pathname==="/cong-khach-hang" || pathname.startsWith("/cong-khach-hang/")) return [
-      {to:"/cong-khach-hang",label:"Không gian Buyer",icon:Users},
-      {to:"/quy-trinh",label:"Luồng làm việc 6 bước",icon:Workflow},
-      {to:"/hop-tac",label:"Cổng cộng tác chung",icon:Cloud},
-    ] as const;
-    if(role==="supplier" && pathname!=="/quy-trinh") return [
-      {to:"/cong-nha-cung-cap",label:"Tổng quan Supplier",icon:Network},
-      {to:"/quy-trinh",label:"Nộp hồ sơ · Quy trình",icon:Workflow},
-      {to:"/hop-tac",label:"Cổng cộng tác chung",icon:Cloud},
-      {to:"/tong-quan",label:"Chuyển góc nhìn SME",icon:Building2},
-      {to:"/cong-khach-hang",label:"Chuyển góc nhìn Buyer",icon:Users},
-    ] as const;
+    // One stable information architecture on every demo page. View selection
+    // does not implicitly reorder the menu or switch the organization's role.
     return [
-      {to:"/quy-trinh",label:"Luồng xử lý 6 bước",icon:Workflow},
-      {to:"/tong-quan",label:"Tổng quan SME",icon:LayoutDashboard},
+      {to:"/quy-trinh",label:"Quy trình chính · 6 bước",icon:Workflow},
+      {to:"/tong-quan",label:"Doanh nghiệp SME",icon:Building2},
+      {to:"/cong-nha-cung-cap",label:"Nhà cung cấp Supplier",icon:Network},
+      {to:"/cong-khach-hang",label:"Khách hàng Buyer",icon:Users},
       {to:"/yeu-cau",label:"01 · Yêu cầu truy xuất",icon:ClipboardList},
       {to:"/dpp",label:"02 · Hộ chiếu DPP",icon:QrCode},
-      {to:"/ho-so",label:"Kho ISO & chứng từ",icon:ShieldCheck},
-      {to:"/cong-nha-cung-cap",label:"Không gian Supplier",icon:Network},
-      {to:"/cong-khach-hang",label:"Không gian Buyer",icon:Users},
-      {to:"/hop-tac",label:"Cổng cộng tác chung",icon:Cloud},
+      {to:"/ho-so",label:"Hồ sơ và đối chiếu ISO",icon:ShieldCheck},
     ] as const;
   }
   const liveRoute = cloudConfigured && ["/hop-tac", "/tong-quan", "/cong-nha-cung-cap"].some(
@@ -134,6 +123,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { role, setRole, organizationName } = useWorkspaceRole();
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const demoPage = pathname === "/quy-trinh" ? "Quy trình 6 bước"
+    : pathname.startsWith("/tong-quan") ? "Doanh nghiệp SME"
+    : pathname.startsWith("/cong-nha-cung-cap") ? "Nhà cung cấp Supplier"
+    : pathname.startsWith("/cong-khach-hang") ? "Khách hàng Buyer"
+    : pathname.startsWith("/dpp") ? "Phân hệ DPP"
+    : pathname.startsWith("/yeu-cau") ? "Phân hệ yêu cầu"
+    : pathname.startsWith("/ho-so") ? "Kho chứng từ ISO" : "Cổng cộng tác";
   const switchRole = (nextRole: "sme" | "supplier") => {
     setRole(nextRole);
     void navigate({ to: nextRole === "sme" ? "/tong-quan" : "/cong-nha-cung-cap" });
@@ -152,7 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {t.shell.backHome}
           </Link>
         </div>
-        <Link to={isOnline ? "/hop-tac" : "/tong-quan"} className="flex items-center gap-3 px-6 pt-2 pb-6">
+        <Link to={demoMode ? "/quy-trinh" : isOnline ? "/hop-tac" : "/tong-quan"} className="flex items-center gap-3 px-6 pt-2 pb-6">
           <Brandmark className="size-10" />
           <span className="leading-tight">
             <span className="block text-[17px] font-bold tracking-tight text-sidebar-foreground">
@@ -166,8 +162,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3" aria-label="Các phân hệ TRACEPASS">
           {nav.map((item) => {
-            const section = !isOnline && role === "sme" && item.to === "/yeu-cau" ? "01 · Quản lý & phản hồi truy xuất" :
-              !isOnline && role === "sme" && item.to === "/dpp" ? "02 · Tạo & quản lý DPP" : null;
+            const section = demoMode
+              ? item.to === "/quy-trinh" ? "Lộ trình thao tác" :
+                item.to === "/tong-quan" ? "Xem theo vai trò" :
+                item.to === "/yeu-cau" ? "Hai phân hệ nghiệp vụ" : null
+              : !isOnline && role === "sme" && item.to === "/yeu-cau" ? "01 · Quản lý & phản hồi truy xuất" :
+                !isOnline && role === "sme" && item.to === "/dpp" ? "02 · Tạo & quản lý DPP" : null;
             const active =
               pathname === item.to || (item.to !== "/tong-quan" && pathname.startsWith(item.to));
             return (
@@ -263,7 +263,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   })}
                 </nav>
                 <p className="mt-5 border-t border-border pt-3 text-[12px] text-muted-foreground">
-                  {demoMode ? "Chế độ demo: vai trò và dữ liệu chỉ mô phỏng trên trình duyệt này, không phải quyền Cloud."
+                  {demoMode ? "Tất cả các góc nhìn sử dụng chung một tình huống. Chọn Quy trình chính để xem thứ tự thao tác."
                     : isOnline ? "Workspace trực tuyến: tổ chức và quyền do Supabase RLS kiểm soát."
                     : "Các màn hình cũ có dữ liệu cục bộ. Để cộng tác thật, hãy mở Cổng cộng tác trực tuyến."}
                 </p>
@@ -281,7 +281,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Home className="size-4" />
             </Link>
           </div>
-          <nav className="hidden items-center gap-1 lg:flex">
+          {demoMode
+            ? <div className="hidden items-center gap-2 text-sm lg:flex">
+                <span className="font-semibold text-foreground">{demoPage}</span>
+                {pathname !== "/quy-trinh" && <Link to="/quy-trinh" className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 font-bold text-primary hover:bg-primary/10">← Trở về quy trình chính</Link>}
+              </div>
+            : <nav className="hidden items-center gap-1 lg:flex">
             {nav.filter((item) => isOnline || role !== "sme" || ["/tong-quan", "/hop-tac", "/yeu-cau", "/kho-du-lieu", "/dpp"].includes(item.to)).slice(0, 5).map((item) => (
               <Link
                 key={item.to}
@@ -291,7 +296,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {item.label}
               </Link>
             ))}
-          </nav>
+          </nav>}
           <div className="flex items-center gap-3">
             {!isOnline && <Link
               to="/theo-doi"
@@ -330,10 +335,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         {demoMode ? <div role="status" className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-[#fff9e9] px-4 py-3 text-xs sm:px-6 lg:px-10">
-          <span className="font-semibold text-amber-900">● Đang dùng dữ liệu DEMO có sẵn — tất cả thao tác chỉ mô phỏng, không ghi vào Cloud.</span>
+          <span className="font-semibold text-amber-900">Đang xem: {demoPage} <span className="font-normal">· Dữ liệu minh họa</span></span>
           <span className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={resetDemoWorkspace} className="font-bold text-amber-950 underline underline-offset-2 hover:text-primary">Khôi phục dữ liệu demo</button>
-            <button type="button" onClick={() => exitDemo("/dang-nhap")} className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-bold text-amber-950 hover:bg-amber-50">Thoát demo · Đăng nhập thật</button>
+            {pathname !== "/quy-trinh" && <Link to="/quy-trinh" className="font-bold text-primary underline underline-offset-2">Quay về quy trình</Link>}
+            <button type="button" onClick={resetDemoWorkspace} className="font-bold text-amber-950 underline underline-offset-2 hover:text-primary">Bắt đầu lại</button>
+            <button type="button" onClick={() => exitDemo("/dang-nhap")} className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-bold text-amber-950 hover:bg-amber-50">Thoát demo</button>
           </span>
         </div> : null}
         <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-8 sm:px-6 lg:px-10">{children}</main>
