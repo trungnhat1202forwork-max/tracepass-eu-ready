@@ -142,7 +142,7 @@ function AssistantChat({ ws, focus, referenceId }: {ws:Workspace; focus:AiFocus;
     try {
       if (availability !== "ready") {
         const guidance=buildDemoRuleGuidance(pack,question);
-        setMessages(prev=>[...prev,{role:"assistant",...guidance}]);
+        setMessages(prev=>[...prev,{role:"assistant",content:guidance.answer,citations:guidance.citations}]);
         return;
       }
       const response=await fetch("/api/tracepass-ai",{
@@ -160,7 +160,7 @@ function AssistantChat({ ws, focus, referenceId }: {ws:Workspace; focus:AiFocus;
     }catch(cause){
       const message=cause instanceof Error?cause.message:"Không thể kết nối AI.";
       const guidance=buildDemoRuleGuidance(pack,question);
-      setMessages(prev=>[...prev,{role:"assistant",...guidance}]);
+      setMessages(prev=>[...prev,{role:"assistant",content:guidance.answer,citations:guidance.citations}]);
       setError("AI Gateway chưa phản hồi ("+message+"). Đã dùng gợi ý dự phòng dựa trên metadata DEMO; không phải câu trả lời tạo sinh.");
     }finally{setPending(false);}
   }
