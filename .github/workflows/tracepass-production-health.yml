@@ -1,6 +1,10 @@
 name: TRACEPASS Production HTTP health
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/tracepass-production-health.yml"
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
