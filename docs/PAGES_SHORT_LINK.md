@@ -60,3 +60,7 @@ Neu Pages build that bai: chup 20 dong cuoi build logs.
   https://developers.cloudflare.com/pages/functions/advanced-mode/
   https://developers.cloudflare.com/pages/functions/bindings/#service-bindings
   https://developers.cloudflare.com/pages/functions/wrangler-configuration/
+
+## Redeploy after correcting production branch
+
+The Cloudflare Pages **Production branch** was corrected to `deploy/cloudflare-pages-shortlink-dec04`. This documentation-only commit triggers a fresh automatic Pages deployment on the right branch. Verify the new build logs show the selected branch, read `wrangler.jsonc` and find `pages-proxy`. After success, check the service binding and the real UI; never treat a successful build alone as proof of app functionality.
