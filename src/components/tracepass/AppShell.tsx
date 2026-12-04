@@ -32,7 +32,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/tracepass/auth";
-import { cloudConfigured } from "@/integrations/supabase/client";
 import { exitDemo, resetDemoWorkspace, useDemoMode } from "@/lib/tracepass/demo-mode";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -59,9 +58,9 @@ function useNav() {
       {to:"/ho-so",label:"Hồ sơ và đối chiếu ISO",icon:ShieldCheck},
     ] as const;
   }
-  const liveRoute = isLiveAssistant || (cloudConfigured &&
+  const liveRoute = isLiveAssistant ||
     ["/hop-tac", "/tong-quan", "/cong-nha-cung-cap"].some(path =>
-      pathname===path||pathname.startsWith(path+"/")));
+      pathname===path||pathname.startsWith(path+"/"));
   // A single stable information architecture across SME, Supplier and Buyer
   // Cloud perspectives; real organizational permissions remain controlled by RLS.
   if(liveRoute)return [
@@ -105,7 +104,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isLiveAssistant=useRouterState({select:(s)=>s.location.pathname==="/tro-ly-ai" &&
     (s.location.search as Record<string,unknown>)["mode"]==="live"});
   const demoMode = useDemoMode() && !isLiveAssistant;
-  const isOnline = isLiveAssistant || (cloudConfigured && !demoMode &&
+  const isOnline = isLiveAssistant || (!demoMode &&
     ["/hop-tac", "/tong-quan", "/cong-nha-cung-cap"].some(
       (path) => pathname===path || pathname.startsWith(path+"/")
     ));
