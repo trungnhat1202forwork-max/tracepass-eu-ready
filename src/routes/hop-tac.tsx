@@ -193,6 +193,13 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
     color: "4", staining: "4",
   });
   const [file, setFile] = useState<File | null>(null);
+  // Metadata must exist before private Storage upload because Storage RLS
+  // authorizes the object using the corresponding document row.
+  // If Storage fails, retry the SAME row/path rather than duplicating it.
+  const [pendingEvidenceUpload, setPendingEvidenceUpload] = useState<{
+    orgId:string;requestId:string;id:string;path:string;
+    filename:string;size:number;lastModified:number;
+  } | null>(null);
   const [grant, setGrant] = useState(false);
   const [qaConfirmedDocId, setQaConfirmedDocId] = useState<string | null>(null);
   const [qaOpenedDocId, setQaOpenedDocId] = useState<string | null>(null);
@@ -350,28 +357,49 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
       toast.error("Chỉ nhận PDF/PNG/JPG tối đa 15 MB."); return;
     }
     await act(async () => {
-      const id = crypto.randomUUID();
+      const retry = pendingEvidenceUpload?.orgId === active.id &&
+        pendingEvidenceUpload.requestId === selectedRequest.id ? pendingEvidenceUpload : null;
+      if(retry && (
+        retry.filename !== file.name || retry.size !== file.size ||
+        retry.lastModified !== file.lastModified
+      )){
+        throw new Error("Có lần tải tệp trước chưa hoàn tất. Hãy chọn lại đúng tệp " +
+          retry.filename + " để tiếp tục, không tạo bản ghi trùng.");
+      }
+      const id = retry?.id ?? crypto.randomUUID();
       const filename = file.name.replace(/[^A-Za-z0-9_.-]/g, "_").slice(0,150) || "lab-report.pdf";
-      const storagePath = active.id + "/" + id + "/" + filename;
-      const { error: metadataError } = await supabase.from("tp_documents").insert({
-        id, request_id: selectedRequest.id, supplier_org_id: active.id,
-        lot: selectedRequest.lot, sample_code: docForm.sample.trim(),
-        report_id: docForm.report.trim(), report_date: docForm.reportDate,
-        lab: docForm.lab.trim(), method: docForm.method.trim(),
-        color_grade: Number(docForm.color), staining_grade: Number(docForm.staining),
-        storage_path: storagePath, filename: file.name,
-        allow_sme_review: grant, uploaded_by: userId,
-      });
-      if (metadataError) throw metadataError;
+      const storagePath = retry?.path ?? active.id + "/" + id + "/" + filename;
+      if(!retry){
+        const { error: metadataError } = await supabase.from("tp_documents").insert({
+          id, request_id: selectedRequest.id, supplier_org_id: active.id,
+          lot: selectedRequest.lot, sample_code: docForm.sample.trim(),
+          report_id: docForm.report.trim(), report_date: docForm.reportDate,
+          lab: docForm.lab.trim(), method: docForm.method.trim(),
+          color_grade: Number(docForm.color), staining_grade: Number(docForm.staining),
+          storage_path: storagePath, filename: file.name,
+          allow_sme_review: grant, uploaded_by: userId,
+        });
+        if(metadataError)throw metadataError;
+        setPendingEvidenceUpload({
+          orgId:active.id,requestId:selectedRequest.id,id,path:storagePath,
+          filename:file.name,size:file.size,lastModified:file.lastModified,
+        });
+      }
       const { error: uploadError } = await supabase.storage.from("tp-evidence")
         .upload(storagePath, file, { upsert: false, contentType: file.type });
-      if (uploadError) throw new Error("Đã ghi metadata nhưng chưa tải được PDF: " + uploadError.message);
+      if(uploadError){
+        // No fake success: metadata is NOT proof that the PDF was saved.
+        // Keep the original document ID so the user can safely retry.
+        throw new Error("Storage chưa lưu tệp. Bản ghi đã được giữ để thử lại đúng tệp " +
+          file.name + ". Chi tiết: " + uploadError.message);
+      }
+      setPendingEvidenceUpload(null);
       setFile(null);
       setDocForm({ sample: "", report: "", reportDate: new Date().toLocaleDateString("sv-SE"), lab: "", method: "A1S", color: "4", staining: "4" });
       setGrant(false);
     }, grant
-      ? "Đã lưu bằng chứng riêng tư và cấp quyền SME/QA xem đúng yêu cầu."
-      : "Đã lưu bằng chứng riêng tư. SME/QA chỉ được xem sau khi Supplier chủ động cấp quyền.");
+      ? "Đã tải tệp lên Storage riêng tư và cấp quyền SME/QA."
+      : "Đã tải tệp lên Storage riêng tư; chỉ Supplier xem được cho đến khi chủ động chia sẻ.");
   }
   async function openFile(d: IsoDoc) {
     // Reserve a preview tab synchronously, before the async signed URL arrives.
@@ -708,8 +736,17 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
                 Cho phép SME và QA xem báo cáo của LOT này ngay sau khi tải lên.
               </label>
               <p className="mt-1 text-xs text-muted-foreground">Nếu không chọn, tệp vẫn được lưu trong Storage riêng tư của Supplier. Bạn có thể cấp hoặc thu hồi quyền sau này.</p>
+               {pendingEvidenceUpload?.orgId===active.id &&
+                pendingEvidenceUpload.requestId===selectedRequest.id &&
+                <p role="status" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                  Lần tải trước chưa hoàn tất: {pendingEvidenceUpload.filename}.
+                  Hãy chọn lại đúng tệp và nhấn “Tải lại tệp đang dở”. Không tạo thêm một bản ghi báo cáo mới.
+                </p>}
                <Button className="mt-4" disabled={!file || busy} onClick={() => void uploadIso()}>
-                 {grant ? "Tải lên và chia sẻ cho SME" : "Tải lên riêng tư (chưa chia sẻ)"}
+                 {pendingEvidenceUpload?.orgId===active.id &&
+                  pendingEvidenceUpload.requestId===selectedRequest.id
+                   ? "Tải lại tệp đang dở"
+                   : grant ? "Tải lên và chia sẻ cho SME" : "Tải lên riêng tư (chưa chia sẻ)"}
                </Button>
             </div>}
 
