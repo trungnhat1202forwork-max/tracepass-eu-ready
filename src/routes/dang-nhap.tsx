@@ -31,6 +31,10 @@ function Login() {
   const [pending, setPending] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
+  const [recoveryMode, setRecoveryMode] = useState<"none" | "request" | "update">(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mode") === "recover"
+      ? "update" : "none");
+  const [newPassword, setNewPassword] = useState("");
 
   function readableAuthError(message: string) {
     const error = message.toLowerCase();
@@ -80,6 +84,42 @@ function Login() {
     }
     setAuthNotice("Nếu email chưa tồn tại, hệ thống sẽ gửi hướng dẫn xác nhận tài khoản. Hãy kiểm tra hộp thư và thư rác.");
     toast.success("Kiểm tra email để xác nhận tài khoản");
+  }
+  async function requestPasswordReset() {
+    if (!email.trim() || pending) return;
+    setPending(true);
+    setAuthError("");
+    setAuthNotice("");
+    try {
+      const cloud = await checkTracepassCloud();
+      if (!cloud.ok) { setAuthError(cloud.message); return; }
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/dang-nhap?mode=recover`,
+      });
+      if (error) { setAuthError(readableAuthError(error.message)); return; }
+      setAuthNotice("Nếu email đã đăng ký, TRACEPASS sẽ gửi liên kết đặt lại mật khẩu. Vui lòng kiểm tra hộp thư và thư rác.");
+    } catch {
+      setAuthError("Không gửi được yêu cầu khôi phục. Kiểm tra kết nối và thử lại.");
+    } finally { setPending(false); }
+  }
+  async function changePassword() {
+    if (newPassword.length < 8 || pending) return;
+    setPending(true);
+    setAuthError("");
+    setAuthNotice("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) { setAuthError("Liên kết khôi phục chưa được xác nhận hoặc đã hết hạn. Hãy yêu cầu gửi lại email."); return; }
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) { setAuthError(readableAuthError(error.message)); return; }
+      await supabase.auth.signOut();
+      setNewPassword("");
+      setRecoveryMode("none");
+      setAuthNotice("Đổi mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.");
+      window.history.replaceState(null, "", "/dang-nhap");
+    } catch {
+      setAuthError("Không đổi được mật khẩu. Vui lòng yêu cầu liên kết khôi phục mới.");
+    } finally { setPending(false); }
   }
   return (
     <div className="grid min-h-screen bg-[#f8faf9] lg:grid-cols-[1.04fr_.96fr]">
@@ -137,7 +177,7 @@ function Login() {
               Sử dụng tài khoản công việc. Sau đăng nhập, TRACEPASS chỉ mở dữ liệu của tổ chức mà bạn có quyền truy cập.
             </p>
           </div>
-          <Tabs defaultValue="login" onValueChange={() => { setAuthError(""); setAuthNotice(""); }}>
+          {recoveryMode === "none" ? <Tabs defaultValue="login" onValueChange={() => { setAuthError(""); setAuthNotice(""); }}>
             {authError && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">{authError}</div>}
             {authNotice && <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-800">{authNotice}</div>}
             <TabsList className="grid w-full grid-cols-2">
@@ -182,6 +222,10 @@ function Login() {
               >
                 {pending ? "Đang đăng nhập..." : "Đăng nhập an toàn"}
               </Button>
+                <button type="button" className="text-sm font-semibold text-primary hover:underline"
+                  onClick={() => { setRecoveryMode("request"); setAuthError(""); setAuthNotice(""); }}>
+                  Quên mật khẩu?
+                </button>
               </form>
             </TabsContent>
             <TabsContent value="signup" className="mt-5">
@@ -217,7 +261,36 @@ function Login() {
               </p>
               </form>
             </TabsContent>
-          </Tabs>
+          </Tabs> : <form className="space-y-4" onSubmit={(event) => {
+            event.preventDefault();
+            if (recoveryMode === "request") void requestPasswordReset();
+            else void changePassword();
+          }}>
+            <div role="status" className="rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
+              {recoveryMode === "request"
+                ? "Nhập email đã đăng ký để nhận liên kết khôi phục mật khẩu."
+                : "Mở liên kết trong email để xác thực, sau đó đặt mật khẩu mới (tối thiểu 8 ký tự)."}
+            </div>
+            {authError && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{authError}</p>}
+            {authNotice && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{authNotice}</p>}
+            {recoveryMode === "request" ? <div className="space-y-2">
+              <Label htmlFor="tp-recovery-email">Email công việc</Label>
+              <Input id="tp-recovery-email" type="email" autoComplete="email"
+                value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </div> : <div className="space-y-2">
+              <Label htmlFor="tp-recovery-password">Mật khẩu mới</Label>
+              <Input id="tp-recovery-password" type="password" autoComplete="new-password"
+                minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+            </div>}
+            <Button className="h-11 w-full" type="submit"
+              disabled={pending || (recoveryMode === "request" ? !email.trim() : newPassword.length < 8)}>
+              {pending ? "Đang xử lý…" : recoveryMode === "request" ? "Gửi email khôi phục" : "Lưu mật khẩu mới"}
+            </Button>
+            <button type="button" className="text-sm font-semibold text-primary hover:underline"
+              onClick={() => { setRecoveryMode("none"); setAuthError(""); setAuthNotice(""); }}>
+              Quay lại đăng nhập
+            </button>
+          </form>}
           <div className="mt-7 border-t border-border pt-6">
             <p className="text-center text-sm font-semibold">Muốn trải nghiệm trước khi đăng ký?</p>
             <p className="mt-1 text-center text-xs leading-6 text-muted-foreground">Một quy trình rõ ràng từ yêu cầu Buyer, Supplier, đối chiếu ISO/QA đến DPP. Không cần tài khoản.</p>
