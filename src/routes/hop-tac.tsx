@@ -12,6 +12,20 @@ import { useDemoMode } from "@/lib/tracepass/demo-mode";
 import { DemoCollabPortal } from "@/components/tracepass/DemoSaasWorkspaces";
 
 export const Route = createFileRoute("/hop-tac")({
+  validateSearch: (query: Record<string, unknown>) => {
+    const workspace: OrgKind | undefined = query["workspace"] === "sme" || query["workspace"] === "supplier" || query["workspace"] === "buyer" ? query["workspace"] : undefined;
+    const module: SmeWorkstream | undefined = query["module"] === "trace" || query["module"] === "dpp" ? query["module"] : undefined;
+    const org = typeof query["org"] === "string" && query["org"].length <= 200 ? query["org"] : undefined;
+    const request = typeof query["request"] === "string" && query["request"].length <= 200 ? query["request"] : undefined;
+    const invite = typeof query["invite"] === "string" && query["invite"].length <= 200 ? query["invite"] : undefined;
+    return {
+      ...(workspace ? { workspace } : {}),
+      ...(module ? { module } : {}),
+      ...(org ? { org } : {}),
+      ...(request ? { request } : {}),
+      ...(invite ? { invite } : {}),
+    };
+  },
   head: () => ({ meta: [
     { title: "Workspace cộng tác trực tuyến | TRACEPASS" },
     { name: "description", content: "B2B traceability on Supabase Auth, RLS and private Storage." },
@@ -25,6 +39,7 @@ function PortalEntry() {
 }
 
 type OrgKind = "sme" | "supplier" | "buyer";
+type SmeWorkstream = "trace" | "dpp";
 type Org = { id: string; name: string; kind: OrgKind; owner_id: string; discoverable: boolean };
 type Member = { org_id: string; user_id: string; role: "owner" | "admin" | "qa" | "member" };
 type Inquiry = {
@@ -82,14 +97,9 @@ const emptyForm = {
   deadline: "", color: "4", staining: "4",
 };
 export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
-  // Deep links select a requested *workspace type*, never a security role.
-  // OnlineConsole still reads membership via tp_members and server-side RLS.
-  const [workspaceIntent, setWorkspaceIntent] = useState<OrgKind | undefined>(preferredKind);
-  useEffect(() => {
-    const kind = new URLSearchParams(window.location.search).get("workspace");
-    if (kind === "sme" || kind === "supplier" || kind === "buyer") setWorkspaceIntent(kind);
-  }, []);
-  const effectiveKind = preferredKind ?? workspaceIntent;
+  // Navigation does not confer authorization; RLS still governs access.
+  const search = Route.useSearch();
+  const effectiveKind = preferredKind ?? search.workspace;
   const { user, loading: authLoading } = useAuth();
   const [cloud, setCloud] = useState<{ ok: boolean; message: string } | null>(null);
   useEffect(() => {
@@ -127,12 +137,12 @@ export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
               Hãy kiểm tra Lovable Cloud được kết nối đúng dự án. TRACEPASS sẽ không dùng project cũ để thay thế.
             </p>
           </div>
-        : <OnlineConsole userId={user.id} email={user.email ?? ""} preferredKind={effectiveKind} />}
+        : <OnlineConsole userId={user.id} email={user.email ?? ""} preferredKind={effectiveKind} preferredModule={search.module} />}
     </AppShell>
   );
 }
 
-function OnlineConsole({ userId, email, preferredKind }: { userId: string; email: string; preferredKind?: OrgKind | undefined }) {
+function OnlineConsole({ userId, email, preferredKind, preferredModule }: { userId: string; email: string; preferredKind?: OrgKind | undefined; preferredModule?: SmeWorkstream | undefined }) {
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
@@ -145,6 +155,8 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
   const [failure, setFailure] = useState("");
   const [orgId, setOrgId] = useState(() =>
     typeof window==="undefined" ? "" : new URLSearchParams(window.location.search).get("org") ?? "");
+  const [workstream, setWorkstream] = useState<SmeWorkstream>(preferredModule ?? "trace");
+  useEffect(() => setWorkstream(preferredModule ?? "trace"), [preferredModule]);
   const [newOrgName, setNewOrgName] = useState("");
   const [newOrgKind, setNewOrgKind] = useState<OrgKind>(preferredKind ?? "sme");
   useEffect(() => {
@@ -167,12 +179,13 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
   const [selectedReqId, setSelectedReqId] = useState(() =>
     typeof window==="undefined" ? "" : new URLSearchParams(window.location.search).get("request") ?? "");
   const [docForm, setDocForm] = useState({
-    sample: "", report: "", reportDate: "2026-12-03", lab: "", method: "A1S",
+    sample: "", report: "", reportDate: new Date().toLocaleDateString("sv-SE"), lab: "", method: "A1S",
     color: "4", staining: "4",
   });
   const [file, setFile] = useState<File | null>(null);
   const [grant, setGrant] = useState(false);
-  const [qaConfirmed, setQaConfirmed] = useState(false);
+  const [qaConfirmedDocId, setQaConfirmedDocId] = useState<string | null>(null);
+  const [qaOpenedDocId, setQaOpenedDocId] = useState<string | null>(null);
   const [latestToken, setLatestToken] = useState("");
 
   useEffect(() => {
@@ -343,7 +356,7 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
         .upload(storagePath, file, { upsert: false, contentType: file.type });
       if (uploadError) throw new Error("Đã ghi metadata nhưng chưa tải được PDF: " + uploadError.message);
       setFile(null);
-      setDocForm({ sample: "", report: "", reportDate: "2026-12-03", lab: "", method: "A1S", color: "4", staining: "4" });
+      setDocForm({ sample: "", report: "", reportDate: new Date().toLocaleDateString("sv-SE"), lab: "", method: "A1S", color: "4", staining: "4" });
       setGrant(false);
     }, "PDF/ảnh đã lưu vào Supabase Storage riêng tư, sẵn sàng để SME QA kiểm tra.");
   }
