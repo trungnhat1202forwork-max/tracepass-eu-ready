@@ -23,3 +23,7 @@ Source: customer screenshots from 04 December 2026, PO-45812 / LOT-2611-A.
 ## Deployment safety
 Release branch: `release/tracepass-ai-evidence-markdown-dec04`; Worker production: `deploy/cloudflare-free-tracepass-dec04`; Pages gateway stays `deploy/cloudflare-pages-shortlink-dec04`.
 Only fast-forward production Worker after GitHub CI is green. If Workers deployment fails, inspect Deploying logs; do not claim final success from GitHub CI alone.
+
+## Production release trigger
+
+Source code was validated by GitHub Actions run 47279134716 (passed), including Bun unit tests, TypeScript, Wrangler dry-run, SSR smoke and browser E2E. This documentation-only commit explicitly triggers the Cloudflare production branch webhook after fast-forward promotion. It does not alter runtime behavior.
