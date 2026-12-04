@@ -1,0 +1,55 @@
+name: TRACEPASS Production HTTP health
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tracepass-prod-health
+  cancel-in-progress: false
+
+jobs:
+  verify-production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify public website homepage and login
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="https://tracepass-eu-ready.pages.dev"
+          for route in "/" "/dang-nhap"; do
+            code="$(curl --location --silent --show-error --output /tmp/tracepass-page.html --write-out "%{http_code}" --retry 2 --connect-timeout 12 --max-time 25 "${root}${route}")"
+            if [[ "$code" != "200" ]]; then
+              echo "::error title=TRACEPASS site error::Route ${route} returned HTTP ${code}"
+              exit 1
+            fi
+            if ! grep -qi "tracepass" /tmp/tracepass-page.html; then
+              echo "::error title=TRACEPASS page missing::Route ${route} did not render TRACEPASS branding."
+              exit 1
+            fi
+            echo "PASS ${route}: HTTP ${code}"
+          done
+
+      - name: Verify Worker SSR health endpoint (not tenant E2E)
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error --retry 2 \
+            --connect-timeout 12 --max-time 25 \
+            https://tracepass-eu-ready.pages.dev/api/tracepass-health \
+            --output /tmp/tracepass-health.json
+          node - <<'NODE'
+          const fs=require("fs");
+          const health=JSON.parse(fs.readFileSync("/tmp/tracepass-health.json","utf8"));
+          if(health.service!=="tracepass" || health.status!=="ok" ||
+             health.api!=="reachable"){
+            throw new Error("The TRACEPASS Worker health response is invalid.");
+          }
+          console.log("PASS Worker reachable; AI binding:",health.ai_binding);
+          console.log("NOTE: multi-account RLS, login, uploaded PDFs and model completions are not proven by this probe.");
+          NODE
