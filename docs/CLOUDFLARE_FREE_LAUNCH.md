@@ -4,6 +4,19 @@
 >
 > **Nhánh để kết nối:** `deploy/cloudflare-free-tracepass-dec04` (sao chép từ PR #25). Đây là bản ứng viên **chưa hoàn tất kiểm thử tích hợp**. Không chọn `main` làm nhánh triển khai ban đầu.
 
+## Sửa lỗi tự cấu hình Cloudflare lúc 09:12 ngày 04/12/2026
+
+**Lỗi được ghi nhận:** `Cannot modify Vite config: could not find a valid plugins array` khi `npx wrangler deploy` chạy Wrangler automatic setup. Đây là lỗi của cơ chế auto-config không đọc được `vite.config.ts` xuất bởi wrapper `@lovable.dev/vite-tanstack-config` (vốn không khai báo `plugins: []` trực tiếp), **không phải lỗi tài khoản hoặc mã nguồn trang chủ**.
+
+**Bản sửa trong nhánh này:** thêm `wrangler.jsonc` để Wrangler bỏ qua auto-setup. Các đường dẫn lấy trực tiếp từ kịch bản host Node hiện có `scripts/node-server.mjs`:
+- `main: ./dist/server/server.js` (entry SSR build bằng `bun run build`);
+- `assets.directory: ./dist/client` (JS/CSS/ảnh tĩnh);
+- `nodejs_compat` để tương thích Node API khi chạy Workers.
+
+**Lưu ý kỹ thuật:** đây là bước khắc phục lỗi auto-setup trước mắt. Chưa xác minh SSR build có chạy hoàn chỉnh trên runtime Workers Free; có thể cần chuyển sang adapter `@cloudflare/vite-plugin` theo hướng dẫn chính thức nếu bản thử gặp lỗi bundling/runtime mới. Không công bố đã hoàn tất khi chưa có bản deploy `READY` và test HTTP/Browser E2E.
+
+**Thao tác trên dashboard:** vào Worker `tracepass-eu-ready` → Settings → Build → Branch control → đặt **Production branch** thành `deploy/cloudflare-free-tracepass-dec04`, lưu và `Retry deployment`/tạo deployment mới từ nhánh vừa chọn. Nếu thao tác chỉ Retry bản main cũ thì nó sẽ thất bại lại vì bản đó chưa có `wrangler.jsonc`. Giữ Build command `bun run build` và Deploy command `npx wrangler deploy`.
+
 ## Tại sao chọn Workers thay vì Pages tĩnh?
 
 TRACEPASS là ứng dụng **TanStack Start SSR** có API routes (ví dụ `/api/tracepass-ai`, `/api/tracepass-ai-live`). Chỉ đăng thư mục tĩnh lên Pages sẽ không bảo đảm API, server-side routing và SSR hoạt động. Hướng dẫn chính thức của Cloudflare hỗ trợ TanStack Start qua **Workers + Static Assets**.
