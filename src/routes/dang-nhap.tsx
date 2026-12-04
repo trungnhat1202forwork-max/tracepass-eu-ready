@@ -61,6 +61,15 @@ function Login() {
       return;
     }
     toast.success("Đăng nhập thành công");
+    // Preserve a pending organization invite without allowing external redirects.
+    const nextParam = new URLSearchParams(window.location.search).get("next");
+    if (nextParam) {
+      const nextUrl = new URL(nextParam, window.location.origin);
+      if (nextUrl.origin === window.location.origin && nextUrl.pathname === "/hop-tac") {
+        window.location.assign(nextUrl.pathname + nextUrl.search);
+        return;
+      }
+    }
     void navigate({ to: "/hop-tac" });
   }
   async function signUp() {
