@@ -1,4 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useDemoMode } from "@/lib/tracepass/demo-mode";
 import { toast } from "sonner";
 import { AppShell, PageHeader } from "@/components/tracepass/AppShell";
 import { Button } from "@/components/ui/button";
@@ -33,16 +35,56 @@ export const Route = createFileRoute("/cai-dat")({
   component: SettingsPage,
 });
 
+const PREFS_KEY="tracepass.demo.settings.v1";
+type DemoSettings={companyName:string;taxCode:string;market:string;alerts:boolean[]};
+const defaults:DemoSettings={
+  companyName:COMPANY,taxCode:"0301234567",market:"EU",
+  alerts:[true,true,true,false],
+};
 function SettingsPage() {
-  const lang = useLang();
-  const t = useTranslations();
+  const lang=useLang();
+  const t=useTranslations();
+  const isDemo=useDemoMode();
+  const [settings,setSettings]=useState<DemoSettings>(defaults);
+  useEffect(()=>{
+    if(!isDemo)return;
+    try{
+      const stored=window.localStorage.getItem(PREFS_KEY);
+      if(!stored)return;
+      const value=JSON.parse(stored) as Partial<DemoSettings>;
+      setSettings({
+        companyName:typeof value.companyName==="string"?value.companyName:defaults.companyName,
+        taxCode:typeof value.taxCode==="string"?value.taxCode:defaults.taxCode,
+        market:value.market==="EU"?"EU":defaults.market,
+        alerts:Array.isArray(value.alerts)&&value.alerts.length===4?
+          value.alerts.map(Boolean):defaults.alerts,
+      });
+    }catch{ /* read-only browser storage: keep defaults without claiming save */ }
+  },[isDemo]);
+  function saveDemo(){
+    try{
+      if(!settings.companyName.trim())throw Error("missing organization name");
+      window.localStorage.setItem(PREFS_KEY,JSON.stringify(settings));
+      toast.success("Đã lưu tùy chọn bản demo trên trình duyệt này.");
+    }catch{
+      toast.error("Không thể lưu tùy chọn. Kiểm tra tên tổ chức và quyền lưu trữ của trình duyệt.");
+    }
+  }
+  const alertRows=[t.settings.alertExpiring,t.settings.alertMissing,t.settings.alertDppReminder,t.settings.alertWeeklyReport];
 
-  const alertRows: [string, boolean][] = [
-    [t.settings.alertExpiring, true],
-    [t.settings.alertMissing, true],
-    [t.settings.alertDppReminder, true],
-    [t.settings.alertWeeklyReport, false],
-  ];
+  if(!isDemo)return <AppShell>
+    <PageHeader title="Cài đặt tổ chức Cloud" description="Dữ liệu doanh nghiệp thật chỉ được quản lý sau khi xác thực và kiểm tra quyền."/>
+    <div className="surface-card max-w-3xl p-6">
+      <h2 className="text-lg font-semibold">Quản lý tổ chức theo Supabase Auth và phân quyền</h2>
+      <p className="mt-3 text-sm leading-7 text-muted-foreground">
+        Trang cài đặt minh họa không lưu thông tin doanh nghiệp lên Cloud.
+        Hãy mở workspace doanh nghiệp để tạo tổ chức, nhận lời mời và quản lý quyền.
+      </p>
+      <Link className="mt-4 inline-flex rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground" to="/hop-tac">
+        Mở workspace doanh nghiệp thật
+      </Link>
+    </div>
+  </AppShell>;
 
   return (
     <AppShell>
@@ -54,15 +96,15 @@ function SettingsPage() {
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>{t.settings.companyName}</Label>
-              <Input defaultValue={COMPANY} className="h-11" />
+              <Input value={settings.companyName} onChange={(e)=>setSettings({...settings,companyName:e.target.value})} className="h-11" />
             </div>
             <div className="space-y-2">
               <Label>{t.settings.taxCode}</Label>
-              <Input defaultValue="0301234567" className="h-11" />
+              <Input value={settings.taxCode} onChange={(e)=>setSettings({...settings,taxCode:e.target.value})} className="h-11" />
             </div>
             <div className="space-y-2">
               <Label>{t.settings.mainMarket}</Label>
-              <Select defaultValue="EU">
+              <Select value={settings.market} onValueChange={(market)=>setSettings({...settings,market})}>
                 <SelectTrigger className="h-11 w-full">
                   <SelectValue />
                 </SelectTrigger>
@@ -89,20 +131,23 @@ function SettingsPage() {
         <div className="surface-card p-7">
           <h2 className="text-[19px] font-semibold">{t.settings.alertsHeading}</h2>
           <div className="mt-5 space-y-4">
-            {alertRows.map(([label, on]) => (
+            {alertRows.map((label,index) => (
               <div
                 key={label}
                 className="flex items-center justify-between border-b border-border pb-4 last:border-0 last:pb-0"
               >
                 <span className="text-[15px]">{label}</span>
-                <Switch defaultChecked={on} />
+                <Switch checked={settings.alerts[index]??false}
+                  onCheckedChange={(checked)=>setSettings({
+                    ...settings,alerts:settings.alerts.map((value,i)=>i===index?checked:value)
+                  })} />
               </div>
             ))}
           </div>
         </div>
 
         <div>
-          <Button size="lg" className="h-11" onClick={() => toast.success(t.settings.saved)}>
+          <Button size="lg" className="h-11" onClick={saveDemo}>
             {t.settings.save}
           </Button>
         </div>
