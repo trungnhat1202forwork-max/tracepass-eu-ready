@@ -8,7 +8,7 @@ import {
   Network,
   ShieldCheck,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Brandmark } from "@/components/tracepass/Brandmark";
 import { DemoEntryLink } from "@/lib/tracepass/demo-mode";
@@ -35,6 +35,20 @@ function Login() {
     typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mode") === "recover"
       ? "update" : "none");
   const [newPassword, setNewPassword] = useState("");
+  const [cloudHealth, setCloudHealth] = useState<"checking" | "ready" | "blocked">("checking");
+  const [cloudHealthMessage, setCloudHealthMessage] = useState("");
+  useEffect(() => {
+    let active = true;
+    void checkTracepassCloud().then(({ ok, message }) => {
+      if (active) {
+        setCloudHealth(ok ? "ready" : "blocked");
+        setCloudHealthMessage(message);
+      }
+    }).catch(() => {
+      if (active) { setCloudHealth("blocked"); setCloudHealthMessage("Không thể kiểm tra kết nối TRACEPASS Cloud."); }
+    });
+    return () => { active = false; };
+  }, []);
 
   function readableAuthError(message: string) {
     const error = message.toLowerCase();
@@ -186,6 +200,14 @@ function Login() {
               Sử dụng tài khoản công việc. Sau đăng nhập, TRACEPASS chỉ mở dữ liệu của tổ chức mà bạn có quyền truy cập.
             </p>
           </div>
+          <p role="status" className={"mb-5 rounded-xl border px-3 py-2 text-xs leading-5 " +
+            (cloudHealth === "ready" ? "border-emerald-200 bg-emerald-50 text-emerald-900" :
+              cloudHealth === "blocked" ? "border-amber-200 bg-amber-50 text-amber-900" :
+                "border-border bg-muted text-muted-foreground")}>
+            {cloudHealth === "checking" ? "Đang xác minh kết nối TRACEPASS Cloud…" :
+              cloudHealth === "ready" ? "Kết nối TRACEPASS Cloud đã xác minh · phân quyền V2 sẵn sàng." :
+                cloudHealthMessage}
+          </p>
           {recoveryMode === "none" ? <Tabs defaultValue="login" onValueChange={() => { setAuthError(""); setAuthNotice(""); }}>
             {authError && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">{authError}</div>}
             {authNotice && <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-800">{authNotice}</div>}
