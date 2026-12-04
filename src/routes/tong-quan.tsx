@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Plus } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/tracepass/AppShell";
-import { cloudConfigured } from "@/integrations/supabase/client";
 import { CloudSmeOverview } from "@/components/tracepass/CloudWorkspacePages";
 import { useDemoMode } from "@/lib/tracepass/demo-mode";
 import { DemoSmeDashboard } from "@/components/tracepass/DemoSaasWorkspaces";
@@ -13,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 function DashboardEntry() {
   const isDemo = useDemoMode();
-  return isDemo ? <DemoSmeDashboard /> : cloudConfigured ? <CloudSmeOverview /> : <Dashboard />;
+  return isDemo ? <DemoSmeDashboard /> : <CloudSmeOverview />;
 }
 
 export const Route = createFileRoute("/tong-quan")({
