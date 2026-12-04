@@ -48,7 +48,7 @@ function historyFrom(input:unknown){
     const role=(item as Record<string,unknown>)["role"];
     const text=(item as Record<string,unknown>)["content"];
     if((role!=="user"&&role!=="assistant")||typeof text!=="string")return [];
-    return [{role,content:text.slice(0,1000)}];
+    return [{role:role as "user"|"assistant",content:text.slice(0,1000)}];
   });
 }
 
@@ -129,9 +129,9 @@ export const Route=createFileRoute("/api/tracepass-ai-live")({
           const sourceContext=cloudAiPromptContext(context,pdfSources);
           try {
             const answer=await callDemoGenerativeAi(provider,[
-              {role:"system",content:makeSystemPrompt(sourceContext,warnings)},
+              {role:"system" as const,content:makeSystemPrompt(sourceContext,warnings)},
               ...historyFrom(input["history"]),
-              {role:"user",content:question},
+              {role:"user" as const,content:question},
             ]);
             const ids=new Set(allSources.map(x=>x.id));
             const cited=[...answer.matchAll(/\[([A-Za-z0-9_-]{3,100})\]/g)]
