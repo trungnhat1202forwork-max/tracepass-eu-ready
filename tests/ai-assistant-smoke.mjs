@@ -31,8 +31,8 @@ try {
   const button=page.getByRole("button",{name:"Gửi",exact:true});
   if(status.available===false) {
     await page.getByText("Gợi ý dự phòng theo quy tắc").waitFor({timeout:10000});
-    if(await button.isDisabled())throw new Error("Transparent rule-based DEMO guidance must remain usable without a model key");
     await page.getByRole("textbox",{name:"Câu hỏi của bạn"}).fill("Với PO-45812, tôi phải xử lý bước nào tiếp theo?");
+    if(await button.isDisabled())throw new Error("Transparent rule-based DEMO guidance must remain usable when a question is entered");
     await button.click();
     await page.getByText("Với PO-45812, tôi phải xử lý bước nào tiếp theo?").waitFor({timeout:6000});
     await page.getByText("Gợi ý dự phòng theo quy tắc").waitFor();
