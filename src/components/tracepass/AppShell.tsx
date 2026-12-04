@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
@@ -112,6 +113,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   const nav = useNav();
   const { role, setRole, organizationName } = useWorkspaceRole();
   const { user, signOut } = useAuth();
+  const [signingOut,setSigningOut]=useState(false);
+  const handleSignOut = async (scope:"local"|"global"="local")=>{
+    if(signingOut)return;
+    if(scope==="global"&&typeof window!=="undefined"&&!window.confirm("Đăng xuất tài khoản TRACEPASS khỏi tất cả thiết bị?"))return;
+    setSigningOut(true);
+    try{
+      await signOut(scope);
+      toast.success(scope==="global"?"Đã yêu cầu đăng xuất tất cả thiết bị.":"Đã đăng xuất khỏi thiết bị này.");
+      void navigate({to:"/dang-nhap"});
+    }catch{
+      toast.error("Không thể đăng xuất an toàn. Kiểm tra kết nối rồi thử lại.");
+    }finally{setSigningOut(false);}
+  };
   const navigate = useNavigate();
   const demoPage = pathname === "/quy-trinh" ? "Quy trình 6 bước"
     : pathname.startsWith("/tro-ly-ai") ? "Trợ lý AI doanh nghiệp"
@@ -314,7 +328,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </p>
                     <p className="truncate text-xs text-muted-foreground">{user.email}</p>
                   </div>
-                  <DropdownMenuItem onClick={() => void signOut()}>Đăng xuất</DropdownMenuItem>
+                  <DropdownMenuItem disabled={signingOut} onClick={() => void handleSignOut("local")}>Đăng xuất thiết bị này</DropdownMenuItem>
+                  <DropdownMenuItem disabled={signingOut} onClick={() => void handleSignOut("global")}>Đăng xuất tất cả thiết bị</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : demoMode ? (
