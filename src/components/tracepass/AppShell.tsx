@@ -32,7 +32,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/tracepass/auth";
-import { cloudConfigured } from "@/integrations/supabase/client";
 import { exitDemo, resetDemoWorkspace, useDemoMode } from "@/lib/tracepass/demo-mode";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -57,7 +56,7 @@ function useNav() {
       {to:"/ho-so",label:"Hồ sơ và đối chiếu ISO",icon:ShieldCheck},
     ] as const;
   }
-  const liveRoute = cloudConfigured && ["/hop-tac", "/tong-quan", "/cong-nha-cung-cap"].some(
+  const liveRoute = ["/hop-tac", "/tong-quan", "/cong-nha-cung-cap"].some(
     (prefix) => pathname === prefix || pathname.startsWith(prefix + "/")
   );
   // Production workspaces always navigate the same RLS-backed Cloud console.
@@ -118,7 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => setHydrated(true), []);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const demoMode = useDemoMode();
-  const isOnline = cloudConfigured && !demoMode && ["/hop-tac", "/tong-quan", "/cong-nha-cung-cap"].some(
+  const isOnline = !demoMode && ["/hop-tac", "/tong-quan", "/cong-nha-cung-cap"].some(
     (path) => pathname === path || pathname.startsWith(path + "/")
   );
   const t = useTranslations();
