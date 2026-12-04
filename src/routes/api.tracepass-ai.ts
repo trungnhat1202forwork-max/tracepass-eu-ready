@@ -116,7 +116,7 @@ export function demoAnswerContract(question:string):string{
   if(/hạn|deadline|khi nào|còn bao lâu|trễ|quá hạn/.test(q))
     return "Người dùng hỏi TIẾN ĐỘ/HẠN PHẢN HỒI. Chỉ sử dụng hạn có trong dữ liệu; không tự suy đoán ngày/giờ hoặc tự tuyên bố quá hạn.";
   if(/tiếp theo|bước nào|bây giờ|cần làm gì|ưu tiên/.test(q))
-    return "Người dùng yêu cầu HÀNH ĐỘNG TIẾP THEO. Chọn hành động ưu tiên hàng đầu trước, giải thích dependency và bên phụ trách; nếu nêu bảng thì xếp thứ tự P1, P2, P3 dựa trên phụ thuộc thực tế, không đánh dấu tất cả đều 'Cao' khi không có căn cứ.";"
+    return "Người dùng yêu cầu HÀNH ĐỘNG TIẾP THEO. Chọn hành động ưu tiên hàng đầu trước, giải thích dependency và bên phụ trách; nếu nêu bảng thì xếp thứ tự P1, P2, P3 dựa trên phụ thuộc thực tế, không đánh dấu tất cả đều 'Cao' khi không có căn cứ.";
   if(/dpp|hộ chiếu|espr|qr|công bố/.test(q))
     return "Người dùng hỏi về DPP. Chỉ bàn về trường dữ liệu, phiên bản, điều kiện quyền chia sẻ và QA; nêu rõ chưa chứng minh tuân thủ ESPR.";
   return "Trả lời trực tiếp ĐÚNG Ý CÂU HỎI của người dùng trước. Không ép câu trả lời về ISO, DPP hay checklist nếu người dùng hỏi việc khác.";
