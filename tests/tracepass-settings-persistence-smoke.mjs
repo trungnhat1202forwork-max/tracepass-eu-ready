@@ -18,6 +18,8 @@ try{
   const company=await page.getByLabel("Tên doanh nghiệp").inputValue();
   if(company!=="TRACEPASS QA DEMO LOCAL")
     throw new Error("Demo settings were not restored from the browser after reload.");
+  // Demo is session-scoped. Explicitly exit it before testing Cloud mode.
+  await page.evaluate(()=>window.sessionStorage.removeItem("tracepass.demo.active.v1"));
   await page.goto(base+"/cai-dat",{waitUntil:"domcontentloaded"});
   await page.getByRole("link",{name:"Mở workspace doanh nghiệp thật"}).waitFor({timeout:15000});
   if(await page.getByRole("button",{name:"Lưu thay đổi"}).isVisible().catch(()=>false))
