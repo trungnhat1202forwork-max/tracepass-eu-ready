@@ -202,7 +202,7 @@ export const Route = createFileRoute("/api/tracepass-ai")({
             {role:"user",content:question},
           ]);
           const validIds=new Set(context.references?.map(ref=>ref.id)??[]);
-          const citedIds=[...answer.matchAll(/\\[([A-Za-z0-9_-]{3,90})\\]/g)]
+          const citedIds=[...answer.matchAll(/\[([A-Za-z0-9_-]{3,90})\]/g)]
             .map(match=>match[1]??"").filter(id=>validIds.has(id));
           const citations=(context.references??[]).filter(ref=>citedIds.includes(ref.id));
           return json({
