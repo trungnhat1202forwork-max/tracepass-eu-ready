@@ -66,6 +66,16 @@ test("Failed uploads reuse the same document ID and sharing follows Storage",()=
   expect(share).toBeGreaterThan(storage);
 });
 
+test("Failed-upload metadata can only be cancelled by the owning Supplier while no Storage object exists",()=>{
+  const sql=file("database/2026-12-04_tracepass_ops_upload_safety.sql");
+  expect(sql).toContain("d.uploaded_by <> auth.uid()");
+  expect(sql).toContain("tp_private.is_member(d.supplier_org_id)");
+  expect(sql).toContain("bucket_id='tp-evidence' AND name=d.storage_path");
+  expect(sql).toContain("EXISTS (SELECT 1 FROM public.tp_qa_reviews WHERE document_id=d.id)");
+  expect(sql).toContain("REVOKE ALL ON FUNCTION public.tp_cancel_incomplete_document(uuid) FROM PUBLIC,anon");
+  expect(upload).toContain('supabase.rpc("tp_cancel_incomplete_document"');
+});
+
 test("Account session controls distinguish this device and global revocation",()=>{
   expect(auth).toContain('scope: "local" | "global" = "local"');
   expect(auth).toContain("supabase.auth.signOut({ scope })");
