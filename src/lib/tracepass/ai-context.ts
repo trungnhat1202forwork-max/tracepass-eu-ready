@@ -27,6 +27,7 @@ export type AiContextPack = {
     buyer: string; po: string; lot: string; product: string;
     deadline: string; status: string; checklist: string[];
     iso: string; buyerCriteria: string; qa: string; dpp: string;
+    proofStates?: string[];
   };
   blockers: string[];
   references: AiReference[];
@@ -185,6 +186,22 @@ export function buildAiContextPack(ws: Workspace, focus: AiFocus, referenceId = 
       buyerCriteria: iso?.buyerCriteria ?? "",
       qa: request?.confirmedBy ? "Đã xác nhận (demo): " + request.confirmedBy : "Chưa QA xác nhận",
       dpp: product ? product.dpp.status + " · phiên bản " + product.dpp.version : "",
+      // Explicit three-stage evidence state: a report record, a saved file,
+      // and independent QA verification are never interchangeable.
+      proofStates: [
+        ...(request?.checklist ?? []).map(item =>
+          item.label + " | bản ghi checklist: " + item.status +
+          " | tệp đính kèm: " + (item.documentSaved ? "ĐÃ LƯU" : "CHƯA LƯU") +
+          " | phụ trách: " + item.owner
+        ),
+        ...(iso ? [
+          "ISO " + (iso.reportId || "chưa có mã") +
+          " | mã bản ghi báo cáo: " + (iso.reportId ? "CÓ" : "CHƯA CÓ") +
+          " | PDF báo cáo: " + (iso.attachmentSaved ? "ĐÃ LƯU" : "CHƯA LƯU") +
+          " | QA xác minh tệp: " + (iso.attachmentVerified ? "ĐÃ XÁC MINH" : "CHƯA XÁC MINH") +
+          " | quyền chủ dữ liệu: " + (iso.ownerGrant ? "ĐÃ CẤP" : "CHƯA CẤP"),
+        ] : []),
+      ].slice(0,10),
     },
     blockers: issues,
     references: refs.slice(0, 12),
