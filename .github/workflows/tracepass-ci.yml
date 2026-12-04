@@ -107,6 +107,7 @@ jobs:
           BASE_URL=http://127.0.0.1:3789 bun tests/ai-assistant-smoke.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/commercial-ai-smoke.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/saas-auth-recovery-smoke.mjs
+          BASE_URL=http://127.0.0.1:3789 bun tests/tracepass-settings-persistence-smoke.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/browser-smoke.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/home-layout.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/tracepass-full-flow.mjs
