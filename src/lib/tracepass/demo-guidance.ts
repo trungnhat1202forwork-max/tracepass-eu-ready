@@ -16,7 +16,7 @@ export function detectGuidanceIntent(question:string):GuidanceIntent{
     return "draft";
   if(/thiếu|bổ sung|lỗi|chặn|chưa có|vướng|thiếu sót/.test(q))
     return "missing";
-  if(/so sánh|đối chiếu|đạt ngưỡng|kết quả thử|tiêu chí|đủ điều kiện|iso.*đạt/.test(q))
+  if(/so sánh|so với|đối chiếu|đạt ngưỡng|ngưỡng buyer|kết quả (?:thử|iso)|tiêu chí|đủ điều kiện|iso.*đạt|qa.*xác nhận|xác nhận.*qa/.test(q))
     return "compare";
   if(/deadline|hạn|quá hạn|khi nào|còn bao lâu/.test(q))
     return "deadline";
