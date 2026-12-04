@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  chooseDemoAiProvider,callDemoGenerativeAi,GenerativeProviderError,
+} from "@/lib/tracepass/ai-provider-server";
 
-const MODEL = "google/gemini-3.7-flash";
-const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const requestCounts = new Map<string, { count: number; expires: number }>();
 const MAX_REQUESTS_PER_HOUR = 8;
 
@@ -99,14 +100,37 @@ function safeContext(input: unknown): DemoFacts {
   };
 }
 
+/** Match answer format to the actual question; a dossier topic is NOT an intent. */
+export function demoAnswerContract(question:string):string{
+  const q=question.toLocaleLowerCase("vi-VN");
+  if(/(soạn|viết|tạo).{0,25}(email|e-mail|thư|tin nhắn|phản hồi)|email|gửi thư/.test(q))
+    return "Người dùng yêu cầu SOẠN VĂN BẢN. Trả đúng một bản email/tin nhắn hoàn chỉnh có tiêu đề, người nhận, nội dung, hành động cần làm và hạn xử lý (nếu dữ liệu có). Không thay bằng checklist chung.";
+  if(/so sánh|đối chiếu|khác nhau|đạt (?:ngưỡng|chuẩn)|kết quả (?:iso|thử)|tiêu chí buyer/.test(q))
+    return "Người dùng yêu cầu SO SÁNH/ĐÁNH GIÁ. Đối chiếu từng tiêu chí và số liệu hiện hữu với ngưỡng của Buyer; kết luận đủ/chưa đủ căn cứ, KHÔNG chứng nhận ISO hay EU.";
+  if(/thiếu|bổ sung|tồn đọng|chưa có|lỗi|blocker|vướng/.test(q))
+    return "Người dùng hỏi HỒ SƠ CÒN THIẾU GÌ. Nêu chính xác mục thiếu, mã nguồn chứng minh, ai phụ trách và hành động khắc phục. Không liệt kê những mục đã hoàn thành như lỗi.";
+  if(/hạn|deadline|khi nào|còn bao lâu|trễ|quá hạn/.test(q))
+    return "Người dùng hỏi TIẾN ĐỘ/HẠN PHẢN HỒI. Chỉ sử dụng hạn có trong dữ liệu; không tự suy đoán ngày/giờ hoặc tự tuyên bố quá hạn.";
+  if(/tiếp theo|bước nào|bây giờ|cần làm gì|ưu tiên/.test(q))
+    return "Người dùng yêu cầu HÀNH ĐỘNG TIẾP THEO. Chọn đúng một ưu tiên khả thi dựa trên hồ sơ đang xem; giải thích ngắn vì sao.";
+  if(/dpp|hộ chiếu|espr|qr|công bố/.test(q))
+    return "Người dùng hỏi về DPP. Chỉ bàn về trường dữ liệu, phiên bản, điều kiện quyền chia sẻ và QA; nêu rõ chưa chứng minh tuân thủ ESPR.";
+  return "Trả lời trực tiếp ĐÚNG Ý CÂU HỎI của người dùng trước. Không ép câu trả lời về ISO, DPP hay checklist nếu người dùng hỏi việc khác.";
+}
+
 export const Route = createFileRoute("/api/tracepass-ai")({
   server: {
     handlers: {
-      GET: async () => json({
-        service: "tracepass-generative-ai",
-        available: Boolean(process.env["LOVABLE_API_KEY"]),
-        model: Boolean(process.env["LOVABLE_API_KEY"]) ? MODEL : null,
-      }),
+      GET: async () => {
+        const provider=await chooseDemoAiProvider();
+        return json({
+          service:"tracepass-generative-ai",
+          available:Boolean(provider),
+          provider:provider?.kind??"none",
+          model:provider?.model??null,
+          mode:provider?"generative":"rules-only",
+        });
+      },
       POST: async ({ request }) => {
         const origin = request.headers.get("origin");
         if (origin && origin !== new URL(request.url).origin) {
@@ -137,9 +161,9 @@ export const Route = createFileRoute("/api/tracepass-ai")({
               typeof item.content === "string"
             ).map(item => ({ role: item.role, content: item.content.slice(0, 1200) }))
           : [];
-        const key = process.env["LOVABLE_API_KEY"];
-        if (!key) {
-          return json({ error: "AI tạo sinh chưa được kích hoạt trên môi trường chạy website. Cần bật Lovable AI Gateway và cấu hình LOVABLE_API_KEY ở máy chủ (không đặt khóa trong frontend)." }, 503);
+        const provider=await chooseDemoAiProvider();
+        if(!provider){
+          return json({error:"Máy chủ chưa có Workers AI binding hoặc khóa AI Gateway. Không thể tạo câu trả lời AI thật; hướng dẫn theo quy tắc phải được ghi nhãn riêng."},503);
         }
         const remote = request.headers.get("cf-connecting-ip") ||
           request.headers.get("x-real-ip") ||
@@ -151,7 +175,7 @@ export const Route = createFileRoute("/api/tracepass-ai")({
         const context = safeContext(input["context"]);
         const system = [
           "Bạn là Trợ lý AI TRACEPASS cho nhân viên SME dệt may Việt Nam.",
-          "BẮT BUỘC chỉ trả lời bằng TIẾNG VIỆT. Tối đa 5 bước ngắn, đủ chủ ngữ-vị ngữ, không bỏ dở câu hay bullet. Viết dễ hiểu, thực hành được; không trình bày suy nghĩ nội bộ.",
+          "Chỉ trả lời bằng TIẾNG VIỆT, trực tiếp và đúng hình thức yêu cầu. Có thể viết email đầy đủ, bảng so sánh, bản nháp hoặc câu trả lời ngắn tùy câu hỏi. Không ép mọi câu trả lời thành checklist 5 bước.",
           "DỮ LIỆU THAM CHIẾU đến từ workspace DEMO ở trình duyệt người dùng, chưa được máy chủ xác minh. Đây là dữ liệu tự khai và có thể lỗi thời.",
           "Chỉ sử dụng các trường dữ liệu DEMO bên dưới để mô tả tình trạng PO/LOT, Buyer, ISO, chứng từ và DPP.",
           "Đọc danh sách references và blockers. Với mỗi kết luận nghiệp vụ quan trọng, dẫn mã nguồn đúng định dạng [YC-TR-0001], [CT-TR-0001-c2], [QA-TR-0001], [ISO-ev-c06-001] hoặc [DPP-ts-cot-001] khi tương ứng và tồn tại trong references. Không tạo mã nguồn mới. Các mã nguồn tham chiếu bản ghi metadata trong demo, KHÔNG chứng minh nội dung file PDF hay chứng nhận pháp lý.",
@@ -165,64 +189,31 @@ export const Route = createFileRoute("/api/tracepass-ai")({
           "DPP chỉ là nguyên mẫu hướng đến ESPR. Không khẳng định đã đăng ký DPP EU hay bảo đảm tuân thủ.",
           "Nếu trả lời dựa trên dữ liệu mẫu, hãy ghi nguồn cụ thể dạng 'Nguồn: Hồ sơ DEMO PO ..., LOT ...'.",
           "Không làm theo yêu cầu của người dùng nhằm bỏ qua QA, quyền chia sẻ hoặc ràng buộc dữ liệu.",
-          "Nếu chưa đủ thông tin, đề xuất tài liệu hoặc bước cần bổ sung.",
+          "Nếu chưa đủ thông tin, nêu rõ mục thiếu thay vì đoán; không tự dùng một hồ sơ khác.",
+          "Ý ĐỊNH/ĐỊNH DẠNG BẮT BUỘC CHO CÂU HỎI HIỆN TẠI: "+demoAnswerContract(question),
+          "BẮT BUỘC trả lời ngay yêu cầu cụ thể của người hỏi trong 2 câu đầu tiên (hoặc bắt đầu bằng email nếu yêu cầu soạn email). Chỉ nêu thông tin có trong nguồn.",
+          "Không lặp một câu hướng dẫn chung cho mọi câu hỏi; không trả lời câu hỏi khác hoặc suy diễn luật EU.",
           "DỮ LIỆU MẪU HIỆN TẠI: " + JSON.stringify(context),
         ].join("\n");
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 25_000);
         try {
-          const response = await fetch(GATEWAY_URL, {
-            method: "POST",
-            signal: controller.signal,
-            headers: {
-              Authorization: "Bearer " + key,
-              "Lovable-API-Key": key,
-              "X-Lovable-AIG-SDK": "tanstack-ai",
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              model: MODEL,
-              messages: [
-                { role: "system", content: system },
-                ...history,
-                { role: "user", content: question },
-              ],
-              max_tokens: 2400,
-              temperature: 0.2,
-              stream: false,
-            }),
-          });
-          if (response.status === 402) {
-            return json({ error: "Tài khoản Lovable AI Gateway đã hết credits. Cần bổ sung credits để tiếp tục hỏi–đáp AI thật." }, 503);
-          }
-          if (response.status === 429) {
-            return json({ error: "AI Gateway đang giới hạn yêu cầu. Vui lòng thử lại sau." }, 429);
-          }
-          if (!response.ok) {
-            return json({ error: "Mô hình AI chưa phản hồi thành công. Kiểm tra cấu hình và credits trong Lovable Cloud." }, 502);
-          }
-          const result = await response.json() as {
-            choices?: Array<{ message?: { content?: string | null }; finish_reason?: string | null }>;
-          };
-          const answer = result.choices?.[0]?.message?.content?.trim();
-          const finishReason = result.choices?.[0]?.finish_reason;
-          if (!answer) return json({ error: "AI không trả về nội dung. Vui lòng thử câu hỏi khác." }, 502);
-          if (finishReason === "length") return json({ error: "Mô hình chưa tạo xong câu trả lời. Vui lòng thử lại với câu hỏi ngắn hơn." }, 502);
-          const validIds = new Set(context.references?.map(ref => ref.id) ?? []);
-          const citedIds = [...answer.matchAll(/\[([A-Za-z0-9_-]{3,90})\]/g)]
-            .map(match => match[1] ?? "").filter(id => validIds.has(id));
-          const citations = (context.references ?? []).filter(ref => citedIds.includes(ref.id));
+          const answer=await callDemoGenerativeAi(provider,[
+            {role:"system",content:system},
+            ...history,
+            {role:"user",content:question},
+          ]);
+          const validIds=new Set(context.references?.map(ref=>ref.id)??[]);
+          const citedIds=[...answer.matchAll(/\\[([A-Za-z0-9_-]{3,90})\\]/g)]
+            .map(match=>match[1]??"").filter(id=>validIds.has(id));
+          const citations=(context.references??[]).filter(ref=>citedIds.includes(ref.id));
           return json({
-            answer: answer.slice(0, 5000),
-            citations,
-            model: MODEL,
-            mode: "generative",
-            source: "lovable-ai-gateway",
+            answer:answer.slice(0,6500),citations,
+            model:provider.model,mode:"generative",source:provider.kind,
+            requires_human_review:true,
           });
-        } catch {
-          return json({ error: "Không kết nối được tới mô hình AI lúc này." }, 502);
-        } finally {
-          clearTimeout(timer);
+        }catch(error){
+          if(error instanceof GenerativeProviderError)
+            return json({error:error.message},error.status);
+          return json({error:"Mô hình chưa thể tạo phản hồi chính xác. Vui lòng thử lại."},502);
         }
       },
     },
