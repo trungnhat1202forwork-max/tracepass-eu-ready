@@ -95,12 +95,12 @@ function SettingsPage() {
           <h2 className="text-[19px] font-semibold">{t.settings.companyHeading}</h2>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>{t.settings.companyName}</Label>
-              <Input value={settings.companyName} onChange={(e)=>setSettings({...settings,companyName:e.target.value})} className="h-11" />
+              <Label htmlFor="tp-demo-company-name">{t.settings.companyName}</Label>
+              <Input id="tp-demo-company-name" value={settings.companyName} onChange={(e)=>setSettings({...settings,companyName:e.target.value})} className="h-11" />
             </div>
             <div className="space-y-2">
-              <Label>{t.settings.taxCode}</Label>
-              <Input value={settings.taxCode} onChange={(e)=>setSettings({...settings,taxCode:e.target.value})} className="h-11" />
+              <Label htmlFor="tp-demo-tax-code">{t.settings.taxCode}</Label>
+              <Input id="tp-demo-tax-code" value={settings.taxCode} onChange={(e)=>setSettings({...settings,taxCode:e.target.value})} className="h-11" />
             </div>
             <div className="space-y-2">
               <Label>{t.settings.mainMarket}</Label>
