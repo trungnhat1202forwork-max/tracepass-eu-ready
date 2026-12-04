@@ -66,7 +66,7 @@ jobs:
             if curl -fsS http://127.0.0.1:3789/ >/dev/null; then break; fi
             sleep 1
           done
-          for route in / /tro-ly-ai /api/tracepass-ai /tong-quan /quy-trinh /cong-khach-hang /yeu-cau /dpp /dpp/qr /hop-tac /dpp/ho-so/not-a-uuid /doi-chieu/ev-c06-001 /dpp/cong-khai/invalid; do
+          for route in / /tro-ly-ai /api/tracepass-ai /api/tracepass-health /tong-quan /quy-trinh /cong-khach-hang /yeu-cau /dpp /dpp/qr /hop-tac /dpp/ho-so/not-a-uuid /doi-chieu/ev-c06-001 /dpp/cong-khai/invalid; do
             status=$(curl -sSL -o /tmp/tracepass-page.html -w '%{http_code}' "http://127.0.0.1:3789$route")
             if [ "$status" != "200" ]; then
               echo "HTTP $status at $route"
@@ -75,6 +75,18 @@ jobs:
             fi
             echo "OK $route"
           done
+
+      - name: Assert local Worker health JSON schema
+        run: |
+          set -euo pipefail
+          PORT=3789 HOST=127.0.0.1 bun run start >/tmp/tracepass-health-smoke.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 25); do
+            if curl -fsS http://127.0.0.1:3789/api/tracepass-health -o /tmp/local-health.json; then break; fi
+            sleep 1
+          done
+          node -e 'const x=JSON.parse(require("fs").readFileSync("/tmp/local-health.json","utf8"));if(x.service!=="tracepass"||x.status!=="ok"||x.tenant_e2e!=="not_checked")process.exit(1);'
 
       - name: Browser end-to-end smoke (Chromium)
         run: |
