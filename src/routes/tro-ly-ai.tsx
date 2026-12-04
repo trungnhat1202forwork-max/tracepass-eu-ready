@@ -8,6 +8,7 @@ import {
 import { toast } from "sonner";
 import { AppShell } from "@/components/tracepass/AppShell";
 import { LiveAiWorkspace } from "@/components/tracepass/LiveAiWorkspace";
+import { AiMessageContent } from "@/components/tracepass/AiMessageContent";
 import { WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
 import { buildDemoRuleGuidance } from "@/lib/tracepass/demo-guidance";
 import { DemoEntryLink, exitDemo, useDemoMode } from "@/lib/tracepass/demo-mode";
@@ -208,7 +209,7 @@ function AssistantChat({ ws, focus, referenceId }: {ws:Workspace; focus:AiFocus;
           {messages.map((msg,i)=><div key={i} className={"flex gap-3 "+(msg.role==="user"?"justify-end":"justify-start")}>
             {msg.role==="assistant"&&<span className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-800"><Bot size={17}/></span>}
             <div className={"max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-7 whitespace-pre-wrap break-words sm:max-w-[82%] "+(msg.role==="user"?"bg-primary text-primary-foreground":"border border-border bg-white text-foreground")}>
-              <p>{msg.content}</p>
+              {msg.role==="assistant"?<AiMessageContent content={msg.content}/>:<p className="whitespace-pre-wrap">{msg.content}</p>}
               {msg.role==="assistant"&&msg.citations&&msg.citations.length>0&&
                 <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
                   {msg.citations.map(cite=><a key={cite.id} href={cite.href} title={cite.detail}
