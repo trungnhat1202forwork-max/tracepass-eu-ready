@@ -522,10 +522,27 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
       </div>
       </details>
 
+      {active?.kind === "sme" && <nav aria-label="Hai phân hệ chính của doanh nghiệp" className="surface-card mb-5 flex flex-wrap gap-3 p-4">
+        <Link to="/hop-tac" search={(prev) => ({ ...prev, workspace: "sme" as const, module: "trace" as const })}
+          aria-current={workstream === "trace" ? "page" : undefined}
+          className={"inline-flex flex-1 items-center justify-center rounded-xl px-4 py-3 text-sm font-bold transition " +
+            (workstream === "trace" ? "bg-primary text-primary-foreground" : "border border-border bg-background text-foreground hover:bg-muted")}>
+          01 · Quản lý & phản hồi truy xuất
+        </Link>
+        <Link to="/hop-tac" search={(prev) => ({ ...prev, workspace: "sme" as const, module: "dpp" as const })}
+          aria-current={workstream === "dpp" ? "page" : undefined}
+          className={"inline-flex flex-1 items-center justify-center rounded-xl px-4 py-3 text-sm font-bold transition " +
+            (workstream === "dpp" ? "bg-primary text-primary-foreground" : "border border-border bg-background text-foreground hover:bg-muted")}>
+          02 · Tạo & quản lý DPP
+        </Link>
+      </nav>}
       {active && <section className="surface-card mt-5 p-5">
-        <p className="text-[12px] font-bold uppercase tracking-wide text-primary">01 / {active.kind === "supplier" ? "Bằng chứng được yêu cầu" : "Yêu cầu truy xuất theo PO–LOT"}</p>
+        <p className="text-[12px] font-bold uppercase tracking-wide text-primary">
+          {active.kind === "sme" && workstream === "dpp" ? "02 / Hộ chiếu số sản phẩm"
+            : "01 / " + (active.kind === "supplier" ? "Bằng chứng được yêu cầu" : "Yêu cầu truy xuất theo PO–LOT")}
+        </p>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="mt-1 text-[21px] font-bold">{active.kind === "sme" ? "Điều phối & phản hồi Buyer" :
+          <h2 className="mt-1 text-[21px] font-bold">{active.kind === "sme" ? (workstream === "dpp" ? "Tạo & quản lý phiên bản DPP" : "Điều phối & phản hồi Buyer") :
             active.kind === "supplier" ? "Phản hồi bằng chứng cho SME" : "Yêu cầu từ Buyer"}</h2>
           <span className="rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground">
             {visibleRequests.length} yêu cầu được cấp quyền xem
@@ -550,7 +567,7 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
           <Button className="mt-4" disabled={!partnerOrgId || busy} onClick={() => void sendBuyerInquiry()}>Buyer gửi yêu cầu truy xuất</Button>
         </div> : null}
 
-        {active.kind === "sme" && isAdmin ? <div className="mt-5 rounded-lg border border-border p-4">
+        {active.kind === "sme" && isAdmin && workstream === "trace" ? <div className="mt-5 rounded-lg border border-border p-4">
           <h3 className="text-[16px] font-semibold">Tiếp nhận từ Buyer và chỉ định Supplier</h3>
           <div className="mt-3 max-w-md">
             <NativeSelect label="Nhà cung cấp được giao xử lý" value={supplierOrgId} onChange={setSupplierOrgId} options={orgOptions("supplier")} />
@@ -592,7 +609,11 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
                 <span className="mt-1 block text-[12px] text-muted-foreground">Hạn: {new Date(r.deadline).toLocaleString("vi-VN")}</span>
               </button>
             ))}
-            {!visibleRequests.length ? <p className="text-[13px] text-muted-foreground">Chưa có yêu cầu. Tổ chức phải được mời/tham gia quy trình để nhìn thấy dữ liệu.</p> : null}
+            {!visibleRequests.length ? <p className="text-[13px] text-muted-foreground">
+              {active.kind === "sme" && workstream === "dpp"
+                ? "Chưa có yêu cầu truy xuất. Hãy mở phân hệ 01 để tiếp nhận PO/LOT và kiểm tra chứng từ trước khi tạo DPP."
+                : "Chưa có yêu cầu. Tổ chức phải được mời/tham gia quy trình để nhìn thấy dữ liệu."}
+            </p> : null}
           </div>
           {selectedRequest ? <div id="tracepass-request" className="scroll-mt-24 rounded-lg border border-border p-4">
             <h3 className="text-[17px] font-bold">{selectedRequest.product_name} · {selectedRequest.sku}</h3>
@@ -670,7 +691,7 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
               <Button className="mt-4" disabled={!file || busy || !grant} onClick={() => void uploadIso()}>Tải PDF lên Storage & phản hồi SME</Button>
             </div>}
 
-            {active.kind === "sme" && isAdmin && <div id="tracepass-dpp" className="mt-5 scroll-mt-28 border-t border-border pt-4">
+            {active.kind === "sme" && isAdmin && workstream === "dpp" && <div id="tracepass-dpp" className="mt-5 scroll-mt-28 border-t border-border pt-4">
               <h4 className="font-semibold">Tạo phiên bản DPP từ kết quả QA</h4>
               <p className="mt-1 text-[13px] text-muted-foreground">
                 Chỉ công bố sau khi có PDF thực, quyền Supplier và QA xác nhận ngưỡng Buyer.
