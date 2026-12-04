@@ -69,3 +69,7 @@ Nguồn: https://developers.cloudflare.com/workers/platform/limits/
 - Giữ website Lovable gốc hoạt động độc lập trong thời gian thử bản Cloudflare.
 - Chỉ công bố link Workers sau khi build, kiểm thử và nghiệm thu UI đạt.
 - Chỉ khi Cloudflare và Cloud RLS có dữ liệu kiểm chứng mới chuyển thành bản production SaaS.
+
+## Kích hoạt build sau khi đổi nhánh
+
+Sau khi lưu **Settings → Builds → Production branch** thành `deploy/cloudflare-free-tracepass-dec04`, commit tài liệu này dùng để kích hoạt một lượt Cloudflare Workers Builds từ nhánh mới. Kiểm tra trong **Deployments → View build history** rằng `WORKERS_CI_BRANCH` là nhánh Cloudflare, không phải `main`. Chỉ công bố link khi build/deploy thành công và các đường dẫn demo hoạt động.
