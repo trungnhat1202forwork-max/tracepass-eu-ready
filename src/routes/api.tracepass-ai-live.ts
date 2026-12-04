@@ -7,6 +7,9 @@
  */
 import { createFileRoute } from "@tanstack/react-router";
 import {
+  chooseDemoAiProvider,callDemoGenerativeAi,GenerativeProviderError,
+} from "@/lib/tracepass/ai-provider-server";
+import {
   assertCloudAiEnabled, CloudAiError, getCloudAiSettings, isUuid,
   requireCloudAiActor, safeCloudError,
 } from "@/lib/tracepass/cloud-ai-server";
@@ -15,8 +18,6 @@ import {
 } from "@/lib/tracepass/cloud-ai-context";
 import { readAuthorizedPdf } from "@/lib/tracepass/cloud-ai-pdf";
 
-const GATEWAY_URL="https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL="google/gemini-3.7-flash";
 
 const respond=(body:unknown,status=200)=>Response.json(body,{
   status,headers:{"Cache-Control":"no-store, private","X-Content-Type-Options":"nosniff"},
@@ -51,12 +52,6 @@ function historyFrom(input:unknown){
   });
 }
 
-function ensureModelKey(){
-  const key=process.env["LOVABLE_API_KEY"];
-  if(!key)throw new CloudAiError(503,"Máy chủ AI Gateway chưa được kích hoạt.");
-  return key;
-}
-
 function makeSystemPrompt(context:ReturnType<typeof cloudAiPromptContext>, pdfWarnings:string[]){
   return [
     "Bạn là Trợ lý AI TRACEPASS của doanh nghiệp dệt may tại Việt Nam.",
@@ -86,7 +81,7 @@ export const Route=createFileRoute("/api/tracepass-ai-live")({
           const settings=await getCloudAiSettings(actor);
           const context=await loadCloudAiContext(actor,settings);
           return respond({
-            service:"tracepass-commercial-ai",configured:Boolean(process.env["LOVABLE_API_KEY"]),
+            service:"tracepass-commercial-ai",configured:Boolean(await chooseDemoAiProvider()),
             request:context.request,
             sources:context.sources,blockers:context.blockers,
             documents:context.documents.map(d=>({
@@ -120,7 +115,8 @@ export const Route=createFileRoute("/api/tracepass-ai-live")({
             pdfSources=pdf.pages;
             warnings=pdf.warnings;
           }
-          const key=ensureModelKey();
+          const provider=await chooseDemoAiProvider();
+          if(!provider)throw new CloudAiError(503,"Chưa có Workers AI binding hoặc AI Gateway trên máy chủ.");
           // Atomic, tenant-bound quota enforced inside a trusted SECURITY DEFINER RPC.
           // Quota is charged for the attempted provider request, including provider failures.
           const {data:used,error:reserveError}=await actor.client.rpc("tp_ai_reserve",{
@@ -131,35 +127,12 @@ export const Route=createFileRoute("/api/tracepass-ai-live")({
           }
           const allSources=[...context.sources,...pdfSources];
           const sourceContext=cloudAiPromptContext(context,pdfSources);
-          const controller=new AbortController();
-          const timer=setTimeout(()=>controller.abort(),30000);
-          try{
-            const result=await fetch(GATEWAY_URL,{
-              method:"POST",signal:controller.signal,
-              headers:{
-                Authorization:"Bearer "+key,"Lovable-API-Key":key,
-                "X-Lovable-AIG-SDK":"tanstack-ai",
-                "Content-Type":"application/json",
-              },
-              body:JSON.stringify({
-                model:MODEL,
-                max_tokens:2400,temperature:0.15,stream:false,
-                messages:[
-                  {role:"system",content:makeSystemPrompt(sourceContext,warnings)},
-                  ...historyFrom(input["history"]),
-                  {role:"user",content:question},
-                ],
-              }),
-            });
-            if(result.status===402)throw new CloudAiError(503,"AI Gateway hết credits. Không thể tạo phản hồi.");
-            if(result.status===429)throw new CloudAiError(429,"AI Gateway đang quá tải, vui lòng thử lại.");
-            if(!result.ok)throw new CloudAiError(502,"AI Gateway không trả lời thành công.");
-            const body=await result.json() as {
-              choices?:Array<{message?:{content?:string|null};finish_reason?:string|null}>;
-            };
-            const answer=body.choices?.[0]?.message?.content?.trim();
-            if(!answer||body.choices?.[0]?.finish_reason==="length")
-              throw new CloudAiError(502,"Mô hình chưa trả lời đầy đủ. Hãy thử câu hỏi ngắn hơn.");
+          try {
+            const answer=await callDemoGenerativeAi(provider,[
+              {role:"system",content:makeSystemPrompt(sourceContext,warnings)},
+              ...historyFrom(input["history"]),
+              {role:"user",content:question},
+            ]);
             const ids=new Set(allSources.map(x=>x.id));
             const cited=[...answer.matchAll(/\[([A-Za-z0-9_-]{3,100})\]/g)]
               .map(m=>m[1]??"").filter(id=>ids.has(id));
@@ -168,10 +141,14 @@ export const Route=createFileRoute("/api/tracepass-ai-live")({
               answer:answer.slice(0,6000),citations,
               source_count:allSources.length,pdf_warnings:warnings,
               plan:settings?.plan_code??"trial",used_calls:Number(used),
-              mode:"live",model:MODEL,
+              mode:"live",model:provider.model,source:provider.kind,
               requires_human_review:true,
             });
-          }finally{clearTimeout(timer);}
+          } catch(error) {
+            if(error instanceof GenerativeProviderError)
+              throw new CloudAiError(error.status,error.message);
+            throw error;
+          }
         }catch(error){
           const safe=safeCloudError(error);
           return respond({error:safe.message},safe.status);
