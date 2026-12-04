@@ -28,6 +28,12 @@ jobs:
         run: bun run build
       - name: Typecheck TypeScript
         run: bunx tsc --noEmit
+      - name: Verify Cloudflare Worker bundle without publishing
+        run: |
+          set -euo pipefail
+          bunx wrangler@4 deploy --dry-run --outdir /tmp/tracepass-worker-dry
+          test -d /tmp/tracepass-worker-dry
+
       - name: Diagnose homepage with unslop-anything (pinned rule set)
         run: |
           set -euo pipefail
