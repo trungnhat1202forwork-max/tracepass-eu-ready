@@ -49,20 +49,20 @@ function fmt(value: string) {
 export function buildAiContextPack(ws: Workspace, focus: AiFocus, referenceId = ""): AiContextPack {
   const requestFromEvidence = ws.requests.find(r => r.checklist.some(c => c.evidenceId === referenceId));
   const requestFromProduct = ws.requests.find(r => r.productId === referenceId);
-  const selectedRequest = focus === "request"
-    ? ws.requests.find(r => r.id === referenceId) ?? ws.requests[0]
+  // Explicit references must resolve to THAT dossier, never silently fall back
+  // to the first request in another PO/LOT.
+  const selectedRequest = focus === "request" || focus === "workflow"
+    ? (referenceId ? ws.requests.find(r=>r.id===referenceId) : ws.requests[0])
     : focus === "iso"
-      ? requestFromEvidence ?? ws.requests[0]
-      : focus === "dpp"
-        ? requestFromProduct ?? ws.requests[0]
-        : ws.requests[0];
+      ? (referenceId ? requestFromEvidence : ws.requests[0])
+      : (referenceId ? requestFromProduct : ws.requests[0]);
   const product = focus === "dpp"
-    ? ws.products.find(p => p.id === referenceId) ?? ws.products.find(p => p.id === selectedRequest?.productId)
-    : ws.products.find(p => p.id === selectedRequest?.productId);
+    ? (referenceId ? ws.products.find(p=>p.id===referenceId) : ws.products.find(p=>p.id===selectedRequest?.productId))
+    : ws.products.find(p=>p.id===selectedRequest?.productId);
   const iso = focus === "iso"
-    ? ws.evidence.find(e => e.id === referenceId) ?? ws.evidence.find(e => e.productId === product?.id)
-    : ws.evidence.find(e => selectedRequest?.checklist.some(c => c.evidenceId === e.id)) ??
-      ws.evidence.find(e => e.productId === product?.id);
+    ? (referenceId ? ws.evidence.find(e=>e.id===referenceId) : ws.evidence.find(e=>e.productId===product?.id))
+    : ws.evidence.find(e=>selectedRequest?.checklist.some(c=>c.evidenceId===e.id)) ??
+      (product ? ws.evidence.find(e=>e.productId===product.id) : undefined);
   const request = selectedRequest;
   const issues = request ? requestConfirmationIssues(request, ws) : [];
   const refs: AiReference[] = [];
