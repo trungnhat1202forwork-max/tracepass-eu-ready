@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "tracepass-eu-ready",
+  "name": "tracepass-eu-demo",
   "pages_build_output_dir": "./pages-proxy",
   "compatibility_date": "2026-12-04",
   "services": [
