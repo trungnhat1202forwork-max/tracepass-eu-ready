@@ -128,7 +128,9 @@ export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
             </p>
             <p className="mt-2 text-[13px] text-muted-foreground">Bạn có thể đăng ký tài khoản hoặc tham gia tổ chức bằng mã mời sau khi đăng nhập.</p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Button asChild><Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link></Button>
+              <Button asChild><a href={search.invite
+                ? "/dang-nhap?next=" + encodeURIComponent("/hop-tac?invite=" + encodeURIComponent(search.invite))
+                : "/dang-nhap"}>Đăng nhập / Tạo tài khoản</a></Button>
               <DemoEntryLink destination="/quy-trinh" className="inline-flex items-center rounded-lg border border-primary/25 px-4 py-2.5 text-sm font-bold text-primary hover:bg-primary/5">
                 Trải nghiệm demo không cần đăng nhập
               </DemoEntryLink>
@@ -252,6 +254,8 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
 
   const publicUrl = (token: string) => typeof window === "undefined" ? "" :
     new URL("/dpp/ho-so/" + token, window.location.origin).href;
+  const inviteUrl = (token: string) => typeof window === "undefined" ? "" :
+    new URL("/hop-tac?invite=" + encodeURIComponent(token), window.location.origin).href;
 
   async function act(work: () => Promise<void>, success: string) {
     if (busy) return;
@@ -345,7 +349,6 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
     if (file.size > 15 * 1024 * 1024 || !["application/pdf", "image/png", "image/jpeg"].includes(file.type)) {
       toast.error("Chỉ nhận PDF/PNG/JPG tối đa 15 MB."); return;
     }
-    if (!grant) { toast.error("Supplier phải xác nhận quyền chia sẻ báo cáo cho SME/QA."); return; }
     await act(async () => {
       const id = crypto.randomUUID();
       const filename = file.name.replace(/[^A-Za-z0-9_.-]/g, "_").slice(0,150) || "lab-report.pdf";
@@ -366,7 +369,9 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
       setFile(null);
       setDocForm({ sample: "", report: "", reportDate: new Date().toLocaleDateString("sv-SE"), lab: "", method: "A1S", color: "4", staining: "4" });
       setGrant(false);
-    }, "PDF/ảnh đã lưu vào Supabase Storage riêng tư, sẵn sàng để SME QA kiểm tra.");
+    }, grant
+      ? "Đã lưu bằng chứng riêng tư và cấp quyền SME/QA xem đúng yêu cầu."
+      : "Đã lưu bằng chứng riêng tư. SME/QA chỉ được xem sau khi Supplier chủ động cấp quyền.");
   }
   async function openFile(d: IsoDoc) {
     // Reserve a preview tab synchronously, before the async signed URL arrives.
@@ -520,7 +525,13 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
               {invitation ? <div className="rounded-md border border-border bg-muted/40 p-3 text-[13px]">
                 <p className="mb-2 font-semibold">Mã mời riêng (chưa gửi email tự động)</p>
                 <Input value={invitation} readOnly />
-                <Button variant="outline" size="sm" className="mt-2" onClick={() => void copy(invitation)}>Sao chép mã</Button>
+                <div className="mt-2 flex flex-wrap gap-2">
+                   <Button variant="outline" size="sm" onClick={() => void copy(invitation)}>Sao chép mã</Button>
+                   <Button variant="outline" size="sm" onClick={() => void copy(inviteUrl(invitation))}>Sao chép liên kết mời</Button>
+                 </div>
+                 <p className="mt-2 text-xs text-muted-foreground">
+                   Chỉ gửi liên kết này trực tiếp cho đúng email đã được mời. Người nhận phải xác thực email và chấp nhận lời mời trong workspace.
+                 </p>
               </div> : null}
             </> : <p className="text-[13px] text-muted-foreground">Chỉ chủ sở hữu hoặc admin có thể mời thành viên.</p>}
             <LabelField label="Mã mời được nhận" value={invitationCode} onChange={setInvitationCode} placeholder="Dán mã UUID mời từ tổ chức" />
@@ -694,9 +705,12 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
               </div>
               <label className="mt-3 flex items-start gap-2 text-[13px]">
                 <input type="checkbox" className="mt-1" checked={grant} onChange={(e) => setGrant(e.target.checked)} />
-                Tôi là người có quyền chia sẻ báo cáo cho SME và QA của yêu cầu này, đúng LOT và phiên bản.
+                Cho phép SME và QA xem báo cáo của LOT này ngay sau khi tải lên.
               </label>
-              <Button className="mt-4" disabled={!file || busy || !grant} onClick={() => void uploadIso()}>Tải PDF lên Storage & phản hồi SME</Button>
+              <p className="mt-1 text-xs text-muted-foreground">Nếu không chọn, tệp vẫn được lưu trong Storage riêng tư của Supplier. Bạn có thể cấp hoặc thu hồi quyền sau này.</p>
+               <Button className="mt-4" disabled={!file || busy} onClick={() => void uploadIso()}>
+                 {grant ? "Tải lên và chia sẻ cho SME" : "Tải lên riêng tư (chưa chia sẻ)"}
+               </Button>
             </div>}
 
             {active.kind === "sme" && isAdmin && workstream === "dpp" && <div id="tracepass-dpp" className="mt-5 scroll-mt-28 border-t border-border pt-4">
@@ -732,7 +746,7 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
         </div>
       </section>}
       <p className="mt-6 text-[13px] text-muted-foreground">
-        TRACEPASS Cloud V1 · Quyền truy cập dựa trên Supabase Auth/RLS. ISO 105-C06 là phương pháp kiểm nghiệm,
+        TRACEPASS Cloud · Quyền truy cập theo tổ chức và LOT, sử dụng Supabase Auth/RLS. ISO 105-C06 là phương pháp kiểm nghiệm,
         không phải giấy chứng nhận. DPP nguyên mẫu chưa được đăng ký với EU và không hàm ý tuân thủ đầy đủ ESPR.
         Phân hệ demo cũ vẫn lưu cục bộ và không tự chuyển dữ liệu lên Cloud.
       </p>
