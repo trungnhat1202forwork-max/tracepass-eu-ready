@@ -1,3 +1,4 @@
+import { AiMessageContent } from "@/components/tracepass/AiMessageContent";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { cloudEvidenceHref,parsePdfEvidenceRef } from "@/lib/tracepass/cloud-ai-evidence";
@@ -279,7 +280,7 @@ function AuthorizedAiWorkspace({orgId,requestId,userId,token}:{
           {answers.map((answer,i)=><article key={i} className="rounded-2xl border border-border p-4">
             <p className="text-xs font-bold text-muted-foreground">Câu hỏi</p>
             <p className="mt-1 text-sm font-semibold">{answer.question}</p>
-            <div className="mt-4 whitespace-pre-wrap break-words rounded-xl bg-emerald-50/60 p-4 text-sm leading-7">{answer.content}</div>
+            <div className="mt-4 min-w-0 rounded-xl bg-emerald-50/60 p-4"><AiMessageContent content={answer.content}/></div>
             {!!answer.citations.length&&<div className="mt-3 flex flex-wrap gap-2">
               {answer.citations.map(s=><button key={s.id} type="button"
                 disabled={previewLoading} onClick={()=>void showSource(s)}
