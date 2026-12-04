@@ -377,7 +377,7 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
           lab: docForm.lab.trim(), method: docForm.method.trim(),
           color_grade: Number(docForm.color), staining_grade: Number(docForm.staining),
           storage_path: storagePath, filename: file.name,
-          allow_sme_review: grant, uploaded_by: userId,
+          allow_sme_review: false, uploaded_by: userId,
         });
         if(metadataError)throw metadataError;
         setPendingEvidenceUpload({
@@ -396,10 +396,18 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
       setPendingEvidenceUpload(null);
       setFile(null);
       setDocForm({ sample: "", report: "", reportDate: new Date().toLocaleDateString("sv-SE"), lab: "", method: "A1S", color: "4", staining: "4" });
+      // Only share after Storage confirms the object exists. If sharing fails,
+      // the uploaded file remains private, never "shared" by a stale checkbox.
+      if(grant){
+        const {data:shared,error:shareError}=await supabase.rpc("tp_set_document_review_access",{
+          _document:id,_allow:true,
+        });
+        if(shareError || shared!==true){
+          toast.warning("Tệp đã lưu thành công nhưng CHƯA cấp được quyền SME/QA. Hãy cấp quyền trong danh sách chứng từ.");
+        }
+      }
       setGrant(false);
-    }, grant
-      ? "Đã tải tệp lên Storage riêng tư và cấp quyền SME/QA."
-      : "Đã tải tệp lên Storage riêng tư; chỉ Supplier xem được cho đến khi chủ động chia sẻ.");
+    }, "Đã lưu tệp vào Storage riêng tư. Quyền SME/QA chỉ có hiệu lực khi Cloud xác nhận chia sẻ.");
   }
   async function openFile(d: IsoDoc) {
     // Reserve a preview tab synchronously, before the async signed URL arrives.
