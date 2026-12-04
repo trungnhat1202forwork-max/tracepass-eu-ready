@@ -361,9 +361,23 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
     }, "PDF/ảnh đã lưu vào Supabase Storage riêng tư, sẵn sàng để SME QA kiểm tra.");
   }
   async function openFile(d: IsoDoc) {
-    const { data, error } = await supabase.storage.from("tp-evidence").createSignedUrl(d.storage_path, 60);
-    if (error || !data?.signedUrl) { toast.error(error?.message ?? "Không lấy được tệp có quyền."); return; }
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    // Reserve a preview tab synchronously, before the async signed URL arrives.
+    const preview = window.open("about:blank", "_blank");
+    if (!preview) {
+      toast.error("Trình duyệt đã chặn tab PDF. Hãy cho phép cửa sổ bật lên rồi thử lại.");
+      return;
+    }
+    preview.opener = null;
+    try {
+      const { data, error } = await supabase.storage.from("tp-evidence").createSignedUrl(d.storage_path, 60);
+      if (error || !data?.signedUrl) throw new Error(error?.message ?? "Không lấy được tệp có quyền.");
+      preview.location.replace(data.signedUrl);
+      setQaOpenedDocId(d.id);
+      setQaConfirmedDocId(null);
+    } catch (cause) {
+      preview.close();
+      toast.error(errMessage(cause));
+    }
   }
   async function changeDocumentPermission(d:IsoDoc,allow:boolean){
     await act(async()=>{
@@ -377,13 +391,17 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
   }
 
   async function reviewIso(d: IsoDoc) {
-    if (!qaConfirmed) { toast.error("QA cần xem bản PDF gốc và xác nhận bằng ô chọn."); return; }
+    if (qaOpenedDocId !== d.id || qaConfirmedDocId !== d.id) {
+      toast.error("QA cần mở PDF gốc và xác nhận đúng chứng từ đang đối chiếu.");
+      return;
+    }
     await act(async () => {
       const { data, error } = await supabase.rpc("tp_review_iso", {
         _document: d.id, _checked_original_pdf: true,
       });
       if (error) throw error;
-      setQaConfirmed(false);
+      setQaConfirmedDocId(null);
+      setQaOpenedDocId(null);
       toast.message(data === "meets_buyer" ? "Đạt ngưỡng buyer" : "Dưới ngưỡng buyer — không được công bố");
     }, "Đã lưu đánh giá QA thực bằng Supabase.");
   }
@@ -425,7 +443,7 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
         </p> : null}
         <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
           <NativeSelect label="Tổ chức đang làm việc" value={active?.id ?? ""} onChange={(v) => { setOrgId(v); setSelectedReqId(""); setLatestToken("");
-              setQaConfirmed(false);setFile(null);setGrant(false);setPartnerOrgId("");
+              setQaConfirmedDocId(null);setQaOpenedDocId(null);setFile(null);setGrant(false);setPartnerOrgId("");
               setBuyerOrgId("");setSupplierOrgId(""); }}
             options={permittedOrgs.map((o) => ({ value: o.id, label: o.name + " — " + kindText[o.kind] }))} />
           <p className="self-end text-[13px] text-muted-foreground">
@@ -565,7 +583,7 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
           <div className="space-y-2">
             <h3 className="text-[15px] font-semibold">Yêu cầu được phép xem</h3>
             {visibleRequests.map((r) => (
-              <button type="button" key={r.id} onClick={() => { setSelectedReqId(r.id);setQaConfirmed(false);setFile(null);
+              <button type="button" key={r.id} onClick={() => { setSelectedReqId(r.id);setQaConfirmedDocId(null);setQaOpenedDocId(null);setFile(null);
                 setGrant(false);setLatestToken(""); }}
                 className={"block w-full rounded-lg border p-3 text-left text-[14px] " +
                   (selectedRequest?.id === r.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40")}>
@@ -613,10 +631,12 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
                   <div className="mt-2 flex flex-col gap-2">
                     <Button variant="outline" size="sm" onClick={() => void openFile(d)}>Mở PDF gốc (liên kết 60 giây)</Button>
                     <label className="flex gap-2 text-[12.5px]">
-                      <input type="checkbox" checked={qaConfirmed} onChange={(e) => setQaConfirmed(e.target.checked)} />
+                      <input type="checkbox" disabled={qaOpenedDocId !== d.id} checked={qaConfirmedDocId === d.id}
+                        onChange={(e) => setQaConfirmedDocId(e.target.checked ? d.id : null)} />
                       QA đã đọc PDF gốc và đối chiếu đúng mẫu/LOT/method/result
                     </label>
-                    <Button size="sm" disabled={!qaConfirmed || busy} onClick={() => void reviewIso(d)}>QA xác nhận đối chiếu</Button>
+                    <Button size="sm" disabled={qaOpenedDocId !== d.id || qaConfirmedDocId !== d.id || busy}
+                      onClick={() => void reviewIso(d)}>QA xác nhận đối chiếu</Button>
                   </div>
                 ) : null}
                 {relevantReviews.filter((v) => v.document_id === d.id).map((v) => (
