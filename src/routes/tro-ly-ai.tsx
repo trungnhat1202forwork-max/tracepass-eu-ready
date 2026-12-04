@@ -7,15 +7,27 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/tracepass/AppShell";
+import { LiveAiWorkspace } from "@/components/tracepass/LiveAiWorkspace";
 import { WorkspaceGate } from "@/components/tracepass/WorkspaceGate";
-import { DemoEntryLink, useDemoMode } from "@/lib/tracepass/demo-mode";
+import { buildDemoRuleGuidance } from "@/lib/tracepass/demo-guidance";
+import { DemoEntryLink, exitDemo, useDemoMode } from "@/lib/tracepass/demo-mode";
 import type { Workspace } from "@/lib/tracepass/workspace";
 import { buildAiContextPack, parseAiFocus, parseAiRef, type AiFocus, type AiReference } from "@/lib/tracepass/ai-context";
 
+type AssistantSearch={
+  focus:AiFocus;
+  ref:string;
+  mode?:"demo"|"live";
+  org?:string;
+  request?:string;
+};
 export const Route = createFileRoute("/tro-ly-ai")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>):AssistantSearch => ({
     focus: parseAiFocus(search["focus"]),
     ref: parseAiRef(search["ref"]),
+    ...(search["mode"]==="live" ? {mode:"live" as const} : {}),
+    ...(typeof search["org"]==="string" ? {org:parseAiRef(search["org"])} : {}),
+    ...(typeof search["request"]==="string" ? {request:parseAiRef(search["request"])} : {}),
   }),
   head: () => ({ meta: [
     { title: "Trợ lý AI hỏi–đáp | TRACEPASS" },
@@ -31,7 +43,22 @@ type Availability = "checking" | "ready" | "not-configured";
 
 function AssistantPage() {
   const demo = useDemoMode();
-  const { focus, ref } = Route.useSearch();
+  const { focus, ref, mode, org, request } = Route.useSearch();
+  useEffect(()=>{
+    if(mode!=="live"||!demo||typeof window==="undefined")return;
+    // An explicit Cloud route must never inherit the prior browser-demo mode.
+    const url=new URL(window.location.href);
+    url.searchParams.delete("demo");
+    exitDemo(url.pathname+url.search);
+  },[mode,demo]);
+  if (mode==="live" && org && request)
+    return <AppShell><LiveAiWorkspace orgId={org} requestId={request}/></AppShell>;
+  if (mode==="live")
+    return <AppShell><div className="mx-auto max-w-3xl rounded-3xl border border-border bg-card p-7 sm:p-10">
+      <h1 className="text-2xl font-bold">Chọn yêu cầu trong TRACEPASS Cloud</h1>
+      <p className="mt-3 text-sm leading-7 text-muted-foreground">Để AI chỉ đọc dữ liệu đúng tổ chức, vui lòng mở cổng cộng tác, chọn doanh nghiệp SME và một yêu cầu PO/LOT. Sau đó bấm “Mở trợ lý AI” ngay trong hồ sơ.</p>
+      <Link to="/hop-tac" className="mt-5 inline-flex rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground">Về cổng cộng tác Cloud</Link>
+    </div></AppShell>;
   if (!demo) return <AppShell><div className="mx-auto max-w-3xl rounded-3xl border border-border bg-card p-7 sm:p-10">
     <div className="inline-flex size-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><Sparkles/></div>
     <h1 className="mt-5 text-3xl font-bold">Trợ lý AI TRACEPASS</h1>
@@ -113,6 +140,11 @@ function AssistantChat({ ws, focus, referenceId }: {ws:Workspace; focus:AiFocus;
     setMessages(prev=>[...prev,{role:"user",content:question}]);
     setPending(true);
     try {
+      if (availability !== "ready") {
+        const guidance=buildDemoRuleGuidance(pack,question);
+        setMessages(prev=>[...prev,{role:"assistant",content:guidance.answer,citations:guidance.citations}]);
+        return;
+      }
       const response=await fetch("/api/tracepass-ai",{
         method:"POST",
         headers:{"Content-Type":"application/json"},
@@ -127,8 +159,9 @@ function AssistantChat({ ws, focus, referenceId }: {ws:Workspace; focus:AiFocus;
       setMessages(prev=>[...prev,{role:"assistant",content:data.answer!,citations}]);
     }catch(cause){
       const message=cause instanceof Error?cause.message:"Không thể kết nối AI.";
-      setError(message);
-      toast.error(message);
+      const guidance=buildDemoRuleGuidance(pack,question);
+      setMessages(prev=>[...prev,{role:"assistant",content:guidance.answer,citations:guidance.citations}]);
+      setError("AI Gateway chưa phản hồi ("+message+"). Đã dùng gợi ý dự phòng dựa trên metadata DEMO; không phải câu trả lời tạo sinh.");
     }finally{setPending(false);}
   }
 
@@ -155,7 +188,7 @@ function AssistantChat({ ws, focus, referenceId }: {ws:Workspace; focus:AiFocus;
             ? <span className="text-xs font-semibold text-muted-foreground">Đang kiểm tra kết nối AI…</span>
             : availability==="ready"
               ? <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700"><CheckCircle2 size={14}/> Gateway đã cấu hình</span>
-              : <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700"><CircleAlert size={14}/> Chưa kích hoạt Gateway</span>}
+              : <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700"><CircleAlert size={14}/> Gợi ý dự phòng theo quy tắc</span>}
           {messages.length>0&&<button type="button" onClick={clearConversation}
             className="rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-muted-foreground hover:bg-muted">Xóa cuộc trò chuyện</button>}
         </div>
@@ -165,7 +198,7 @@ function AssistantChat({ ws, focus, referenceId }: {ws:Workspace; focus:AiFocus;
             <h2 className="mt-5 text-xl font-bold">Doanh nghiệp cần hỗ trợ điều gì?</h2>
             <p className="mt-2 text-sm leading-7 text-muted-foreground">AI nhận trạng thái hiện tại của hồ sơ này, chỉ tham khảo metadata và điều kiện QA; không đọc file gốc PDF/ảnh.</p>
             <div className="mt-6 grid gap-2 sm:grid-cols-2">{pack.prompts.map(q=>
-              <button key={q} type="button" disabled={pending||availability!=="ready"} onClick={()=>void ask(q)}
+              <button key={q} type="button" disabled={pending} onClick={()=>void ask(q)}
                 className="rounded-xl border border-border bg-white p-3 text-left text-xs font-medium leading-5 transition hover:border-primary/40 hover:shadow-sm disabled:opacity-55">{q}</button>)}</div>
           </div>}
           {messages.map((msg,i)=><div key={i} className={"flex gap-3 "+(msg.role==="user"?"justify-end":"justify-start")}>
@@ -195,7 +228,7 @@ function AssistantChat({ ws, focus, referenceId }: {ws:Workspace; focus:AiFocus;
               onKeyDown={event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();void ask();}}}
               placeholder="Ví dụ: Với PO-45812, tôi cần bổ sung chứng từ nào trước khi phản hồi Buyer?"
               className="min-h-[64px] min-w-0 flex-1 resize-y rounded-xl border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15" />
-            <button type="submit" disabled={pending||availability!=="ready"||!draft.trim()}
+            <button type="submit" disabled={pending||!draft.trim()}
               className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-primary px-4 font-bold text-primary-foreground disabled:opacity-40"><Send size={16}/><span className="hidden sm:inline">Gửi</span></button>
           </div>
           <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Enter để gửi · Shift+Enter xuống dòng · Gói dữ liệu tham chiếu là metadata DEMO, chưa đọc nội dung tệp. Không nhập thông tin mật.</p>
@@ -223,7 +256,7 @@ function AssistantChat({ ws, focus, referenceId }: {ws:Workspace; focus:AiFocus;
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-xs leading-6 text-amber-950">
           <div className="flex items-center gap-2 font-bold"><ShieldCheck size={18}/> Giới hạn nghiệp vụ AI</div>
           <p className="mt-2">AI hỗ trợ xác định dữ liệu còn thiếu, lập checklist và soạn nháp. Không tự kiểm tra tính xác thực file PDF, không thay QA, không tự gửi Buyer hay công bố DPP.</p>
-          {availability==="not-configured"&&<p className="mt-3 font-semibold">AI Gateway chưa sẵn sàng; cần cấu hình khóa trên máy chủ và credits.</p>}
+          {availability==="not-configured"&&<p className="mt-3 font-semibold">AI Gateway chưa sẵn sàng; bạn vẫn có thể hỏi và nhận checklist theo quy tắc từ dữ liệu DEMO. Đây không phải AI tạo sinh. Muốn bật AI thật cần khóa máy chủ và credits.</p>}
         </div>
       </aside>
     </div>

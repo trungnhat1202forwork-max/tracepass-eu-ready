@@ -1,5 +1,7 @@
 name: TRACEPASS code validation
 on:
+  push:
+    branches: ["release/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -19,7 +21,7 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
       - name: Test ISO and public DPP business rules
-        run: bun test tests/iso105c06.test.ts tests/ai-context.test.ts
+        run: bun test tests/iso105c06.test.ts tests/ai-context.test.ts tests/commercial-ai-security.test.ts tests/commercial-ai-citations.test.ts tests/cloud-stats.test.ts tests/demo-guidance.test.ts
       # Vite's TanStack Router plugin regenerates routeTree.gen.ts.
       # Build first so newly added file routes are registered before tsc checks links.
       - name: Build TanStack Start application
@@ -81,6 +83,7 @@ jobs:
           BASE_URL=http://127.0.0.1:3789 bun tests/guided-workflow-smoke.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/navigation-consistency.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/ai-assistant-smoke.mjs
+          BASE_URL=http://127.0.0.1:3789 bun tests/commercial-ai-smoke.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/browser-smoke.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/home-layout.mjs
           BASE_URL=http://127.0.0.1:3789 bun tests/tracepass-full-flow.mjs

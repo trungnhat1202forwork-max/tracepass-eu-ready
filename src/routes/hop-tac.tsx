@@ -8,10 +8,24 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/tracepass/auth";
 import { checkTracepassCloud, supabase } from "@/integrations/supabase/client";
 import { RealQr } from "@/components/tracepass/RealQr";
-import { useDemoMode } from "@/lib/tracepass/demo-mode";
+import { DemoEntryLink, useDemoMode } from "@/lib/tracepass/demo-mode";
 import { DemoCollabPortal } from "@/components/tracepass/DemoSaasWorkspaces";
 
 export const Route = createFileRoute("/hop-tac")({
+  validateSearch: (query: Record<string, unknown>) => {
+    const workspace: OrgKind | undefined = query["workspace"] === "sme" || query["workspace"] === "supplier" || query["workspace"] === "buyer" ? query["workspace"] : undefined;
+    const module: SmeWorkstream | undefined = query["module"] === "trace" || query["module"] === "dpp" ? query["module"] : undefined;
+    const org = typeof query["org"] === "string" && query["org"].length <= 200 ? query["org"] : undefined;
+    const request = typeof query["request"] === "string" && query["request"].length <= 200 ? query["request"] : undefined;
+    const invite = typeof query["invite"] === "string" && query["invite"].length <= 200 ? query["invite"] : undefined;
+    return {
+      ...(workspace ? { workspace } : {}),
+      ...(module ? { module } : {}),
+      ...(org ? { org } : {}),
+      ...(request ? { request } : {}),
+      ...(invite ? { invite } : {}),
+    };
+  },
   head: () => ({ meta: [
     { title: "Workspace cộng tác trực tuyến | TRACEPASS" },
     { name: "description", content: "B2B traceability on Supabase Auth, RLS and private Storage." },
@@ -25,6 +39,7 @@ function PortalEntry() {
 }
 
 type OrgKind = "sme" | "supplier" | "buyer";
+type SmeWorkstream = "trace" | "dpp";
 type Org = { id: string; name: string; kind: OrgKind; owner_id: string; discoverable: boolean };
 type Member = { org_id: string; user_id: string; role: "owner" | "admin" | "qa" | "member" };
 type Inquiry = {
@@ -82,14 +97,9 @@ const emptyForm = {
   deadline: "", color: "4", staining: "4",
 };
 export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
-  // Deep links select a requested *workspace type*, never a security role.
-  // OnlineConsole still reads membership via tp_members and server-side RLS.
-  const [workspaceIntent, setWorkspaceIntent] = useState<OrgKind | undefined>(preferredKind);
-  useEffect(() => {
-    const kind = new URLSearchParams(window.location.search).get("workspace");
-    if (kind === "sme" || kind === "supplier" || kind === "buyer") setWorkspaceIntent(kind);
-  }, []);
-  const effectiveKind = preferredKind ?? workspaceIntent;
+  // Navigation does not confer authorization; RLS still governs access.
+  const search = Route.useSearch();
+  const effectiveKind = preferredKind ?? search.workspace;
   const { user, loading: authLoading } = useAuth();
   const [cloud, setCloud] = useState<{ ok: boolean; message: string } | null>(null);
   useEffect(() => {
@@ -117,7 +127,12 @@ export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
               có quyền truy cập khác nhau, do Supabase kiểm tra trên máy chủ.
             </p>
             <p className="mt-2 text-[13px] text-muted-foreground">Bạn có thể đăng ký tài khoản hoặc tham gia tổ chức bằng mã mời sau khi đăng nhập.</p>
-            <Button asChild className="mt-5"><Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link></Button>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Button asChild><Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link></Button>
+              <DemoEntryLink destination="/quy-trinh" className="inline-flex items-center rounded-lg border border-primary/25 px-4 py-2.5 text-sm font-bold text-primary hover:bg-primary/5">
+                Trải nghiệm demo không cần đăng nhập
+              </DemoEntryLink>
+            </div>
           </div>
         : !cloud ? <p role="status" className="surface-card p-6">Đang kiểm tra kết nối TRACEPASS Cloud…</p>
         : !cloud.ok ? <div role="alert" className="surface-card max-w-3xl border-l-4 border-l-destructive p-6">
@@ -126,13 +141,16 @@ export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
             <p className="mt-2 text-[13px] text-muted-foreground">
               Hãy kiểm tra Lovable Cloud được kết nối đúng dự án. TRACEPASS sẽ không dùng project cũ để thay thế.
             </p>
+            <DemoEntryLink destination="/quy-trinh" className="mt-5 inline-flex items-center rounded-lg border border-primary/25 bg-primary/5 px-4 py-2.5 text-sm font-bold text-primary hover:bg-primary/10">
+              Mở dữ liệu demo riêng biệt để trình diễn
+            </DemoEntryLink>
           </div>
-        : <OnlineConsole userId={user.id} email={user.email ?? ""} preferredKind={effectiveKind} />}
+        : <OnlineConsole userId={user.id} email={user.email ?? ""} preferredKind={effectiveKind} preferredModule={search.module} />}
     </AppShell>
   );
 }
 
-function OnlineConsole({ userId, email, preferredKind }: { userId: string; email: string; preferredKind?: OrgKind | undefined }) {
+function OnlineConsole({ userId, email, preferredKind, preferredModule }: { userId: string; email: string; preferredKind?: OrgKind | undefined; preferredModule?: SmeWorkstream | undefined }) {
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
@@ -143,13 +161,20 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState("");
-  const [orgId, setOrgId] = useState("");
+  const [orgId, setOrgId] = useState(() =>
+    typeof window==="undefined" ? "" : new URLSearchParams(window.location.search).get("org") ?? "");
+  const [workstream, setWorkstream] = useState<SmeWorkstream>(preferredModule ?? "trace");
+  useEffect(() => setWorkstream(preferredModule ?? "trace"), [preferredModule]);
   const [newOrgName, setNewOrgName] = useState("");
   const [newOrgKind, setNewOrgKind] = useState<OrgKind>(preferredKind ?? "sme");
   useEffect(() => {
     if (preferredKind) setNewOrgKind(preferredKind);
-    setOrgId("");
-    setSelectedReqId("");
+    // Respect selected org/request when returning from an authorized AI answer.
+    // RLS and permittedOrgs still determine what can actually be displayed.
+    if (typeof window !== "undefined" && !new URLSearchParams(window.location.search).has("org")) {
+      setOrgId("");
+      setSelectedReqId("");
+    }
   }, [preferredKind]);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("member");
@@ -159,14 +184,16 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
   const [partnerOrgId, setPartnerOrgId] = useState("");
   const [buyerOrgId, setBuyerOrgId] = useState("");
   const [supplierOrgId, setSupplierOrgId] = useState("");
-  const [selectedReqId, setSelectedReqId] = useState("");
+  const [selectedReqId, setSelectedReqId] = useState(() =>
+    typeof window==="undefined" ? "" : new URLSearchParams(window.location.search).get("request") ?? "");
   const [docForm, setDocForm] = useState({
-    sample: "", report: "", reportDate: "2026-12-03", lab: "", method: "A1S",
+    sample: "", report: "", reportDate: new Date().toLocaleDateString("sv-SE"), lab: "", method: "A1S",
     color: "4", staining: "4",
   });
   const [file, setFile] = useState<File | null>(null);
   const [grant, setGrant] = useState(false);
-  const [qaConfirmed, setQaConfirmed] = useState(false);
+  const [qaConfirmedDocId, setQaConfirmedDocId] = useState<string | null>(null);
+  const [qaOpenedDocId, setQaOpenedDocId] = useState<string | null>(null);
   const [latestToken, setLatestToken] = useState("");
 
   useEffect(() => {
@@ -193,6 +220,8 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
       setReviews(rows<Review>(q)); setPublications(rows<Publication>(p));
       setFailure("");
     } catch (error) {
+      setOrgs([]);setMembers([]);setInquiries([]);setRequests([]);
+      setDocs([]);setReviews([]);setPublications([]);
       setFailure(errMessage(error));
     } finally { setLoading(false); }
   }, []);
@@ -212,6 +241,15 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
   const relevantDocs = docs.filter((d) => d.request_id === selectedRequest?.id);
   const relevantReviews = reviews.filter((r) => r.request_id === selectedRequest?.id);
   const relevantPublications = publications.filter((p) => p.request_id === selectedRequest?.id && !p.revoked_at);
+  useEffect(()=>{
+    if(!selectedRequest?.id || typeof window==="undefined")return;
+    const hash=window.location.hash.slice(1);
+    if(!/^tracepass-(?:doc-[a-f0-9-]{36}|qa|dpp|request|evidence)$/.test(hash))return;
+    requestAnimationFrame(()=>{
+      document.getElementById(hash)?.scrollIntoView({block:"center",behavior:"smooth"});
+    });
+  },[selectedRequest?.id,relevantDocs.length,relevantReviews.length,relevantPublications.length,loading]);
+
   const publicUrl = (token: string) => typeof window === "undefined" ? "" :
     new URL("/dpp/ho-so/" + token, window.location.origin).href;
 
@@ -326,23 +364,52 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
         .upload(storagePath, file, { upsert: false, contentType: file.type });
       if (uploadError) throw new Error("Đã ghi metadata nhưng chưa tải được PDF: " + uploadError.message);
       setFile(null);
-      setDocForm({ sample: "", report: "", reportDate: "2026-12-03", lab: "", method: "A1S", color: "4", staining: "4" });
+      setDocForm({ sample: "", report: "", reportDate: new Date().toLocaleDateString("sv-SE"), lab: "", method: "A1S", color: "4", staining: "4" });
       setGrant(false);
     }, "PDF/ảnh đã lưu vào Supabase Storage riêng tư, sẵn sàng để SME QA kiểm tra.");
   }
   async function openFile(d: IsoDoc) {
-    const { data, error } = await supabase.storage.from("tp-evidence").createSignedUrl(d.storage_path, 60);
-    if (error || !data?.signedUrl) { toast.error(error?.message ?? "Không lấy được tệp có quyền."); return; }
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    // Reserve a preview tab synchronously, before the async signed URL arrives.
+    const preview = window.open("about:blank", "_blank");
+    if (!preview) {
+      toast.error("Trình duyệt đã chặn tab PDF. Hãy cho phép cửa sổ bật lên rồi thử lại.");
+      return;
+    }
+    preview.opener = null;
+    try {
+      const { data, error } = await supabase.storage.from("tp-evidence").createSignedUrl(d.storage_path, 60);
+      if (error || !data?.signedUrl) throw new Error(error?.message ?? "Không lấy được tệp có quyền.");
+      preview.location.replace(data.signedUrl);
+      setQaOpenedDocId(d.id);
+      setQaConfirmedDocId(null);
+    } catch (cause) {
+      preview.close();
+      toast.error(errMessage(cause));
+    }
   }
+  async function changeDocumentPermission(d:IsoDoc,allow:boolean){
+    await act(async()=>{
+      const {data,error}=await supabase.rpc("tp_set_document_review_access",{
+        _document:d.id,_allow:allow,
+      });
+      if(error||data!==true)throw new Error(error?.message??"Chưa thay đổi được quyền chia sẻ.");
+    },allow
+      ? "Supplier đã cấp quyền SME xem báo cáo theo LOT."
+      : "Supplier đã thu hồi quyền. Các DPP công khai liên quan cũng bị thu hồi để tránh lộ dữ liệu.");
+  }
+
   async function reviewIso(d: IsoDoc) {
-    if (!qaConfirmed) { toast.error("QA cần xem bản PDF gốc và xác nhận bằng ô chọn."); return; }
+    if (qaOpenedDocId !== d.id || qaConfirmedDocId !== d.id) {
+      toast.error("QA cần mở PDF gốc và xác nhận đúng chứng từ đang đối chiếu.");
+      return;
+    }
     await act(async () => {
       const { data, error } = await supabase.rpc("tp_review_iso", {
         _document: d.id, _checked_original_pdf: true,
       });
       if (error) throw error;
-      setQaConfirmed(false);
+      setQaConfirmedDocId(null);
+      setQaOpenedDocId(null);
       toast.message(data === "meets_buyer" ? "Đạt ngưỡng buyer" : "Dưới ngưỡng buyer — không được công bố");
     }, "Đã lưu đánh giá QA thực bằng Supabase.");
   }
@@ -383,7 +450,9 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
           Không tải được Supabase: {failure}
         </p> : null}
         <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <NativeSelect label="Tổ chức đang làm việc" value={active?.id ?? ""} onChange={(v) => { setOrgId(v); setSelectedReqId(""); setLatestToken(""); }}
+          <NativeSelect label="Tổ chức đang làm việc" value={active?.id ?? ""} onChange={(v) => { setOrgId(v); setSelectedReqId(""); setLatestToken("");
+              setQaConfirmedDocId(null);setQaOpenedDocId(null);setFile(null);setGrant(false);setPartnerOrgId("");
+              setBuyerOrgId("");setSupplierOrgId(""); }}
             options={permittedOrgs.map((o) => ({ value: o.id, label: o.name + " — " + kindText[o.kind] }))} />
           <p className="self-end text-[13px] text-muted-foreground">
             {active ? "Quyền thật: " + member?.role : "Chưa gia nhập tổ chức"}
@@ -461,10 +530,27 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
       </div>
       </details>
 
+      {active?.kind === "sme" && <nav aria-label="Hai phân hệ chính của doanh nghiệp" className="surface-card mb-5 flex flex-wrap gap-3 p-4">
+        <Link to="/hop-tac" search={(prev) => ({ ...prev, workspace: "sme" as const, module: "trace" as const })}
+          aria-current={workstream === "trace" ? "page" : undefined}
+          className={"inline-flex flex-1 items-center justify-center rounded-xl px-4 py-3 text-sm font-bold transition " +
+            (workstream === "trace" ? "bg-primary text-primary-foreground" : "border border-border bg-background text-foreground hover:bg-muted")}>
+          01 · Quản lý & phản hồi truy xuất
+        </Link>
+        <Link to="/hop-tac" search={(prev) => ({ ...prev, workspace: "sme" as const, module: "dpp" as const })}
+          aria-current={workstream === "dpp" ? "page" : undefined}
+          className={"inline-flex flex-1 items-center justify-center rounded-xl px-4 py-3 text-sm font-bold transition " +
+            (workstream === "dpp" ? "bg-primary text-primary-foreground" : "border border-border bg-background text-foreground hover:bg-muted")}>
+          02 · Tạo & quản lý DPP
+        </Link>
+      </nav>}
       {active && <section className="surface-card mt-5 p-5">
-        <p className="text-[12px] font-bold uppercase tracking-wide text-primary">01 / {active.kind === "supplier" ? "Bằng chứng được yêu cầu" : "Yêu cầu truy xuất theo PO–LOT"}</p>
+        <p className="text-[12px] font-bold uppercase tracking-wide text-primary">
+          {active.kind === "sme" && workstream === "dpp" ? "02 / Hộ chiếu số sản phẩm"
+            : "01 / " + (active.kind === "supplier" ? "Bằng chứng được yêu cầu" : "Yêu cầu truy xuất theo PO–LOT")}
+        </p>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="mt-1 text-[21px] font-bold">{active.kind === "sme" ? "Điều phối & phản hồi Buyer" :
+          <h2 className="mt-1 text-[21px] font-bold">{active.kind === "sme" ? (workstream === "dpp" ? "Tạo & quản lý phiên bản DPP" : "Điều phối & phản hồi Buyer") :
             active.kind === "supplier" ? "Phản hồi bằng chứng cho SME" : "Yêu cầu từ Buyer"}</h2>
           <span className="rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground">
             {visibleRequests.length} yêu cầu được cấp quyền xem
@@ -489,7 +575,7 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
           <Button className="mt-4" disabled={!partnerOrgId || busy} onClick={() => void sendBuyerInquiry()}>Buyer gửi yêu cầu truy xuất</Button>
         </div> : null}
 
-        {active.kind === "sme" && isAdmin ? <div className="mt-5 rounded-lg border border-border p-4">
+        {active.kind === "sme" && isAdmin && workstream === "trace" ? <div className="mt-5 rounded-lg border border-border p-4">
           <h3 className="text-[16px] font-semibold">Tiếp nhận từ Buyer và chỉ định Supplier</h3>
           <div className="mt-3 max-w-md">
             <NativeSelect label="Nhà cung cấp được giao xử lý" value={supplierOrgId} onChange={setSupplierOrgId} options={orgOptions("supplier")} />
@@ -522,7 +608,8 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
           <div className="space-y-2">
             <h3 className="text-[15px] font-semibold">Yêu cầu được phép xem</h3>
             {visibleRequests.map((r) => (
-              <button type="button" key={r.id} onClick={() => { setSelectedReqId(r.id); setQaConfirmed(false); }}
+              <button type="button" key={r.id} onClick={() => { setSelectedReqId(r.id);setQaConfirmedDocId(null);setQaOpenedDocId(null);setFile(null);
+                setGrant(false);setLatestToken(""); }}
                 className={"block w-full rounded-lg border p-3 text-left text-[14px] " +
                   (selectedRequest?.id === r.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40")}>
                 <strong>{r.po} · {r.lot}</strong>
@@ -530,9 +617,13 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
                 <span className="mt-1 block text-[12px] text-muted-foreground">Hạn: {new Date(r.deadline).toLocaleString("vi-VN")}</span>
               </button>
             ))}
-            {!visibleRequests.length ? <p className="text-[13px] text-muted-foreground">Chưa có yêu cầu. Tổ chức phải được mời/tham gia quy trình để nhìn thấy dữ liệu.</p> : null}
+            {!visibleRequests.length ? <p className="text-[13px] text-muted-foreground">
+              {active.kind === "sme" && workstream === "dpp"
+                ? "Chưa có yêu cầu truy xuất. Hãy mở phân hệ 01 để tiếp nhận PO/LOT và kiểm tra chứng từ trước khi tạo DPP."
+                : "Chưa có yêu cầu. Tổ chức phải được mời/tham gia quy trình để nhìn thấy dữ liệu."}
+            </p> : null}
           </div>
-          {selectedRequest ? <div className="rounded-lg border border-border p-4">
+          {selectedRequest ? <div id="tracepass-request" className="scroll-mt-24 rounded-lg border border-border p-4">
             <h3 className="text-[17px] font-bold">{selectedRequest.product_name} · {selectedRequest.sku}</h3>
             <p className="mt-1 text-[13px] text-muted-foreground">
               PO {selectedRequest.po} · LOT {selectedRequest.lot} · Hạn theo Buyer: {new Date(selectedRequest.deadline).toLocaleString("vi-VN")}
@@ -541,19 +632,40 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
               ISO 105-C06: màu ≥ {selectedRequest.buyer_color_min}, dây màu ≥ {selectedRequest.buyer_staining_min}.
               Đây là ngưỡng Buyer; ISO chỉ xác định phương pháp thử, không tự chứng nhận sản phẩm đạt chuẩn EU.
             </p>
-            <div className="mt-3 space-y-2 text-[13px]">
-              {relevantDocs.map((d) => <div key={d.id} className="rounded-lg border border-border px-3 py-2">
+            {active?.kind==="sme" && selectedRequest && <section className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-violet-200 bg-violet-50/70 p-5">
+        <div className="max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-[.14em] text-violet-700">Trợ lý AI dành cho doanh nghiệp thật</p>
+          <h3 className="mt-1 text-lg font-bold">Hỏi AI về {selectedRequest.po} · {selectedRequest.lot}</h3>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">Chỉ đọc hồ sơ có quyền từ Cloud; cần doanh nghiệp cho phép trước khi gửi dữ liệu cho mô hình. Kết quả AI phải được QA duyệt.</p>
+        </div>
+        <a href={"/tro-ly-ai?mode=live&org="+encodeURIComponent(active.id)+"&request="+encodeURIComponent(selectedRequest.id)}
+          className="inline-flex items-center gap-2 rounded-xl bg-violet-800 px-5 py-3 text-sm font-bold text-white hover:bg-violet-900">
+          Mở Trợ lý AI có dẫn nguồn
+        </a>
+      </section>}
+            <span id="tracepass-qa" className="block scroll-mt-28" aria-hidden="true"/>
+            <div id="tracepass-evidence" className="mt-3 space-y-2 text-[13px]">
+              {relevantDocs.map((d) => <div key={d.id} id={"tracepass-doc-"+d.id} className="scroll-mt-28 rounded-lg border border-border px-3 py-2 target:border-violet-500 target:bg-violet-50">
                 <p className="font-semibold">Báo cáo {d.report_id} · {d.standard ?? "ISO 105-C06:2010"}</p>
                 <p className="text-muted-foreground">Kết quả màu {d.color_grade} · dây màu {d.staining_grade}</p>
                 {active.kind !== "buyer" ? <p className="text-muted-foreground">Phòng thử: {d.lab} · {d.filename}</p> : null}
+                {active.kind === "supplier" && (d.uploaded_by===userId || isAdmin) ? <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <p className="text-xs font-bold">{d.allow_sme_review?"Đang chia sẻ cho SME":"Đã thu hồi / chưa cấp quyền"}</p>
+                  <Button variant="outline" size="sm" disabled={busy}
+                    onClick={()=>void changeDocumentPermission(d,!d.allow_sme_review)}>
+                    {d.allow_sme_review?"Thu hồi quyền SME và DPP liên quan":"Cấp quyền SME xem báo cáo"}
+                  </Button>
+                </div>:null}
                 {active.kind === "sme" && isQa && !relevantReviews.some((v) => v.document_id === d.id) ? (
                   <div className="mt-2 flex flex-col gap-2">
                     <Button variant="outline" size="sm" onClick={() => void openFile(d)}>Mở PDF gốc (liên kết 60 giây)</Button>
                     <label className="flex gap-2 text-[12.5px]">
-                      <input type="checkbox" checked={qaConfirmed} onChange={(e) => setQaConfirmed(e.target.checked)} />
+                      <input type="checkbox" disabled={qaOpenedDocId !== d.id} checked={qaConfirmedDocId === d.id}
+                        onChange={(e) => setQaConfirmedDocId(e.target.checked ? d.id : null)} />
                       QA đã đọc PDF gốc và đối chiếu đúng mẫu/LOT/method/result
                     </label>
-                    <Button size="sm" disabled={!qaConfirmed || busy} onClick={() => void reviewIso(d)}>QA xác nhận đối chiếu</Button>
+                    <Button size="sm" disabled={qaOpenedDocId !== d.id || qaConfirmedDocId !== d.id || busy}
+                      onClick={() => void reviewIso(d)}>QA xác nhận đối chiếu</Button>
                   </div>
                 ) : null}
                 {relevantReviews.filter((v) => v.document_id === d.id).map((v) => (
@@ -587,7 +699,7 @@ function OnlineConsole({ userId, email, preferredKind }: { userId: string; email
               <Button className="mt-4" disabled={!file || busy || !grant} onClick={() => void uploadIso()}>Tải PDF lên Storage & phản hồi SME</Button>
             </div>}
 
-            {active.kind === "sme" && isAdmin && <div className="mt-5 border-t border-border pt-4">
+            {active.kind === "sme" && isAdmin && workstream === "dpp" && <div id="tracepass-dpp" className="mt-5 scroll-mt-28 border-t border-border pt-4">
               <h4 className="font-semibold">Tạo phiên bản DPP từ kết quả QA</h4>
               <p className="mt-1 text-[13px] text-muted-foreground">
                 Chỉ công bố sau khi có PDF thực, quyền Supplier và QA xác nhận ngưỡng Buyer.

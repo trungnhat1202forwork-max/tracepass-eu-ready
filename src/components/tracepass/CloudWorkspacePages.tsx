@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/tracepass/AppShell";
+import { DemoEntryLink } from "@/lib/tracepass/demo-mode";
 import { useCloudWorkspace, roleLabel, type CloudWorkspace, type MyOrg } from "@/lib/tracepass/cloud-orgs";
 
 function PageFrame({ children }: { children: ReactNode }) {
@@ -69,7 +70,7 @@ export function CloudSmeOverview() {
       <div className="relative max-w-3xl"><div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[.12em]"><Building2 size={15}/> Điều hành truy xuất & DPP</div>
       <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Không gian doanh nghiệp</h1>
       <p className="mt-4 max-w-2xl text-[15px] leading-7 text-slate-200">Một nơi điều phối yêu cầu từ Buyer, kết nối Supplier, xác nhận bằng chứng QA và quản lý hộ chiếu số theo quyền công bố.</p>
-      <a href="/hop-tac?workspace=sme" className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#0b3856] transition hover:bg-emerald-50">Mở trung tâm nghiệp vụ <ArrowRight size={17}/></a></div>
+      <a href="/hop-tac?workspace=sme&module=trace" className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#0b3856] transition hover:bg-emerald-50">Mở trung tâm nghiệp vụ <ArrowRight size={17}/></a></div>
     </header>
     {state.status !== "ready" ? <LoadingState state={state} area="SME" /> : <>
       <p className="mb-4 text-xs text-muted-foreground">Số liệu theo các tổ chức SME bạn được cấp quyền, truy vấn từ TRACEPASS Cloud. Không sử dụng dữ liệu mẫu.</p>
@@ -86,14 +87,14 @@ export function CloudSmeOverview() {
           <h3 className="text-xl font-bold">Quản lý & phản hồi yêu cầu truy xuất</h3>
           <p className="mt-3 min-h-14 text-sm leading-7 text-muted-foreground">Điều phối hồ sơ theo Buyer, mã PO/LOT, thời hạn và tiêu chí; xử lý tài liệu từ Supplier trước khi gửi phản hồi.</p>
           <ul className="mt-5 space-y-2"><Task>Tiếp nhận yêu cầu và chỉ định nhà cung cấp</Task><Task>Đối chiếu chứng từ nguồn và kết quả kiểm nghiệm</Task><Task>QA xác nhận và xuất phản hồi theo quyền</Task></ul>
-          <a href="/hop-tac?workspace=sme" className="mt-8 inline-flex items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary/5 px-5 py-3 text-sm font-bold text-primary hover:bg-primary/10">Vào phân hệ truy xuất <ArrowRight size={17}/></a>
+          <a href="/hop-tac?workspace=sme&module=trace" className="mt-8 inline-flex items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary/5 px-5 py-3 text-sm font-bold text-primary hover:bg-primary/10">Vào phân hệ truy xuất <ArrowRight size={17}/></a>
         </article>
         <article className="flex flex-col rounded-[24px] border border-emerald/20 bg-card p-6 shadow-sm sm:p-7">
           <div className="mb-6 flex items-center justify-between"><span className="flex size-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700"><QrCode size={24}/></span><span className="text-xs font-bold tracking-[.13em] text-emerald">PHÂN HỆ 02</span></div>
           <h3 className="text-xl font-bold">Tạo & quản lý DPP</h3>
           <p className="mt-3 min-h-14 text-sm leading-7 text-muted-foreground">Tập hợp dữ liệu sản phẩm và bằng chứng, xác lập phạm vi chia sẻ, quản lý phiên bản, liên kết công khai và mã QR.</p>
           <ul className="mt-5 space-y-2"><Task>Quản lý dữ liệu nguồn theo sản phẩm và LOT</Task><Task>Kiểm soát thông tin được phép công bố</Task><Task>Theo dõi phiên bản và khả năng thu hồi URL</Task></ul>
-          <a href="/hop-tac?workspace=sme" className="mt-8 inline-flex items-center justify-between gap-2 rounded-xl border border-emerald/25 bg-emerald/5 px-5 py-3 text-sm font-bold text-emerald hover:bg-emerald/10">Vào phân hệ DPP <ArrowRight size={17}/></a>
+          <a href="/hop-tac?workspace=sme&module=dpp" className="mt-8 inline-flex items-center justify-between gap-2 rounded-xl border border-emerald/25 bg-emerald/5 px-5 py-3 text-sm font-bold text-emerald hover:bg-emerald/10">Vào phân hệ DPP <ArrowRight size={17}/></a>
         </article>
       </div>
       <section className="mt-6 rounded-[24px] border border-violet-200 bg-[#f8f5ff] p-6 sm:p-7">
@@ -103,8 +104,11 @@ export function CloudSmeOverview() {
             <p className="text-xs font-bold uppercase tracking-[.12em] text-violet-700">Năng lực bổ trợ cho doanh nghiệp SME</p>
             <h3 className="mt-1 text-xl font-bold">Trợ lý AI tạo sinh cho truy xuất & DPP</h3>
             <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">Định hướng: tổng hợp các dữ liệu đã cấp quyền, tạo bản nháp phản hồi Buyer, chỉ ra chứng từ còn thiếu và gợi ý mô tả DPP. AI không tự phê duyệt QA hoặc kết luận tuân thủ EU.</p>
-            <p className="mt-2 text-xs font-semibold text-violet-800">Hiện có phiên bản minh họa soạn nháp theo quy tắc; mô hình AI tạo sinh thật chưa được kết nối.</p>
-            <Link to="/trai-nghiem" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#543788] px-5 py-3 text-sm font-bold text-white hover:opacity-90">Xem trợ lý trong tình huống demo <ArrowRight size={17}/></Link>
+            <p className="mt-2 text-xs font-semibold text-violet-800">AI Cloud chỉ làm việc trên hồ sơ PO/LOT đã cấp quyền khi doanh nghiệp xác thực và đồng ý sử dụng. Bản demo là dữ liệu mẫu, tách biệt hoàn toàn khỏi Cloud.</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <a href="/tro-ly-ai?mode=live" className="inline-flex items-center gap-2 rounded-xl bg-[#543788] px-5 py-3 text-sm font-bold text-white hover:opacity-90">AI cho hồ sơ doanh nghiệp <ArrowRight size={17}/></a>
+              <DemoEntryLink destination="/tro-ly-ai" className="inline-flex items-center gap-2 rounded-xl border border-violet-300 bg-white px-5 py-3 text-sm font-bold text-violet-800 hover:bg-violet-50">Thử AI với dữ liệu mẫu <ArrowRight size={17}/></DemoEntryLink>
+            </div>
           </div>
         </div>
       </section>
