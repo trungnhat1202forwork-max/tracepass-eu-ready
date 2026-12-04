@@ -13,9 +13,9 @@ import { DemoCollabPortal } from "@/components/tracepass/DemoSaasWorkspaces";
 
 export const Route = createFileRoute("/hop-tac")({
   validateSearch: (query: Record<string, unknown>) => {
-    const workspace = query["workspace"] === "sme" || query["workspace"] === "supplier" || query["workspace"] === "buyer"
+    const workspace: OrgKind | undefined = query["workspace"] === "sme" || query["workspace"] === "supplier" || query["workspace"] === "buyer"
       ? query["workspace"] : undefined;
-    const module = query["module"] === "trace" || query["module"] === "dpp"
+    const module: SmeWorkstream | undefined = query["module"] === "trace" || query["module"] === "dpp"
       ? query["module"] : undefined;
     const invite = typeof query["invite"] === "string" && query["invite"].length <= 200
       ? query["invite"] : undefined;
