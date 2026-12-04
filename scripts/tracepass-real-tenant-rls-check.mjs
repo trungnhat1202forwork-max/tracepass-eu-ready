@@ -1,0 +1,87 @@
+#!/usr/bin/env node
+/**
+ * READ-ONLY multi-account RLS verification against real TRACEPASS Cloud.
+ * Not invoked in CI: requires four independent authorized test identities
+ * belonging to real SME, Supplier, Buyer, and outsider sessions.
+ * Never prints passwords, JWTs, organization emails or PDF bytes.
+ */
+import { createClient } from "@supabase/supabase-js";
+
+const required=[
+  "TRACEPASS_SUPABASE_URL","TRACEPASS_SUPABASE_PUBLISHABLE_KEY",
+  "TP_QA_REQUEST_ID","TP_QA_DOCUMENT_ID",
+  "TP_QA_SME_EMAIL","TP_QA_SME_PASSWORD",
+  "TP_QA_SUPPLIER_EMAIL","TP_QA_SUPPLIER_PASSWORD",
+  "TP_QA_BUYER_EMAIL","TP_QA_BUYER_PASSWORD",
+  "TP_QA_OUTSIDER_EMAIL","TP_QA_OUTSIDER_PASSWORD"
+];
+const missing=required.filter(key=>!process.env[key]);
+if(missing.length){
+  console.error("Cannot validate real tenant isolation. Missing locally configured QA environment variables:",missing.join(", "));
+  process.exit(2);
+}
+const url=process.env.TRACEPASS_SUPABASE_URL;
+const key=process.env.TRACEPASS_SUPABASE_PUBLISHABLE_KEY;
+const requestId=process.env.TP_QA_REQUEST_ID;
+const documentId=process.env.TP_QA_DOCUMENT_ID;
+if(!url.startsWith("https://")||!/^[0-9a-f-]{36}$/i.test(requestId)||
+   !/^[0-9a-f-]{36}$/i.test(documentId)){
+  console.error("TRACEPASS URL or test UUID is malformed.");process.exit(2);
+}
+
+const clients={};
+const result=[];
+let errorCount=0;
+function ok(label,condition){
+  result.push({label,pass:condition});
+  if(!condition)errorCount++;
+}
+try{
+  for(const kind of ["SME","SUPPLIER","BUYER","OUTSIDER"]){
+    const client=createClient(url,key,{auth:{
+      persistSession:false,autoRefreshToken:false,detectSessionInUrl:false
+    }});
+    const {data,error}=await client.auth.signInWithPassword({
+      email:process.env["TP_QA_"+kind+"_EMAIL"],
+      password:process.env["TP_QA_"+kind+"_PASSWORD"],
+    });
+    if(error||!data.user||!data.session)throw new Error(kind+" test identity could not authenticate.");
+    clients[kind]=client;
+    const ping=await client.rpc("tp_cloud_ping");
+    const version=await client.rpc("tp_cloud_security_version");
+    if(ping.error||ping.data!=="TRACEPASS_CLOUD_V1"||
+       version.error||version.data!=="TRACEPASS_CLOUD_V2_RLS"){
+      throw new Error("Refusing to query: this is not verified TRACEPASS Cloud.");
+    }
+  }
+
+  // Identity permissions for the same PO/LOT: Buyer sees request metadata,
+  // while only SME with sharing consent and assigned Supplier see document.
+  for(const kind of ["SME","SUPPLIER","BUYER","OUTSIDER"]){
+    const client=clients[kind];
+    const [req,doc]=await Promise.all([
+      client.from("tp_requests").select("id,po,lot").eq("id",requestId).maybeSingle(),
+      client.from("tp_documents").select("id,allow_sme_review,request_id").eq("id",documentId).maybeSingle()
+    ]);
+    if(req.error||doc.error)throw new Error(kind+" tenant query failed (permissions or unavailable Data API).");
+    const shouldSeeRequest=kind!=="OUTSIDER";
+    const expectedDoc=kind==="SUPPLIER" ||
+      (kind==="SME"&&doc.data?.allow_sme_review===true);
+    ok(kind+" can access authorized request",Boolean(req.data)===shouldSeeRequest);
+    if(kind==="BUYER"||kind==="OUTSIDER"){
+      ok(kind+" cannot read private Supplier document",doc.data===null);
+    }else if(kind==="SUPPLIER"){
+      ok(kind+" can read own Supplier document",Boolean(doc.data));
+    }else {
+      // If SME is unshared, this must be invisible; shared evidence is visible.
+      ok("SME document read depends on explicit consent",Boolean(doc.data)===expectedDoc);
+    }
+  }
+  for(const check of result)console.log((check.pass?"PASS ":"FAIL ")+check.label);
+  if(errorCount)process.exitCode=1;
+  else console.log("READ-ONLY TRACEPASS tenant isolation checks passed for supplied accounts/IDs.");
+}finally{
+  for(const client of Object.values(clients)){
+    try{await client.auth.signOut({scope:"local"});}catch{}
+  }
+}
