@@ -409,6 +409,21 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
       setGrant(false);
     }, "Đã lưu tệp vào Storage riêng tư. Quyền SME/QA chỉ có hiệu lực khi Cloud xác nhận chia sẻ.");
   }
+  async function cancelIncompleteUpload(){
+    const pending=pendingEvidenceUpload;
+    if(!pending || !active || pending.orgId!==active.id)return;
+    if(!window.confirm("Hủy bản ghi báo cáo đang tải dở? Thao tác chỉ xóa metadata khi Cloud xác nhận chưa có tệp thực và chưa có QA."))return;
+    await act(async()=>{
+      const {data,error}=await supabase.rpc("tp_cancel_incomplete_document",{
+        _document:pending.id,
+      });
+      if(error)throw new Error("Cloud chưa hủy được metadata chưa tải. Không xóa tệp đã lưu. "+error.message);
+      if(data!==true)throw new Error("Bản ghi không còn tồn tại; vui lòng làm mới dữ liệu.");
+      setPendingEvidenceUpload(null);
+      setFile(null);
+    },"Đã hủy metadata tải dở; không xóa bất cứ PDF/QA/DPP nào.");
+  }
+
   async function openFile(d: IsoDoc) {
     // Reserve a preview tab synchronously, before the async signed URL arrives.
     const preview = window.open("about:blank", "_blank");
@@ -749,6 +764,10 @@ function OnlineConsole({ userId, email, preferredKind, preferredModule }: { user
                 <p role="status" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
                   Lần tải trước chưa hoàn tất: {pendingEvidenceUpload.filename}.
                   Hãy chọn lại đúng tệp và nhấn “Tải lại tệp đang dở”. Không tạo thêm một bản ghi báo cáo mới.
+                  <button type="button" disabled={busy} className="mt-2 block font-semibold underline underline-offset-2"
+                    onClick={()=>void cancelIncompleteUpload()}>
+                    Hủy metadata tải dở (chỉ khi chưa có tệp)
+                  </button>
                 </p>}
                <Button className="mt-4" disabled={!file || busy} onClick={() => void uploadIso()}>
                  {pendingEvidenceUpload?.orgId===active.id &&
