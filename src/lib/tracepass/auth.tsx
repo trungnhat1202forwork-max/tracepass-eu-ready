@@ -6,7 +6,7 @@ type AuthState = {
   session: Session | null;
   user: User | null;
   loading: boolean;
-  signOut: () => Promise<void>;
+  signOut: (scope?: "local" | "global") => Promise<void>;
 };
 const AuthContext = createContext<AuthState | null>(null);
 
@@ -34,8 +34,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       user: session?.user ?? null,
       loading,
-      signOut: async () => {
-        await supabase.auth.signOut();
+      // Normal sign-out only terminates this device; the deliberate
+      // all-devices option revokes other refresh sessions on the server.
+      signOut: async (scope: "local" | "global" = "local") => {
+        const { error } = await supabase.auth.signOut({ scope });
+        if (error) throw error;
+        setSession(null);
       },
     }),
     [session, loading],
