@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { checkTracepassCloud, supabase } from "@/integrations/supabase/client";
+import { checkTracepassCloud, cloudConfigured, supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/tracepass/auth";
 
 export type OrgKind = "sme" | "supplier" | "buyer";
@@ -72,6 +72,10 @@ export function useCloudWorkspace(): CloudWorkspace {
   const [state, setState] = useState<CloudWorkspace>({ status: "checking" });
   useEffect(() => {
     if (loading) return;
+    if (!cloudConfigured) {
+      setState({ status: "offline", message: "Chưa cấu hình kết nối TRACEPASS Cloud. Dữ liệu minh họa chỉ có thể truy cập khi chủ động mở chế độ trải nghiệm." });
+      return;
+    }
     // Unauthenticated visitors should see onboarding immediately. Never block
     // the sign-in prompt behind an unavailable/slow Cloud health check.
     if (!user) {
