@@ -30,10 +30,14 @@ try {
   await menu.getByRole("link",{name:"Trợ lý AI doanh nghiệp"}).waitFor();
   const button=page.getByRole("button",{name:"Gửi",exact:true});
   if(status.available===false) {
-    await page.getByText("Chưa kích hoạt Gateway").waitFor({timeout:6000});
-    if(!(await button.isDisabled()))throw new Error("Chat should be disabled without model key");
+    await page.getByText("Gợi ý dự phòng theo quy tắc").waitFor({timeout:10000});
+    if(await button.isDisabled())throw new Error("Transparent rule-based DEMO guidance must remain usable without a model key");
+    await page.getByRole("textbox",{name:"Câu hỏi của bạn"}).fill("Với PO-45812, tôi phải xử lý bước nào tiếp theo?");
+    await button.click();
+    await page.getByText("Với PO-45812, tôi phải xử lý bước nào tiếp theo?").waitFor({timeout:6000});
+    await page.getByText("Gợi ý dự phòng theo quy tắc").waitFor();
   }
-  console.log("PASS SME has AI chat UI, meaningful PO/LOT context, no fake answers");
+  console.log("PASS SME AI demo clearly labels the local rule-based fallback; no fabricated generative capability");
   await page.getByText("Dữ liệu & căn cứ AI tham chiếu").waitFor();
   await page.getByText("CT-TR-0001-c2").first().waitFor();
   await page.getByText("ISO-ev-c06-001").first().waitFor();
