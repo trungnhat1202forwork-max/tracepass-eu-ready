@@ -20,9 +20,13 @@ export type DemoProvider =
 
 async function cloudflareBinding():Promise<WorkerAi|null>{
   try {
-    // Dynamic import preserves the existing Node.js CI / Lovable SSR environment.
-    // cloudflare:workers resolves at runtime only inside a deployed Worker.
-    const runtime=await import("cloudflare:workers");
+    // Construct the built-in module specifier at runtime: the existing Vite
+    // dev server must not attempt to pre-bundle a Cloudflare-only built-in.
+    // Workerd's module registry resolves it natively in production.
+    const moduleId=["cloudflare","workers"].join(":");
+    const runtime=await import(/* @vite-ignore */ moduleId) as {
+      env?:Record<string,unknown>;
+    };
     const candidate=(runtime.env as unknown as {AI?:WorkerAi})?.AI;
     return candidate && typeof candidate.run==="function" ? candidate : null;
   }catch{
