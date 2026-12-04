@@ -63,6 +63,16 @@ try{
     }
   }
 
+  // Fetch private object path only through the authorized Supplier identity;
+  // do NOT print the filename, path, URL, or downloaded file contents.
+  const supplierDoc=await clients.SUPPLIER.from("tp_documents")
+    .select("id,storage_path,allow_sme_review").eq("id",documentId).maybeSingle();
+  if(supplierDoc.error || !supplierDoc.data?.storage_path)
+    throw new Error("The authorized Supplier must have a real uploaded document.");
+  if(supplierDoc.data.allow_sme_review!==expectedShared)
+    throw new Error("Supplied consent expectation does not match Supplier-owned metadata.");
+  const storagePath=supplierDoc.data.storage_path;
+
   // Identity permissions for the same PO/LOT: Buyer sees request metadata,
   // while only SME with sharing consent and assigned Supplier see document.
   for(const kind of ["SME","SUPPLIER","BUYER","OUTSIDER"]){
@@ -84,6 +94,14 @@ try{
       // The expected consent state comes from a separate verified test fixture.
       ok("SME document read depends on explicit consent",Boolean(doc.data)===expectedDoc);
     }
+    // Test the actual Storage bucket policy as a *separate* authorization layer.
+    // This can download private bytes into memory, so do not print or persist them.
+    const {data:privateBytes,error:storageError}=await client.storage
+      .from("tp-evidence").download(storagePath);
+    const storageAllowed=kind==="SUPPLIER"||(kind==="SME"&&expectedShared);
+    ok(kind+" private Storage read obeys sharing consent",
+      storageAllowed ? Boolean(privateBytes)&&!storageError
+        : !privateBytes && Boolean(storageError));
   }
   for(const check of result)console.log((check.pass?"PASS ":"FAIL ")+check.label);
   if(errorCount)process.exitCode=1;
