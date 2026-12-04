@@ -33,7 +33,7 @@
 - Sau đó mới upload qua Storage RLS bucket `tp-evidence`. Nếu lỗi: hiển thị lỗi rõ ràng và có thể tải lại đúng tệp, đúng record ID trong phiên hiện tại, không tạo bản ghi trùng.
 - **Chỉ sau khi Storage xác nhận tệp đã lưu**, Supplier mới có thể gọi `tp_set_document_review_access(...,true)` để cấp quyền SME/QA.
 - QA phải mở và kiểm tra đúng tệp, so sánh Buyer thresholds, tự xác nhận. DPP chỉ được công bố khi có kết quả QA đạt và quyền chia sẻ.
-- SQL hỗ trợ hủy metadata không có file: `database/2026-12-04_tracepass_ops_upload_safety.sql`. **Chưa xác minh áp dụng migration này trên Cloud**; không được quảng cáo chức năng hủy metadata đã sẵn sàng. Tải lại trong cùng phiên hoạt động độc lập với migration.
+- SQL hỗ trợ hủy metadata không có file: `database/2026-12-04_tracepass_ops_upload_safety.sql`. **Đã áp dụng và xác minh trên đúng TRACEPASS Cloud ngày 04/12/2026**: `tp_ops_security_version() = TRACEPASS_OPERATIONS_V1`, vai trò `authenticated` có quyền gọi RPC, `anon` không có quyền. Chức năng hủy chỉ áp dụng metadata thiếu tệp và chưa được QA kiểm tra; chưa có kiểm thử thực tế nhiều tài khoản. Tải lại trong cùng phiên hoạt động độc lập với migration.
 - Không có cleanup tự động sau khi trình duyệt đóng đột ngột; cần kiểm tra những metadata thiếu Storage object định kỳ trước khi dùng thật.
 
 ## 4. Backup: tách PostgreSQL và bytes của Storage
