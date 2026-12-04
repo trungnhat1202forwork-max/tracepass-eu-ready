@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/tracepass/auth";
 import { checkTracepassCloud, supabase } from "@/integrations/supabase/client";
 import { RealQr } from "@/components/tracepass/RealQr";
-import { useDemoMode } from "@/lib/tracepass/demo-mode";
+import { DemoEntryLink, useDemoMode } from "@/lib/tracepass/demo-mode";
 import { DemoCollabPortal } from "@/components/tracepass/DemoSaasWorkspaces";
 
 export const Route = createFileRoute("/hop-tac")({
@@ -127,7 +127,12 @@ export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
               có quyền truy cập khác nhau, do Supabase kiểm tra trên máy chủ.
             </p>
             <p className="mt-2 text-[13px] text-muted-foreground">Bạn có thể đăng ký tài khoản hoặc tham gia tổ chức bằng mã mời sau khi đăng nhập.</p>
-            <Button asChild className="mt-5"><Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link></Button>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Button asChild><Link to="/dang-nhap">Đăng nhập / Tạo tài khoản</Link></Button>
+              <DemoEntryLink destination="/quy-trinh" className="inline-flex items-center rounded-lg border border-primary/25 px-4 py-2.5 text-sm font-bold text-primary hover:bg-primary/5">
+                Trải nghiệm demo không cần đăng nhập
+              </DemoEntryLink>
+            </div>
           </div>
         : !cloud ? <p role="status" className="surface-card p-6">Đang kiểm tra kết nối TRACEPASS Cloud…</p>
         : !cloud.ok ? <div role="alert" className="surface-card max-w-3xl border-l-4 border-l-destructive p-6">
@@ -136,6 +141,9 @@ export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
             <p className="mt-2 text-[13px] text-muted-foreground">
               Hãy kiểm tra Lovable Cloud được kết nối đúng dự án. TRACEPASS sẽ không dùng project cũ để thay thế.
             </p>
+            <DemoEntryLink destination="/quy-trinh" className="mt-5 inline-flex items-center rounded-lg border border-primary/25 bg-primary/5 px-4 py-2.5 text-sm font-bold text-primary hover:bg-primary/10">
+              Mở dữ liệu demo riêng biệt để trình diễn
+            </DemoEntryLink>
           </div>
         : <OnlineConsole userId={user.id} email={user.email ?? ""} preferredKind={effectiveKind} preferredModule={search.module} />}
     </AppShell>
