@@ -1,5 +1,7 @@
 name: TRACEPASS code validation
 on:
+  push:
+    branches: ["release/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
