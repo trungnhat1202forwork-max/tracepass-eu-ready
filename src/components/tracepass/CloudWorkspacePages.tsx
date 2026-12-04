@@ -104,8 +104,11 @@ export function CloudSmeOverview() {
             <p className="text-xs font-bold uppercase tracking-[.12em] text-violet-700">Năng lực bổ trợ cho doanh nghiệp SME</p>
             <h3 className="mt-1 text-xl font-bold">Trợ lý AI tạo sinh cho truy xuất & DPP</h3>
             <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground">Định hướng: tổng hợp các dữ liệu đã cấp quyền, tạo bản nháp phản hồi Buyer, chỉ ra chứng từ còn thiếu và gợi ý mô tả DPP. AI không tự phê duyệt QA hoặc kết luận tuân thủ EU.</p>
-            <p className="mt-2 text-xs font-semibold text-violet-800">Bản demo đã có luồng hỏi–đáp AI tạo sinh qua Gateway khi dịch vụ còn hạn mức. Dữ liệu Cloud của doanh nghiệp thật chưa được gửi cho AI khi chưa có xác thực và phân quyền máy chủ.</p>
-            <DemoEntryLink destination="/tro-ly-ai" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#543788] px-5 py-3 text-sm font-bold text-white hover:opacity-90">Hỏi AI trực tiếp với dữ liệu mẫu <ArrowRight size={17}/></DemoEntryLink>
+            <p className="mt-2 text-xs font-semibold text-violet-800">AI Cloud chỉ làm việc trên hồ sơ PO/LOT đã cấp quyền khi doanh nghiệp xác thực và đồng ý sử dụng. Bản demo là dữ liệu mẫu, tách biệt hoàn toàn khỏi Cloud.</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <a href="/tro-ly-ai?mode=live" className="inline-flex items-center gap-2 rounded-xl bg-[#543788] px-5 py-3 text-sm font-bold text-white hover:opacity-90">AI cho hồ sơ doanh nghiệp <ArrowRight size={17}/></a>
+              <DemoEntryLink destination="/tro-ly-ai" className="inline-flex items-center gap-2 rounded-xl border border-violet-300 bg-white px-5 py-3 text-sm font-bold text-violet-800 hover:bg-violet-50">Thử AI với dữ liệu mẫu <ArrowRight size={17}/></DemoEntryLink>
+            </div>
           </div>
         </div>
       </section>
