@@ -22,7 +22,7 @@ test("AI response renders business priority matrix as a table, never raw pipes",
 });
 
 test("AI response renders markdown bullet lists and headings separately",()=>{
-  const blocks=parseAiMessageMarkdown("### Căn cứ\\n\\n- Ngưỡng Buyer chưa có\\n- Chứng từ chưa được QA duyệt\\n\\n**Kết luận:** Chưa đủ.");
+  const blocks=parseAiMessageMarkdown("### Căn cứ\n\n- Ngưỡng Buyer chưa có\n- Chứng từ chưa được QA duyệt\n\n**Kết luận:** Chưa đủ.");
   expect(blocks.map(b=>b.kind)).toEqual(["heading","list","paragraph"]);
   const list=blocks[1];
   expect(list?.kind).toBe("list");
@@ -30,7 +30,7 @@ test("AI response renders markdown bullet lists and headings separately",()=>{
 });
 
 test("AI content treats HTML as untrusted text, never a parsed HTML block",()=>{
-  const blocks=parseAiMessageMarkdown("<script>alert('x')</script>\\n\\n| A | B |\\n|---|---|\\n| <img src=x onerror=alert(1)> | plain |");
+  const blocks=parseAiMessageMarkdown("<script>alert('x')</script>\n\n| A | B |\n|---|---|\n| <img src=x onerror=alert(1)> | plain |");
   expect(blocks[0]).toEqual({kind:"paragraph",text:"<script>alert('x')</script>"});
   expect(blocks[1]?.kind).toBe("table");
 });
