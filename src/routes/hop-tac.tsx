@@ -12,13 +12,19 @@ import { useDemoMode } from "@/lib/tracepass/demo-mode";
 import { DemoCollabPortal } from "@/components/tracepass/DemoSaasWorkspaces";
 
 export const Route = createFileRoute("/hop-tac")({
-  validateSearch: (query: Record<string, unknown>) => ({
-    workspace: query["workspace"] === "sme" || query["workspace"] === "supplier" || query["workspace"] === "buyer"
-      ? query["workspace"] : undefined,
-    module: query["module"] === "trace" || query["module"] === "dpp"
-      ? query["module"] : undefined,
-    invite: typeof query["invite"] === "string" && query["invite"].length <= 200 ? query["invite"] : undefined,
-  }),
+  validateSearch: (query: Record<string, unknown>) => {
+    const workspace = query["workspace"] === "sme" || query["workspace"] === "supplier" || query["workspace"] === "buyer"
+      ? query["workspace"] : undefined;
+    const module = query["module"] === "trace" || query["module"] === "dpp"
+      ? query["module"] : undefined;
+    const invite = typeof query["invite"] === "string" && query["invite"].length <= 200
+      ? query["invite"] : undefined;
+    return {
+      ...(workspace ? { workspace } : {}),
+      ...(module ? { module } : {}),
+      ...(invite ? { invite } : {}),
+    };
+  },
   head: () => ({ meta: [
     { title: "Workspace cộng tác trực tuyến | TRACEPASS" },
     { name: "description", content: "B2B traceability on Supabase Auth, RLS and private Storage." },
@@ -135,7 +141,7 @@ export function Portal({ preferredKind }: { preferredKind?: OrgKind } = {}) {
   );
 }
 
-function OnlineConsole({ userId, email, preferredKind, preferredModule }: { userId: string; email: string; preferredKind?: OrgKind | undefined; preferredModule?: SmeWorkstream }) {
+function OnlineConsole({ userId, email, preferredKind, preferredModule }: { userId: string; email: string; preferredKind?: OrgKind | undefined; preferredModule?: SmeWorkstream | undefined }) {
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
